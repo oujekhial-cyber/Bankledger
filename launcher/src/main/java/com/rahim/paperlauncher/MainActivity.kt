@@ -18,6 +18,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,6 +59,9 @@ private val Ink = Color(0xFF101216)
 private data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap)
 
 class MainActivity : ComponentActivity() {
+    private lateinit var widgets: WidgetController
+    override fun onStart() { super.onStart(); widgets.start() }
+    override fun onStop() { widgets.stop(); super.onStop() }
     private var homeSignal by mutableIntStateOf(0)
     private var isDefaultHome by mutableStateOf(false)
     private val homeRoleRequest = registerForActivityResult(
@@ -100,8 +105,11 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        widgets = WidgetController(this)
+        window.statusBarColor = android.graphics.Color.rgb(32, 15, 27)
+        window.navigationBarColor = android.graphics.Color.rgb(16, 13, 22)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Aqua, background = Ink, surface = Ink)) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE6BCC8), background = Ink, surface = Ink)) {
                 Launcher(homeSignal)
             }
         }
@@ -153,10 +161,12 @@ class MainActivity : ComponentActivity() {
         var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
         var refresh by remember { mutableIntStateOf(0) }
         var query by rememberSaveable { mutableStateOf("") }
+        var home by rememberSaveable { mutableStateOf(true) }
         var settings by rememberSaveable { mutableStateOf(false) }
         val prefs = remember { getSharedPreferences("rain", MODE_PRIVATE) }
         var enabled by remember { mutableStateOf(prefs.getBoolean("enabled", true)) }
         var intensity by remember { mutableFloatStateOf(prefs.getFloat("intensity", .6f)) }
+        var slant by remember { mutableFloatStateOf(prefs.getFloat("slant", 0f)) }
         var speed by remember { mutableFloatStateOf(prefs.getFloat("speed", 1f)) }
         var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
         val surfaces = remember { mutableStateMapOf<String, RainSurface>() }
@@ -170,10 +180,10 @@ class MainActivity : ComponentActivity() {
             onDispose { lifecycle.removeObserver(observer) }
         }
         LaunchedEffect(refresh) { apps = withContext(Dispatchers.IO) { loadApps() } }
-        LaunchedEffect(signal) { settings = false; query = "" }
-        BackHandler { settings = false; query = "" }
-        LaunchedEffect(enabled, intensity, speed) {
-            prefs.edit().putBoolean("enabled", enabled).putFloat("intensity", intensity).putFloat("speed", speed).apply()
+        LaunchedEffect(signal) { settings = false; query = ""; home = true }
+        BackHandler { if (settings) settings = false else { query = ""; home = true } }
+        LaunchedEffect(enabled, intensity, speed, slant) {
+            prefs.edit().putBoolean("enabled", enabled).putFloat("intensity", intensity).putFloat("speed", speed).putFloat("slant", slant).apply()
         }
         val groups = remember(apps, query) {
             apps.filter { it.label.contains(query, true) }.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
@@ -183,8 +193,12 @@ class MainActivity : ComponentActivity() {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = ::chooseHome) { Text(if (isDefaultHome) "Home ✓" else "انتخاب لانچر", color = Color(0xFFF2B4C4)) }
                     Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { home = !home; query = "" }) { Text(if (home) "برنامه‌ها" else "خانه", color = Color(0xFFF2B4C4)) }
                     TextButton(onClick = { settings = true }) { Text("تنظیمات باران", color = Color(0xFFF2B4C4)) }
                 }
+                if (home) {
+                    Box(Modifier.weight(1f)) { HomeScreen(widgets,surfaces) { home = false } }
+                } else {
                 androidx.compose.foundation.lazy.LazyColumn(
                     modifier = Modifier.weight(1f), contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -227,19 +241,29 @@ class MainActivity : ComponentActivity() {
                 }
                 OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
                     placeholder = { Text("جستجوی برنامه‌ها") }, modifier = Modifier.fillMaxWidth().padding(12.dp), shape = RoundedCornerShape(24.dp))
+                }
             }
-            RainLayer(surfaces.values.toList(), enabled && active && !settings, intensity, speed)
+            key(home) {
+                val visibleSurfaces = surfaces.values.filter { it.id.startsWith("widget:") == home }
+                RainLayer(visibleSurfaces, enabled && active && !settings, intensity, speed, slant)
+            }
             if (settings) AlertDialog(onDismissRequest = { settings = false },
                 title = { Text("باران تعاملی — نسخهٔ آزمایشی") },
                 text = {
-                    Column {
+                    Column(Modifier.heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
                         Text("باران، پاشش و رطوبت کارت‌ها")
                         Switch(checked = enabled, onCheckedChange = { enabled = it })
                         Text("شدت بارش")
                         Slider(value = intensity, onValueChange = { intensity = it }, valueRange = 0f..1f)
                         Text("سرعت بارش")
                         Slider(value = speed, onValueChange = { speed = it }, valueRange = .3f..2f)
-                        Text("رفتار حرکت از عکس قابل اندازه‌گیری نیست؛ این تنظیمات برای تست هستند.")
+                        Text("جهت بارش")
+                        Row {
+                            TextButton(onClick = { slant = 0f }) { Text(if (slant == 0f) "عمودی ✓" else "عمودی") }
+                            TextButton(onClick = { slant = .18f }) { Text(if (slant > 0f) "مورب راست ✓" else "مورب راست") }
+                            TextButton(onClick = { slant = -.18f }) { Text(if (slant < 0f) "مورب چپ ✓" else "مورب چپ") }
+                        }
+                        Text("قطرات ریز روی سطح ثابت می‌مانند؛ قطرات بزرگ‌تر ادغام شده و چکه می‌کنند.",fontSize=12.sp)
                         TextButton(onClick = ::openHomeSettings) { Text("تنظیمات لانچر پیش‌فرض") }
                     }
                 }, confirmButton = { TextButton(onClick = { settings = false }) { Text("بستن") } })

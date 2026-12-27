@@ -29,10 +29,12 @@ class RainEngineTest {
     @Test fun runoffAndEvaporation() {
         val engine = RainEngine()
         engine.beads += Bead("card", .5f, .9999f, 3f)
-        engine.step(.03f,300f,700f,listOf(card),0f,1f)
+        repeat(5) { engine.step(.03f,300f,700f,listOf(card),0f,1f) }
         assertTrue(engine.beads.isEmpty())
         assertEquals(1, engine.drops.size)
         assertTrue(engine.drops.single().y > card.bottom)
+        assertTrue(engine.drops.single().runoff)
+        assertTrue(engine.drops.single().vy > 28f)
     }
     @Test fun longSimulationIsBoundedAndResettable() {
         val engine = RainEngine()
@@ -43,4 +45,34 @@ class RainEngineTest {
         engine.clear()
         assertTrue(engine.drops.isEmpty() && engine.beads.isEmpty() && engine.splashes.isEmpty())
     }
+    @Test fun lowerRowsReceiveAttenuatedRain() {
+        val engine = RainEngine(22)
+        val rows = listOf(card,card.copy(id="middle",top=280f,bottom=340f),card.copy(id="bottom",top=460f,bottom=520f))
+        repeat(7200) { engine.step(1f/60,150f,700f,rows,1f,1f) }
+        val upper=engine.impactsBySurface["card"] ?: 0
+        val lower=engine.impactsBySurface["bottom"] ?: 0
+        assertTrue("Lower rows must not be completely shielded",lower>0)
+        assertTrue("Upper row must still get more rain",upper>lower)
+    }
+    @Test fun windAffectsOnlyRainDirectionAndRunoffAccelerates() {
+        val engine=RainEngine()
+        engine.drops += RainDrop(50f,0f,0f,300f,1f)
+        engine.drops += RainDrop(100f,0f,0f,28f,1f,runoff=true)
+        engine.step(.03f,300f,700f,emptyList(),0f,1f,.18f)
+        assertTrue(engine.drops[0].x>50f)
+        assertTrue(engine.drops[1].vy>28f)
+        val vertical=RainEngine()
+        vertical.drops += RainDrop(50f,0f,5f,300f,1f)
+        vertical.step(.03f,300f,700f,emptyList(),0f,1f,0f)
+        assertEquals(50f,vertical.drops.single().x,.0001f)
+    }
+    @Test fun smallBeadsStayPinnedAndEvaporate() {
+        val engine=RainEngine()
+        engine.beads += Bead("card",.5f,.3f,.5f,life=.1f)
+        engine.step(.03f,300f,700f,listOf(card),0f,1f)
+        assertEquals(.3f,engine.beads.single().y,.0001f)
+        repeat(5) { engine.step(.03f,300f,700f,listOf(card),0f,1f) }
+        assertTrue(engine.beads.isEmpty())
+    }
+
 }
