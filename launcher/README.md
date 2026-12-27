@@ -20,3 +20,6 @@ gradle :launcher:assembleDebug :launcher:lintDebug
 
 ### انتخاب لانچر پیش‌فرض (۱.۰.۱)
 در اندروید ۱۰ به بالا ابتدا درخواست نقش Home نمایش داده می‌شود. اگر درخواست رد شود یا دستگاه آن را پشتیبانی نکند، تنظیمات Home باز می‌شود؛ دکمهٔ مستقل تنظیمات نیز موجود است. در آن صفحه **Paper Launcher** را انتخاب کنید. وضعیت انتخاب پس از برگشت به برنامه به‌روزرسانی می‌شود. روی بعضی گوشی‌ها مسیر دستی Settings → Apps → Default apps → Home app است. نصب APK به‌تنهایی لانچر پیش‌فرض را تغییر نمی‌دهد و تأیید کاربر ضروری است.
+
+## Rain iteration 0.2.0
+New reference supersedes the teal paper layout: alphabetical real-app cards with rain collision on actual card top edges, bounded splash particles and merging wet beads/runoff. Search, Home selection and direct app launch remain. Rain settings are persisted locally. See `docs/REFERENCE.md` and `docs/TESTING.md` for approximation boundaries and outstanding work. This is an intermediate implementation, not a completed reference recreation.

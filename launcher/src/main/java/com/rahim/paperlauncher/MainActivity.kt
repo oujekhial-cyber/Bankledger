@@ -32,6 +32,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -148,120 +150,102 @@ class MainActivity : ComponentActivity() {
     }
     @Composable
     private fun Launcher(signal: Int) {
-        var drawer by rememberSaveable { mutableStateOf(false) }
-        var query by rememberSaveable { mutableStateOf("") }
         var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
         var refresh by remember { mutableIntStateOf(0) }
-        var now by remember { mutableStateOf(Date()) }
-        var battery by remember { mutableIntStateOf(0) }
+        var query by rememberSaveable { mutableStateOf("") }
+        var settings by rememberSaveable { mutableStateOf(false) }
+        val prefs = remember { getSharedPreferences("rain", MODE_PRIVATE) }
+        var enabled by remember { mutableStateOf(prefs.getBoolean("enabled", true)) }
+        var intensity by remember { mutableFloatStateOf(prefs.getFloat("intensity", .6f)) }
+        var speed by remember { mutableFloatStateOf(prefs.getFloat("speed", 1f)) }
+        var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+        val surfaces = remember { mutableStateMapOf<String, RainSurface>() }
+        val density = androidx.compose.ui.platform.LocalDensity.current.density
         DisposableEffect(Unit) {
-            val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) { refresh++; active = true }
+                if (event == Lifecycle.Event.ON_PAUSE) active = false
+            }
             lifecycle.addObserver(observer)
             onDispose { lifecycle.removeObserver(observer) }
         }
         LaunchedEffect(refresh) { apps = withContext(Dispatchers.IO) { loadApps() } }
-        DisposableEffect(Unit) {
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
-                    val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-                    battery = if (scale > 0) level * 100 / scale else 0
-                }
-            }
-            registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-            onDispose { unregisterReceiver(receiver) }
+        LaunchedEffect(signal) { settings = false; query = "" }
+        BackHandler { settings = false; query = "" }
+        LaunchedEffect(enabled, intensity, speed) {
+            prefs.edit().putBoolean("enabled", enabled).putFloat("intensity", intensity).putFloat("speed", speed).apply()
         }
-        LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
-        LaunchedEffect(signal) { drawer = false; query = "" }
-        BackHandler { drawer = false; query = "" }
-        Box(Modifier.fillMaxSize().background(Ink)) {
-            PaperBackground()
-            Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-                Spacer(Modifier.height(46.dp))
-                Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(now), color = Color.White.copy(alpha = .75f), fontSize = 13.sp)
-                Text("Today's —", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(3.dp).height(34.dp).background(Aqua))
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(SimpleDateFormat("EEEE", Locale.ENGLISH).format(now).uppercase(), color = Color.White.copy(alpha = .7f), fontSize = 10.sp, letterSpacing = 2.sp)
-                        Text(SimpleDateFormat("MMM dd", Locale.ENGLISH).format(now).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    }
+        val groups = remember(apps, query) {
+            apps.filter { it.label.contains(query, true) }.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
+        }
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF301323), Color(0xFF100D16), Color(0xFF230F1A))))) {
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = ::chooseHome) { Text(if (isDefaultHome) "Home ✓" else "انتخاب لانچر", color = Color(0xFFF2B4C4)) }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { settings = true }) { Text("تنظیمات باران", color = Color(0xFFF2B4C4)) }
                 }
-                Spacer(Modifier.height(18.dp))
-                Text("PAPER / 01", color = Ink, fontSize = 11.sp, letterSpacing = 2.sp,
-                    modifier = Modifier.background(Aqua, RoundedCornerShape(6.dp)).padding(horizontal = 17.dp, vertical = 10.dp))
-                Spacer(Modifier.weight(1f))
-                Text("LESS NOISE.\nMORE YOU.", color = Color.White.copy(alpha = .8f), fontSize = 13.sp, letterSpacing = 3.sp, lineHeight = 23.sp)
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Battery $battery%", color = Color.White.copy(alpha = .55f), fontSize = 12.sp)
-                    Spacer(Modifier.width(10.dp))
-                    Box(Modifier.size(7.dp).background(Aqua, CircleShape))
-                }
-                Spacer(Modifier.height(18.dp))
-                TextButton(onClick = ::chooseHome, contentPadding = PaddingValues(0.dp)) { Text(if (isDefaultHome) "لانچر پیش‌فرض فعال است ✓" else "انتخاب به‌عنوان صفحهٔ اصلی", color = Aqua, fontSize = 12.sp) }
-                if (!isDefaultHome) {
-                    TextButton(onClick = ::openHomeSettings, contentPadding = PaddingValues(0.dp)) {
-                        Text("اگر پنجره باز نشد: تنظیمات برنامهٔ صفحهٔ اصلی", color = Color.White, fontSize = 11.sp)
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    apps.take(4).forEach { app ->
-                        Image(app.icon.asImageBitmap(), app.label, Modifier.size(44.dp).clickable { openApp(app) })
-                    }
-                    Box(Modifier.size(44.dp).background(Aqua, CircleShape).clickable { drawer = true }, contentAlignment = Alignment.Center) {
-                        Text("⠿", color = Ink, fontSize = 28.sp)
-                    }
-                }
-                Spacer(Modifier.height(22.dp))
-                OutlinedButton(onClick = { drawer = true }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(30.dp)) {
-                    Text("⌕    جستجوی برنامه‌ها", color = Color.White)
-                }
-                Spacer(Modifier.height(24.dp))
-            }
-            if (drawer) {
-                Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("برنامه‌ها", color = Color.White, fontSize = 25.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { drawer = false; query = "" }) { Text("بستن", color = Aqua) }
-                    }
-                    OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                        placeholder = { Text("جستجوی برنامه…") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp))
-                    Spacer(Modifier.height(18.dp))
-                    val filtered = apps.filter { it.label.contains(query, ignoreCase = true) }
-                    if (filtered.isEmpty()) Text("برنامه‌ای پیدا نشد", color = Color.Gray)
-                    LazyVerticalGrid(columns = GridCells.Adaptive(76.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                        items(filtered, key = { it.component.flattenToString() }) { app ->
-                            Column(Modifier.clickable { openApp(app) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Image(app.icon.asImageBitmap(), app.label, Modifier.size(48.dp))
-                                Spacer(Modifier.height(8.dp))
-                                Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    groups.forEach { (letter, entries) ->
+                        item(key = "heading:$letter") {
+                            Text(letter, color = Color(0xFFF1ACBE), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        entries.chunked(3).forEach { row ->
+                            item(key = "row:" + row.first().component.flattenToString()) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    row.forEach { app ->
+                                        val id = app.component.flattenToString()
+                                        DisposableEffect(id) { onDispose { surfaces.remove(id) } }
+                                        val palette = listOf(Color(0xFFB85068), Color(0xFFAC7C92), Color(0xFFD75B76))
+                                        val tint = palette[(id.hashCode() and Int.MAX_VALUE) % palette.size]
+                                        Row(
+                                            Modifier.weight(1f).height(60.dp)
+                                                .onGloballyPositioned { coordinates ->
+                                                    val pos = coordinates.positionInRoot()
+                                                    surfaces[id] = RainSurface(id, pos.x/density, pos.y/density,
+                                                        (pos.x+coordinates.size.width)/density, (pos.y+coordinates.size.height)/density, 14f)
+                                                }
+                                                .background(Brush.linearGradient(listOf(tint.copy(alpha=.7f), tint)), RoundedCornerShape(14.dp))
+                                                .clickable { openApp(app) }.padding(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Image(app.icon.asImageBitmap(), app.label, Modifier.size(34.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(app.label, color = Color(0xFF281621), fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                    repeat(3-row.size) { Spacer(Modifier.weight(1f)) }
+                                }
                             }
                         }
                     }
+                    if (groups.isEmpty()) item { Text("برنامه‌ای پیدا نشد", color = Color.White) }
                 }
+                OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
+                    placeholder = { Text("جستجوی برنامه‌ها") }, modifier = Modifier.fillMaxWidth().padding(12.dp), shape = RoundedCornerShape(24.dp))
             }
+            RainLayer(surfaces.values.toList(), enabled && active && !settings, intensity, speed)
+            if (settings) AlertDialog(onDismissRequest = { settings = false },
+                title = { Text("باران تعاملی — نسخهٔ آزمایشی") },
+                text = {
+                    Column {
+                        Text("باران، پاشش و رطوبت کارت‌ها")
+                        Switch(checked = enabled, onCheckedChange = { enabled = it })
+                        Text("شدت بارش")
+                        Slider(value = intensity, onValueChange = { intensity = it }, valueRange = 0f..1f)
+                        Text("سرعت بارش")
+                        Slider(value = speed, onValueChange = { speed = it }, valueRange = .3f..2f)
+                        Text("رفتار حرکت از عکس قابل اندازه‌گیری نیست؛ این تنظیمات برای تست هستند.")
+                        TextButton(onClick = ::openHomeSettings) { Text("تنظیمات لانچر پیش‌فرض") }
+                    }
+                }, confirmButton = { TextButton(onClick = { settings = false }) { Text("بستن") } })
         }
     }
     private fun openApp(app: AppEntry) {
         safelyStart(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
-    }
-}
-
-@Composable
-private fun PaperBackground() {
-    Canvas(Modifier.fillMaxSize()) {
-        val edge = size.height * .47f
-        val points = listOf(0f to .98f, .06f to 1.01f, .12f to .97f, .18f to .99f, .24f to .94f, .30f to .96f, .36f to .91f, .41f to .94f, .47f to .88f, .53f to .90f, .59f to .85f, .64f to .88f, .70f to .81f, .76f to .83f, .82f to .78f, .88f to .80f, .94f to .74f, 1f to .76f)
-        fun paper(offset: Float): Path = Path().apply {
-            moveTo(0f, 0f); lineTo(size.width, 0f)
-            points.reversed().forEach { (x, y) -> lineTo(x * size.width, edge * y + offset) }
-            close()
-        }
-        drawPath(paper(15f), Color.Black.copy(alpha = .5f))
-        drawPath(paper(7f), Color(0xFF06565D))
-        drawPath(paper(0f), Brush.linearGradient(listOf(Color(0xFF139B9B), Color(0xFF00636D))))
     }
 }
