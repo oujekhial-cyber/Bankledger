@@ -81,12 +81,13 @@ internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSet
     var original by remember(store) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(store.revision) { original = store.load() }
     val radius=if(home) 0 else s.drawerBlur
-    val blurred by produceState<Bitmap?>(null,original,radius) {
-        value=null
+    var blurred by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(original,radius) {
+        blurred=null
         val photo=original
         if(photo!=null && radius>0) {
             delay(140) // Slider changes do not queue unbounded full-image blur jobs.
-            value=withContext(Dispatchers.Default) {
+            blurred=withContext(Dispatchers.Default) {
                 val scale=(384f/maxOf(photo.width,photo.height)).coerceAtMost(1f)
                 val small=Bitmap.createScaledBitmap(photo,(photo.width*scale).toInt().coerceAtLeast(1),(photo.height*scale).toInt().coerceAtLeast(1),true)
                 val pixels=IntArray(small.width*small.height)
