@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     private val wallpaperPicker=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
         if(uri!=null) lifecycleScope.launch {
             wallpaperBusy=true
-            try {wallpaperStore.import(uri)}
+            try {wallpaperStore.importImage(uri)}
             catch(e:kotlinx.coroutines.CancellationException) {throw e}
             catch(_:Exception) {Toast.makeText(this@MainActivity,"عکس قابل خواندن نیست یا بزرگ‌تر از ۲۰ مگابایت است",Toast.LENGTH_LONG).show()}
             finally {wallpaperBusy=false}

@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 internal class WallpaperStore(private val context:Context) {
     private val file=File(context.filesDir,"launcher-wallpaper")
     var revision by mutableIntStateOf(0); private set
-    suspend fun import(uri:Uri) = withContext(Dispatchers.IO) {
+    suspend fun importImage(uri:Uri) = withContext(Dispatchers.IO) {
         val temp=File(context.filesDir,"launcher-wallpaper.tmp")
         try {
             context.contentResolver.openInputStream(uri).use { input ->
