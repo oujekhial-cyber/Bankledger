@@ -33,7 +33,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     var now by remember { mutableStateOf(Date()) }
     val density = LocalDensity.current.density
     val currentAction by rememberUpdatedState(onAction)
-    LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 15000) } }
+    LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 60000-System.currentTimeMillis()%60000) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp), verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick={ picker=true }) { Text("افزودن ویجت") }

@@ -78,7 +78,8 @@ internal class WallpaperStore(private val context:Context) {
 
 @Composable
 internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSettings) {
-    val original by produceState<Bitmap?>(null,store.revision) { value=store.load() }
+    var original by remember(store) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(store.revision) { original = store.load() }
     val radius=if(home) 0 else s.drawerBlur
     val blurred by produceState<Bitmap?>(null,original,radius) {
         value=null

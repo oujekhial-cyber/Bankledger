@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
         var recentRevision by remember { mutableIntStateOf(0) }
         fun haptic() { if(s.haptics) window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
         fun action(name:String) {
+            if(name=="none") return
             haptic()
             when(name) {
                 "apps" -> { home=false;query="" }
@@ -264,7 +265,13 @@ class MainActivity : ComponentActivity() {
             text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. عکس و ویجت‌ها تغییر نمی‌کنند.")},
             confirmButton={TextButton(onClick={settingsStore.update(candidate);pendingImport=null}){Text("بازیابی")}},
             dismissButton={TextButton(onClick={pendingImport=null}){Text("انصراف")}}) }
-        if(wallpaperBusy) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {CircularProgressIndicator()}
+        if(wallpaperBusy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
+            Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(28.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    CircularProgressIndicator();Spacer(Modifier.height(16.dp));Text("در حال آماده‌سازی تصویر…")
+                }
+            }
+        }
     }
     private fun openApp(app: AppEntry) {
         safelyStart(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
