@@ -1,0 +1,39 @@
+package com.rahim.paperlauncher
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LauncherSettingsTest {
+    @Test fun defaultsRoundTrip() {
+        val settings=LauncherSettings()
+        assertEquals(settings,LauncherSettingsStore.decode(LauncherSettingsStore.encode(settings)))
+    }
+    @Test fun changedSettingsRoundTrip() {
+        val settings=LauncherSettings(columns=5,iconSize=48,drawerBlur=24,hidden=setOf("pkg/.A"),pinned=listOf("pkg/.B"),
+            swipeUp="settings",clock24=false,showLabels=false,slant=-.18f,palette="forest").validated()
+        assertEquals(settings,LauncherSettingsStore.decode(LauncherSettingsStore.encode(settings)))
+    }
+    @Test fun extremeValuesAreClampedAndPinnedAppsStayUniqueVisible() {
+        val settings=LauncherSettings(columns=-4,iconSize=999,drawerBlur=999,intensity=Float.NaN,
+            speed=Float.POSITIVE_INFINITY,slant=-999f,hidden=setOf("hidden"),pinned=listOf("a","a","hidden"),
+            swipeUp="unsafe",palette="unknown").validated()
+        assertEquals(2,settings.columns)
+        assertEquals(56,settings.iconSize)
+        assertEquals(25,settings.drawerBlur)
+        assertEquals(.6f,settings.intensity,.001f)
+        assertEquals(1f,settings.speed,.001f)
+        assertEquals(-.35f,settings.slant,.001f)
+        assertEquals(listOf("a"),settings.pinned)
+        assertEquals("apps",settings.swipeUp)
+        assertEquals("rose",settings.palette)
+    }
+    @Test fun incompleteBackupUsesDefaults() {
+        assertEquals(LauncherSettings(),LauncherSettingsStore.decode("{}"))
+    }
+    @Test(expected=IllegalArgumentException::class) fun rejectsUnknownVersion() {
+        LauncherSettingsStore.decode("{\"version\":999}")
+    }
+    @Test fun backupLimitsPinnedApps() {
+        assertEquals(8,LauncherSettingsStore.decode("{\"pinned\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]}").pinned.size)
+    }
+}

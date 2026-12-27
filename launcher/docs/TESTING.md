@@ -25,3 +25,17 @@ Required physical-device checks (NOT performed here):
 - Vertical, left/right slant persist after restart. Observe lower-row rain for at least 30 seconds at nonzero intensity.
 - Widget collision uses host bounds including transparent padding; not provider alpha geometry.
 - Measure frame timings/thermal/battery on target phone. No 60FPS guarantee from a passing build.
+
+## Revision 0.4 — settings tests and device checklist
+Automated additions: settings/default/changed JSON round trips, defaults for incomplete JSON, range and finite-number validation, unknown version rejection, hidden/pinned normalization; blur zero-radius copy, uniform-edge invariance, light spread/opaque alpha and dimension validation. CI continues rain unit tests, Android compilation and lint.
+
+Manual (not run in workspace):
+1. Change every appearance control, switch pages, restart/recreate/rotate; settings persist and water collision geometry matches changed cards.
+2. Select JPEG/PNG/EXIF-rotated photos; try invalid/over-20MB files and cancel picker. Previous wallpaper must survive import error. Verify blur only on drawer background, slider 0 gives original, changing sliders rapidly does not accumulate memory. Remove photo, test dim on default gradient.
+3. Try each gesture action on clock/gesture area, disabled gesture and all gestures disabled. Test normal widget taps/scrolls unaffected. Search gesture focuses input even when permanent search bar is disabled.
+4. Pin/unpin/hide/unhide, reach 8-shortcut cap, reorder favorites, uninstall a favorite app, open Android app info. Recent sort changes after launch through this launcher.
+5. Confirm export/import/cancel/invalid/unknown-version/oversized file/reset behavior. Backup contains app identifiers (inform user); no wallpaper or widget migration is implied.
+6. Toggle system power saver while rain is active, per-page rain switches, status bar toggle and portrait rotation. Crossfade does not imply control of OS app-launch animation.
+7. On small phones/large fonts/landscape and 2–5 columns, inspect accessibility and clipping. App icon size is constrained to available card bounds. Widgets/provider compatibility still needs physical-device checks.
+
+No on-device screenshots/video, FPS, battery or thermal measurements have been produced in this environment.

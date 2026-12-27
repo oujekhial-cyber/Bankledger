@@ -23,3 +23,6 @@ gradle :launcher:assembleDebug :launcher:lintDebug
 
 ## Rain iteration 0.2.0
 New reference supersedes the teal paper layout: alphabetical real-app cards with rain collision on actual card top edges, bounded splash particles and merging wet beads/runoff. Search, Home selection and direct app launch remain. Rain settings are persisted locally. See `docs/REFERENCE.md` and `docs/TESTING.md` for approximation boundaries and outstanding work. This is an intermediate implementation, not a completed reference recreation.
+
+## 0.4.0 — تنظیمات لانچر
+از دکمهٔ «تنظیمات» به بخش‌های ظاهر برنامه‌ها، پس‌زمینه، خانه و ساعت، حرکات لمسی، باران، برنامه‌های مخفی و پشتیبان دسترسی دارید. والپیپر فقط داخل لانچر اعمال می‌شود؛ انتخابگر سیستم گزینهٔ جدا دارد. تاری فقط روی عکسِ پس‌زمینهٔ صفحهٔ برنامه‌هاست. حرکات لمسی روی محدودهٔ ساعت/حرکات خانه کار می‌کنند تا ویجت‌ها مختل نشوند. برای افزودن میان‌بر خانه یا مخفی‌کردن برنامه روی آن نگه دارید. بازیابی تنظیمات، عکس و ویجت را منتقل نمی‌کند. این نسخه هنوز شامل پوشه‌ها، آیکون‌پک و چیدمان آزاد چندصفحه‌ای نیست.

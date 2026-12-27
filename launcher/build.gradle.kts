@@ -12,8 +12,8 @@ android {
         applicationId = "com.rahim.paperlauncher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.3.0-widgets"
+        versionCode = 5
+        versionName = "0.4.0-settings"
     }
 
     buildTypes {
@@ -43,6 +43,9 @@ android {
 }
 
 dependencies {
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("androidx.compose.animation:animation")
+    testImplementation("org.json:json:20240303")
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.1")

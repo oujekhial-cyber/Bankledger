@@ -1,5 +1,8 @@
 package com.rahim.paperlauncher
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,12 +26,14 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, onApps: () -> Unit) {
+internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
+    apps:List<AppEntry>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onApps: () -> Unit) {
     var picker by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(Date()) }
     val density = LocalDensity.current.density
-    LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
+    val currentAction by rememberUpdatedState(onAction)
+    LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 15000) } }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal=14.dp), verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick={ picker=true }) { Text("افزودن ویجت") }
@@ -37,10 +42,37 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         }
         LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             item("clock") {
-                Column(Modifier.fillMaxWidth().padding(end=18.dp),horizontalAlignment=Alignment.End) {
-                    Text(SimpleDateFormat("HH\nmm",Locale.getDefault()).format(now),fontSize=68.sp,lineHeight=68.sp,
-                        fontWeight=FontWeight.ExtraLight,color=Color(0xFFE6BCC8))
-                    Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=Color(0xFFE6BCC8))
+                var distance by remember { mutableFloatStateOf(0f) }
+                Column(Modifier.fillMaxWidth().heightIn(min=100.dp).padding(end=18.dp)
+                    .pointerInput(s.swipeUp,s.swipeDown) {
+                        detectVerticalDragGestures(onVerticalDrag={change,amount->change.consume();distance+=amount},
+                            onDragStart={distance=0f},onDragCancel={distance=0f},onDragEnd={
+                                if(distance < -48*density) currentAction(s.swipeUp)
+                                else if(distance > 48*density) currentAction(s.swipeDown)
+                                distance=0f
+                            })
+                    }
+                    .pointerInput(s.doubleTap,s.longPress) {
+                        detectTapGestures(onDoubleTap={currentAction(s.doubleTap)},onLongPress={currentAction(s.longPress)})
+                    },horizontalAlignment=Alignment.End) {
+                    if(s.showClock) {
+                        val hours=if(s.clock24) "HH" else "hh"
+                        val pattern=hours+(if(s.stackedClock) "\n" else ":")+"mm"+(if(s.clockSeconds) ":ss" else "")+(if(s.clock24) "" else " a")
+                        Text(SimpleDateFormat(pattern,Locale.getDefault()).format(now),fontSize=s.clockSize.sp,lineHeight=s.clockSize.sp,
+                            fontWeight=FontWeight.ExtraLight,color=accentColor(s.palette))
+                    } else Text("محدودهٔ حرکات لمسی خانه",color=accentColor(s.palette),modifier=Modifier.padding(vertical=20.dp))
+                    if(s.showDate) Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=accentColor(s.palette))
+                }
+            }
+            val pinned=s.pinned.mapNotNull { id->apps.firstOrNull {it.component.flattenToString()==id} }
+            if(pinned.isNotEmpty()) item("shortcuts") {
+                Column(verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                    pinned.chunked(s.columns).forEach { row ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                            row.forEach { app->Box(Modifier.weight(1f)) {AppCard(app,s,surfaces,onOpen,onMenu,home=true)} }
+                            repeat(s.columns-row.size) {Spacer(Modifier.weight(1f))}
+                        }
+                    }
                 }
             }
             if(widgets.ids.isEmpty()) item("empty") {

@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
-import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -18,47 +17,60 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
-private val Aqua = Color(0xFF30DDD0)
-private val Ink = Color(0xFF101216)
-private data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap)
+private val Ink = androidx.compose.ui.graphics.Color(0xFF101216)
+internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap)
 
 class MainActivity : ComponentActivity() {
+    private lateinit var settingsStore: LauncherSettingsStore
+    private lateinit var wallpaperStore: WallpaperStore
+    private var wallpaperBusy by mutableStateOf(false)
+    private var pendingImport by mutableStateOf<LauncherSettings?>(null)
+    private val wallpaperPicker=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
+        if(uri!=null) lifecycleScope.launch {
+            wallpaperBusy=true
+            try {wallpaperStore.import(uri)}
+            catch(e:kotlinx.coroutines.CancellationException) {throw e}
+            catch(_:Exception) {Toast.makeText(this@MainActivity,"عکس قابل خواندن نیست یا بزرگ‌تر از ۲۰ مگابایت است",Toast.LENGTH_LONG).show()}
+            finally {wallpaperBusy=false}
+        }
+    }
+    private val exportSettings=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
+        if(uri!=null) lifecycleScope.launch {
+            val text=LauncherSettingsStore.encode(settingsStore.value)
+            val success=withContext(Dispatchers.IO) {runCatching {
+                requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(text)}
+            }.isSuccess}
+            Toast.makeText(this@MainActivity,if(success)"تنظیمات ذخیره شد" else "ذخیره انجام نشد",Toast.LENGTH_LONG).show()
+        }
+    }
+    private val importSettings=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
+        if(uri!=null) lifecycleScope.launch {
+            val result=withContext(Dispatchers.IO) {runCatching {
+                val bytes=requireNotNull(contentResolver.openInputStream(uri)).use {input->
+                    val output=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
+                    while(true) {val n=input.read(buffer);if(n<0)break;require(output.size()+n<=256*1024);output.write(buffer,0,n)}
+                    output.toByteArray()
+                }
+                LauncherSettingsStore.decode(bytes.toString(Charsets.UTF_8))
+            }}
+            result.onSuccess {pendingImport=it}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست",Toast.LENGTH_LONG).show()}
+        }
+    }
     private lateinit var widgets: WidgetController
     override fun onStart() { super.onStart(); widgets.start() }
     override fun onStop() { widgets.stop(); super.onStop() }
@@ -106,10 +118,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         widgets = WidgetController(this)
+        settingsStore = LauncherSettingsStore(this)
+        wallpaperStore = WallpaperStore(this)
         window.statusBarColor = android.graphics.Color.rgb(32, 15, 27)
         window.navigationBarColor = android.graphics.Color.rgb(16, 13, 22)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE6BCC8), background = Ink, surface = Ink)) {
+            MaterialTheme(colorScheme = darkColorScheme(primary = accentColor(settingsStore.value.palette), background = Ink, surface = Ink)) {
                 Launcher(homeSignal)
             }
         }
@@ -158,116 +172,99 @@ class MainActivity : ComponentActivity() {
     }
     @Composable
     private fun Launcher(signal: Int) {
+        val s = settingsStore.value
         var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
         var refresh by remember { mutableIntStateOf(0) }
         var query by rememberSaveable { mutableStateOf("") }
         var home by rememberSaveable { mutableStateOf(true) }
         var settings by rememberSaveable { mutableStateOf(false) }
-        val prefs = remember { getSharedPreferences("rain", MODE_PRIVATE) }
-        var enabled by remember { mutableStateOf(prefs.getBoolean("enabled", true)) }
-        var intensity by remember { mutableFloatStateOf(prefs.getFloat("intensity", .6f)) }
-        var slant by remember { mutableFloatStateOf(prefs.getFloat("slant", 0f)) }
-        var speed by remember { mutableFloatStateOf(prefs.getFloat("speed", 1f)) }
+        var searchRequest by rememberSaveable { mutableIntStateOf(0) }
+        var selected by remember { mutableStateOf<AppEntry?>(null) }
         var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+        val power = remember { getSystemService(android.os.PowerManager::class.java) }
+        var savingPower by remember { mutableStateOf(power.isPowerSaveMode) }
         val surfaces = remember { mutableStateMapOf<String, RainSurface>() }
-        val density = androidx.compose.ui.platform.LocalDensity.current.density
+        val recent = remember { getSharedPreferences("recent_launches", MODE_PRIVATE) }
+        var recentRevision by remember { mutableIntStateOf(0) }
+        fun haptic() { if(s.haptics) window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
+        fun action(name:String) {
+            haptic()
+            when(name) {
+                "apps" -> { home=false;query="" }
+                "search" -> { home=false;searchRequest++ }
+                "settings" -> settings=true
+                "wallpaper" -> wallpaperPicker.launch(arrayOf("image/*"))
+            }
+        }
+        val open:(AppEntry)->Unit = { app ->
+            haptic();recent.edit().putLong(app.component.flattenToString(),System.currentTimeMillis()).apply();recentRevision++;openApp(app)
+        }
+        val menu:(AppEntry)->Unit = { haptic();selected=it }
         DisposableEffect(Unit) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) { refresh++; active = true }
-                if (event == Lifecycle.Event.ON_PAUSE) active = false
+            val observer=LifecycleEventObserver { _,event ->
+                if(event==Lifecycle.Event.ON_RESUME) {refresh++;active=true;savingPower=power.isPowerSaveMode}
+                if(event==Lifecycle.Event.ON_PAUSE) active=false
             }
+            val receiver=object:BroadcastReceiver() { override fun onReceive(context:Context?,intent:Intent?) {savingPower=power.isPowerSaveMode} }
+            androidx.core.content.ContextCompat.registerReceiver(this@MainActivity,receiver,
+                IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
             lifecycle.addObserver(observer)
-            onDispose { lifecycle.removeObserver(observer) }
+            onDispose {lifecycle.removeObserver(observer);unregisterReceiver(receiver)}
         }
-        LaunchedEffect(refresh) { apps = withContext(Dispatchers.IO) { loadApps() } }
-        LaunchedEffect(signal) { settings = false; query = ""; home = true }
-        BackHandler { if (settings) settings = false else { query = ""; home = true } }
-        LaunchedEffect(enabled, intensity, speed, slant) {
-            prefs.edit().putBoolean("enabled", enabled).putFloat("intensity", intensity).putFloat("speed", speed).putFloat("slant", slant).apply()
+        SideEffect {
+            val bars=androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
+            if(s.showStatusBar) bars.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            else bars.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+            val orientation=if(s.portrait) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            if(requestedOrientation!=orientation) requestedOrientation=orientation
         }
-        val groups = remember(apps, query) {
-            apps.filter { it.label.contains(query, true) }.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
+        LaunchedEffect(refresh) { apps=withContext(Dispatchers.IO) {loadApps()} }
+        LaunchedEffect(signal) {settings=false;query="";home=true;selected=null;searchRequest=0}
+        BackHandler {
+            when { selected!=null -> selected=null; settings -> settings=false; query.isNotEmpty() -> query=""; else -> {home=true;searchRequest=0} }
         }
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF301323), Color(0xFF100D16), Color(0xFF230F1A))))) {
-            Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = ::chooseHome) { Text(if (isDefaultHome) "Home ✓" else "انتخاب لانچر", color = Color(0xFFF2B4C4)) }
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { home = !home; query = "" }) { Text(if (home) "برنامه‌ها" else "خانه", color = Color(0xFFF2B4C4)) }
-                    TextButton(onClick = { settings = true }) { Text("تنظیمات باران", color = Color(0xFFF2B4C4)) }
-                }
-                if (home) {
-                    Box(Modifier.weight(1f)) { HomeScreen(widgets,surfaces) { home = false } }
-                } else {
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    groups.forEach { (letter, entries) ->
-                        item(key = "heading:$letter") {
-                            Text(letter, color = Color(0xFFF1ACBE), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        }
-                        entries.chunked(3).forEach { row ->
-                            item(key = "row:" + row.first().component.flattenToString()) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    row.forEach { app ->
-                                        val id = app.component.flattenToString()
-                                        DisposableEffect(id) { onDispose { surfaces.remove(id) } }
-                                        val palette = listOf(Color(0xFFB85068), Color(0xFFAC7C92), Color(0xFFD75B76))
-                                        val tint = palette[(id.hashCode() and Int.MAX_VALUE) % palette.size]
-                                        Row(
-                                            Modifier.weight(1f).height(60.dp)
-                                                .onGloballyPositioned { coordinates ->
-                                                    val pos = coordinates.positionInRoot()
-                                                    surfaces[id] = RainSurface(id, pos.x/density, pos.y/density,
-                                                        (pos.x+coordinates.size.width)/density, (pos.y+coordinates.size.height)/density, 14f)
-                                                }
-                                                .background(Brush.linearGradient(listOf(tint.copy(alpha=.7f), tint)), RoundedCornerShape(14.dp))
-                                                .clickable { openApp(app) }.padding(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Image(app.icon.asImageBitmap(), app.label, Modifier.size(34.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(app.label, color = Color(0xFF281621), fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                    repeat(3-row.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
+        val visibleApps=remember(apps,query,s.hidden,s.sort,recentRevision) {
+            val filtered=apps.filter {it.component.flattenToString() !in s.hidden && it.label.contains(query,true)}
+            if(s.sort=="recent") filtered.sortedByDescending {recent.getLong(it.component.flattenToString(),0L)} else filtered
+        }
+        if(settings) {
+            Surface(Modifier.fillMaxSize(),color=Ink) {
+                SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
+                    onClose={settings=false},onWallpaper={wallpaperPicker.launch(arrayOf("image/*"))},
+                    onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
+                    onDefaultHome=::chooseHome,onExport={exportSettings.launch("PaperLauncher-settings.json")},
+                    onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset)
+            }
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                WallpaperBackground(wallpaperStore,home,s)
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                        TextButton(onClick=::chooseHome) {Text(if(isDefaultHome)"Home ✓" else "انتخاب لانچر",color=accentColor(s.palette))}
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick={home=!home;query="";searchRequest=0}) {Text(if(home)"برنامه‌ها" else "خانه",color=accentColor(s.palette))}
+                        TextButton(onClick={settings=true}) {Text("تنظیمات",color=accentColor(s.palette))}
                     }
-                    if (groups.isEmpty()) item { Text("برنامه‌ای پیدا نشد", color = Color.White) }
+                    androidx.compose.animation.Crossfade(targetState=home,animationSpec=androidx.compose.animation.core.tween(if(s.animations)180 else 0),
+                        modifier=Modifier.weight(1f),label="launcher pages") { showHome ->
+                        if(showHome) HomeScreen(widgets,surfaces,s,apps,open,menu,::action) {home=false;searchRequest=0}
+                        else AppsScreen(visibleApps,s,surfaces,query,{query=it},searchRequest,open,menu)
+                    }
                 }
-                OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
-                    placeholder = { Text("جستجوی برنامه‌ها") }, modifier = Modifier.fillMaxWidth().padding(12.dp), shape = RoundedCornerShape(24.dp))
+                key(home) {
+                    val visibleSurfaces=surfaces.values.filter {(it.id.startsWith("widget:") || it.id.startsWith("home:"))==home}
+                    RainLayer(visibleSurfaces,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower),s.intensity,s.speed,s.slant)
                 }
             }
-            key(home) {
-                val visibleSurfaces = surfaces.values.filter { it.id.startsWith("widget:") == home }
-                RainLayer(visibleSurfaces, enabled && active && !settings, intensity, speed, slant)
-            }
-            if (settings) AlertDialog(onDismissRequest = { settings = false },
-                title = { Text("باران تعاملی — نسخهٔ آزمایشی") },
-                text = {
-                    Column(Modifier.heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
-                        Text("باران، پاشش و رطوبت کارت‌ها")
-                        Switch(checked = enabled, onCheckedChange = { enabled = it })
-                        Text("شدت بارش")
-                        Slider(value = intensity, onValueChange = { intensity = it }, valueRange = 0f..1f)
-                        Text("سرعت بارش")
-                        Slider(value = speed, onValueChange = { speed = it }, valueRange = .3f..2f)
-                        Text("جهت بارش")
-                        Row {
-                            TextButton(onClick = { slant = 0f }) { Text(if (slant == 0f) "عمودی ✓" else "عمودی") }
-                            TextButton(onClick = { slant = .18f }) { Text(if (slant > 0f) "مورب راست ✓" else "مورب راست") }
-                            TextButton(onClick = { slant = -.18f }) { Text(if (slant < 0f) "مورب چپ ✓" else "مورب چپ") }
-                        }
-                        Text("قطرات ریز روی سطح ثابت می‌مانند؛ قطرات بزرگ‌تر ادغام شده و چکه می‌کنند.",fontSize=12.sp)
-                        TextButton(onClick = ::openHomeSettings) { Text("تنظیمات لانچر پیش‌فرض") }
-                    }
-                }, confirmButton = { TextButton(onClick = { settings = false }) { Text("بستن") } })
         }
+        selected?.let { app -> AppActions(app,s,settingsStore::update,{selected=null}) {
+            safelyStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+app.component.packageName)))
+        } }
+        pendingImport?.let { candidate -> AlertDialog(onDismissRequest={pendingImport=null},title={Text("بازیابی تنظیمات؟")},
+            text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. عکس و ویجت‌ها تغییر نمی‌کنند.")},
+            confirmButton={TextButton(onClick={settingsStore.update(candidate);pendingImport=null}){Text("بازیابی")}},
+            dismissButton={TextButton(onClick={pendingImport=null}){Text("انصراف")}}) }
+        if(wallpaperBusy) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {CircularProgressIndicator()}
     }
     private fun openApp(app: AppEntry) {
         safelyStart(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))

@@ -34,3 +34,16 @@ Rain changes: separate runoff from rain streaks; runoff accelerates under gravit
 Lower rows: screen-space depth flux emits real collision-tested drops just above surfaces, attenuated by overlapping higher rows and depth. This approximates a rain volume and avoids complete 2D shielding; it is not a full physical 3D water simulation. Upper rows still receive dominant incoming flux.
 
 Widgets: AppWidgetHost/Manager with system bind confirmation, optional provider configuration, cancellation cleanup, persisted IDs, removal, height adjustment and move-up controls. Rain uses host bounds, not opaque pixel masks of arbitrary provider contents. Thus a widget with transparent padding still collides at its rectangular host bounds. Android provider/user-profile and OEM restrictions apply. No replacement of system keyguard.
+
+## Revision 0.4 — functional launcher settings
+User explicitly expanded customization scope beyond the reference. Defaults keep the rose cards. Added local versioned settings and a dedicated settings surface with appearance, wallpaper, home/clock, gestures, rain, hidden apps and system/backup sections. All listed switches/sliders are connected to implementation; no placeholder options for unimplemented features.
+
+- Custom wallpaper is a bounded internal copy selected using Android documents UI; no broad storage permission. Separate home/drawer dimming. Drawer-only bounded, downsampled separable blur off the main thread, including pre-Android-12 support. Only wallpaper is blurred, not apps/widgets. Original default gradient remains when no image exists.
+- Card columns, height, corner, gap, icon/text sizing, text visibility, opacity, three color palettes, alphabetical grouping and name/recent-launch sorting. Recent means launches through this app, not system usage access.
+- Up to eight home shortcuts via app long press; remove/reorder from settings. Hiding removes app from this launcher's list only, not a security boundary. App info opens Android management UI.
+- Clock toggle, size, stacked/inline, 12/24-hour, seconds, Gregorian date. No claim of Persian calendar implementation.
+- Home clock/gesture area recognizes up/down swipe, double tap and long press with assignable none/apps/search/settings/wallpaper. Deliberately not installed over widget touch regions or drawer scroll. Buttons always allow access to apps/settings even if every gesture is disabled.
+- Status bar toggle, portrait lock, page crossfade toggle, haptics. Rain enable per page and suspend during Android power saver.
+- Export/import versioned JSON with bounded size and validation, import confirmation and reset confirmation. Backup excludes widget host IDs, image files and other apps' data. Reset leaves wallpaper and hosted widgets intact; explicit wallpaper remove is separate.
+
+Still outstanding: folders, drag-and-drop grid placement/home page editor, icon packs, Android shortcut pin requests, work-profile app management, notification badges, full system launcher transitions and lock screen. This iteration is not advertised as a fully complete launcher.
