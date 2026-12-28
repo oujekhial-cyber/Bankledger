@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
     }
     private val exportSettings=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
         if(uri!=null) lifecycleScope.launch {
-            val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson()).toString(2)
+            val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson(includeWidgets=false)).toString(2)
             val success=withContext(Dispatchers.IO) {runCatching {
                 requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(text)}
             }.isSuccess}
@@ -161,13 +161,14 @@ class MainActivity : ComponentActivity() {
         try { startActivity(intent) }
         catch (_: Exception) { Toast.makeText(this, "امکان باز کردن این برنامه نیست", Toast.LENGTH_SHORT).show() }
     }
-    private fun loadApps(): List<AppEntry> {
+    private fun loadApps(iconPack:String): List<AppEntry> {
+        val pack=IconPacks.load(this,iconPack)
         val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(query, PackageManager.MATCH_ALL)
             .filter { it.activityInfo.packageName != packageName }
             .mapNotNull { info ->
                 try {
-                    val drawable = info.loadIcon(packageManager)
+                    val drawable = pack?.icon(ComponentName(info.activityInfo.packageName,info.activityInfo.name)) ?: info.loadIcon(packageManager)
                     val bitmap = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
                     drawable.setBounds(0, 0, 120, 120)
                     drawable.draw(AndroidCanvas(bitmap))
@@ -224,7 +225,7 @@ class MainActivity : ComponentActivity() {
             val orientation=if(s.portrait) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             if(requestedOrientation!=orientation) requestedOrientation=orientation
         }
-        LaunchedEffect(refresh) { apps=withContext(Dispatchers.IO) {loadApps()} }
+        LaunchedEffect(refresh,s.iconPack) { apps=withContext(Dispatchers.IO) {loadApps(s.iconPack)} }
         LaunchedEffect(signal) {settings=false;query="";home=true;selected=null;searchRequest=0;workspace.select(0)}
         BackHandler {
             when { selected!=null -> selected=null; settings -> settings=false; query.isNotEmpty() -> query=""; else -> {home=true;searchRequest=0} }
@@ -237,7 +238,7 @@ class MainActivity : ComponentActivity() {
         if(settings) {
             Surface(Modifier.fillMaxSize(),color=Ink) {
                 SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
-                    onClose={settings=false},onWallpaper={wallpaperPicker.launch(arrayOf("image/*"))},
+                    iconPacks=remember(refresh){IconPacks.installed(this)},onClose={settings=false},onWallpaper={wallpaperPicker.launch(arrayOf("image/*"))},
                     onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("PaperLauncher-settings.json")},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset)

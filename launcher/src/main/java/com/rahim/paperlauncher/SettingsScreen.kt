@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "برنامه‌ها", "search" to "جستجو", "settings" to "تنظیمات", "wallpaper" to "والپیپر")
 
 @Composable
-internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>,
+internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
     onDefaultHome: ()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit) {
     var section by rememberSaveable { mutableIntStateOf(-1) }
@@ -73,6 +73,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 when(section) {
                     0 -> {
                         SettingTitle("چیدمان و کارت‌ها")
+                        SettingChoices("بستهٔ آیکون",s.iconPack,listOf("" to "آیکون اصلی برنامه")+iconPacks.map {it.key to it.value}) {onChange(s.copy(iconPack=it))}
+                        Text("بسته‌های نصب‌شدهٔ دارای appfilter پشتیبانی می‌شوند. آیکون‌های بدون نگاشت از خود برنامه گرفته می‌شوند.",style=MaterialTheme.typography.bodySmall)
                         SettingSlider("تعداد ستون‌ها",s.columns.toFloat(),2f..5f) { onChange(s.copy(columns=it.roundToInt())) }
                         SettingSlider("ارتفاع کارت (dp)",s.cardHeight.toFloat(),52f..110f) { onChange(s.copy(cardHeight=it.roundToInt())) }
                         SettingSlider("اندازهٔ آیکون (dp)",s.iconSize.toFloat(),24f..56f) { onChange(s.copy(iconSize=it.roundToInt())) }

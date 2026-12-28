@@ -56,7 +56,7 @@ internal class WorkspaceStore(context:Context) {
         val updated=folders.map {it.copy(members=it.members.filter {id->id in pinned})}
         if(updated!=folders) {folders=updated;persist()}
     }
-    fun exportJson():JSONObject = JSONObject().put("pages",pages).put("assignments",JSONObject(assignments))
+    fun exportJson(includeWidgets:Boolean=true):JSONObject = JSONObject().put("pages",pages).put("assignments",JSONObject(if(includeWidgets)assignments else assignments.filterKeys {!it.startsWith("widget:")}))
         .put("folders",JSONArray(folders.map {JSONObject().put("id",it.id).put("name",it.name).put("page",it.page).put("members",JSONArray(it.members))}))
     fun importJson(json:JSONObject) {
         pages=json.optInt("pages",1).coerceIn(1,5);page=0

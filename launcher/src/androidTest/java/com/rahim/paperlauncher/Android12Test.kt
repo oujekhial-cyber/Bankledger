@@ -3,6 +3,12 @@ package com.rahim.paperlauncher
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,7 +34,19 @@ class Android12Test {
         assertTrue("Specular highlight must be visible",pixels.any {it ushr 24>150 && (it and 255)>200})
         File(context.getExternalFilesDir(null),"water-sprite.png").outputStream().use {sprite.compress(Bitmap.CompressFormat.PNG,100,it)}
         sprite.recycle()
+        val rendered=Bitmap.createBitmap(180,180,Bitmap.Config.ARGB_8888)
+        val base=0xffb85068.toInt()
+        rendered.eraseColor(base)
+        CanvasDrawScope().draw(Density(3f),LayoutDirection.Ltr,ComposeCanvas(rendered),Size(180f,180f)) {
+            scale(3f,3f,pivot=androidx.compose.ui.geometry.Offset.Zero) {WaterPainter().paint(this,30f,30f,1.2f,1.4f,.8f)}
+        }
+        val actual=IntArray(180*180)
+        rendered.getPixels(actual,0,180,0,0,180,180)
+        assertTrue("Small falling water bead must visibly composite on a real card color",actual.count {it!=base}>=5)
+        File(context.getExternalFilesDir(null),"water-render-android12.png").outputStream().use {rendered.compress(Bitmap.CompressFormat.PNG,100,it)}
+        rendered.recycle()
     }
+    @Test fun unavailableIconPackFallsBack() {assertNull(IconPacks.load(context,"not.installed.package"))}
     @Test fun pagesFoldersAndMigrationRemainConsistent() {
         context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
         val store=WorkspaceStore(context)

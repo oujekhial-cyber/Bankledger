@@ -12,7 +12,7 @@ internal data class LauncherSettings(
     val columns: Int = 3, val cardHeight: Int = 60, val iconSize: Int = 34,
     val labelSize: Int = 10, val corner: Int = 14, val gap: Int = 8,
     val showLabels: Boolean = true, val alphabet: Boolean = true, val searchBar: Boolean = true,
-    val sort: String = "name", val cardOpacity: Float = 1f, val palette: String = "rose",
+    val iconPack: String = "", val sort: String = "name", val cardOpacity: Float = 1f, val palette: String = "rose",
     val drawerBlur: Int = 12, val drawerDim: Float = .4f, val homeDim: Float = .15f,
     val showClock: Boolean = true, val clockSize: Int = 68, val clock24: Boolean = true,
     val stackedClock: Boolean = true, val showDate: Boolean = true, val clockSeconds: Boolean = false,
@@ -28,7 +28,7 @@ internal data class LauncherSettings(
         iconSize=iconSize.coerceIn(24,56), labelSize=labelSize.coerceIn(9,18), corner=corner.coerceIn(0,28),
         gap=gap.coerceIn(4,20), cardOpacity=cardOpacity.finite(1f,.15f,1f),
         drawerBlur=drawerBlur.coerceIn(0,25), drawerDim=drawerDim.finite(.4f,0f,.9f), homeDim=homeDim.finite(.15f,0f,.9f),
-        clockSize=clockSize.coerceIn(32,110), sort=sort.takeIf { it in listOf("name","recent") } ?: "name",
+        iconPack=iconPack.takeIf {it.length<=200 && it.matches(Regex("[a-zA-Z0-9_.]*"))} ?: "", clockSize=clockSize.coerceIn(32,110), sort=sort.takeIf { it in listOf("name","recent") } ?: "name",
         palette=palette.takeIf { it in listOf("rose","ocean","forest") } ?: "rose",
         rainContrast=rainContrast.finite(1.25f,.6f,1.8f), intensity=intensity.finite(.6f,0f,1f), speed=speed.finite(1f,.3f,2f), slant=slant.finite(0f,-.35f,.35f),
         swipeUp=swipeUp.takeIf { it in gestureActions } ?: "apps", swipeDown=swipeDown.takeIf { it in gestureActions } ?: "search",
@@ -57,7 +57,7 @@ internal class LauncherSettingsStore(context: Context) {
             // Explicit public schema. No reflection and no permissions, widget tokens or filesystem paths.
             j.put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
                 .put("corner",s.corner).put("gap",s.gap).put("showLabels",s.showLabels).put("alphabet",s.alphabet)
-                .put("searchBar",s.searchBar).put("sort",s.sort).put("cardOpacity",s.cardOpacity).put("palette",s.palette)
+                .put("iconPack",s.iconPack).put("searchBar",s.searchBar).put("sort",s.sort).put("cardOpacity",s.cardOpacity).put("palette",s.palette)
                 .put("drawerBlur",s.drawerBlur).put("drawerDim",s.drawerDim).put("homeDim",s.homeDim)
                 .put("showClock",s.showClock).put("clockSize",s.clockSize).put("clock24",s.clock24).put("stackedClock",s.stackedClock)
                 .put("showDate",s.showDate).put("clockSeconds",s.clockSeconds).put("showStatusBar",s.showStatusBar)
@@ -78,7 +78,7 @@ internal class LauncherSettingsStore(context: Context) {
             return d.copy(columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
                 iconSize=j.optInt("iconSize",d.iconSize),labelSize=j.optInt("labelSize",d.labelSize),corner=j.optInt("corner",d.corner),gap=j.optInt("gap",d.gap),
                 showLabels=j.optBoolean("showLabels",d.showLabels),alphabet=j.optBoolean("alphabet",d.alphabet),searchBar=j.optBoolean("searchBar",d.searchBar),
-                sort=j.optString("sort",d.sort),palette=j.optString("palette",d.palette),cardOpacity=j.optDouble("cardOpacity",1.0).toFloat(),
+                iconPack=j.optString("iconPack",""),sort=j.optString("sort",d.sort),palette=j.optString("palette",d.palette),cardOpacity=j.optDouble("cardOpacity",1.0).toFloat(),
                 drawerBlur=j.optInt("drawerBlur",d.drawerBlur),drawerDim=j.optDouble("drawerDim",.4).toFloat(),homeDim=j.optDouble("homeDim",.15).toFloat(),
                 showClock=j.optBoolean("showClock",d.showClock),clockSize=j.optInt("clockSize",d.clockSize),clock24=j.optBoolean("clock24",d.clock24),
                 stackedClock=j.optBoolean("stackedClock",d.stackedClock),showDate=j.optBoolean("showDate",d.showDate),clockSeconds=j.optBoolean("clockSeconds",d.clockSeconds),

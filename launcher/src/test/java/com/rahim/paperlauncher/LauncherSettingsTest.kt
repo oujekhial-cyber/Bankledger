@@ -36,4 +36,11 @@ class LauncherSettingsTest {
     @Test fun backupSupportsMoreThanEightPinnedApps() {
         assertEquals(9,LauncherSettingsStore.decode("{\"pinned\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]}").pinned.size)
     }
+    @Test fun largerWorkspaceStillHasBoundedShortcutsAndContrast() {
+        val settings=LauncherSettings(pinned=List(100){"pkg/.A$it"},rainContrast=Float.NaN,iconPack="../../bad").validated()
+        assertEquals(64,settings.pinned.size)
+        assertEquals(1.25f,settings.rainContrast,.001f)
+        assertEquals("",settings.iconPack)
+    }
+
 }
