@@ -77,7 +77,16 @@ jobs:
           "$verifier" verify --verbose --print-certs launcher/build/outputs/apk/release/launcher-release.apk > launcher/build/outputs/apk/release/signing-certificate.txt
           # apksigner --print-certs contains PUBLIC certificate metadata only, never private keys.
           cat launcher/build/outputs/apk/release/signing-certificate.txt
-          python3 .github/scripts/verify-launcher-signing.py launcher/signing/release-certificate.sha256 launcher/build/outputs/apk/release/signing-certificate.txt
+          if ! python3 .github/scripts/verify-launcher-signing.py launcher/signing/release-certificate.sha256 launcher/build/outputs/apk/release/signing-certificate.txt; then
+            python3 - <<'PYREPORT'
+          from pathlib import Path
+          report = Path('launcher/build/outputs/apk/release/signing-certificate.txt').read_text(errors='replace')
+          message = 'Public apksigner report (identity validation failed):\n' + report[:12000]
+          message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print('::error::' + message)
+          PYREPORT
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.ready == 'true'
         with:
