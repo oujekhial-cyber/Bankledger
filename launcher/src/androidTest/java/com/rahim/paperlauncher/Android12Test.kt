@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.longClick
@@ -190,6 +192,9 @@ class Android12Test {
             screenshot("reference-home.png")
             openHomeAction("تنظیمات")
             compose.onNodeWithText("ظاهر برنامه‌ها").performClick()
+            compose.onNodeWithTag("slider:میزان شیشه‌ای‌بودن آیکون و کارت (%)").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) {it(85f)}
+            compose.waitForIdle()
+            assertEquals(.85f,LauncherSettingsStore.decode(prefs.getString("json","{}")!!).iconGlass,.01f)
             compose.onNodeWithText("کارت‌های قبلی").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals("classic",LauncherSettingsStore.decode(prefs.getString("json","{}")!!).visualStyle)
@@ -306,6 +311,25 @@ class Android12Test {
             val revoke=instrumentation.uiAutomation.executeShellCommand("appwidget revokebind --package ${context.packageName} --user 0")
             android.os.ParcelFileDescriptor.AutoCloseInputStream(revoke).use {it.readBytes()}
         }
+    }
+    @Test fun branchedLightningActuallyIlluminatesTheScreen() {
+        val scene=WeatherEngine("lightning",7)
+        repeat(1000) {if(scene.flash<.5f)scene.step(1f/60,240f,360f,emptyList(),.9f)}
+        assertTrue(scene.flash>=.5f)
+        assertTrue(scene.branches.size>6)
+        fun capture(light:Boolean):Bitmap {
+            val bitmap=Bitmap.createBitmap(480,720,Bitmap.Config.ARGB_8888);bitmap.eraseColor(0xff111421.toInt())
+            CanvasDrawScope().draw(Density(2f),LayoutDirection.Ltr,ComposeCanvas(bitmap.asImageBitmap()),Size(480f,720f)) {
+                scale(2f,2f,pivot=androidx.compose.ui.geometry.Offset.Zero) {renderAtmosphere(scene,emptyList(),240f,360f,.9f,light)}
+            }
+            return bitmap
+        }
+        val off=capture(false);val on=capture(true)
+        val a=IntArray(480*720);val b=IntArray(a.size)
+        off.getPixels(a,0,480,0,0,480,720);on.getPixels(b,0,480,0,0,480,720)
+        assertTrue("Lightning must brighten the scene beyond its narrow bolt",a.indices.count {i->((b[i] ushr 16) and 255)>((a[i] ushr 16) and 255)}>a.size*.85f)
+        File(context.getExternalFilesDir(null),"fasa-lightning-screen-illumination.png").outputStream().use {on.compress(Bitmap.CompressFormat.PNG,100,it)}
+        off.recycle();on.recycle()
     }
     private fun openHomeAction(title:String) {
         compose.onNodeWithTag("home-clock").performTouchInput {click()}

@@ -209,7 +209,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
     }
 }
 @Composable private fun SettingSlider(title:String,value:Float,range:ClosedFloatingPointRange<Float>,onChange:(Float)->Unit) {
-    Column { Text("$title: ${value.roundToInt()}"); Slider(value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
+    Column { Text("$title: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title"),value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
 }
 @Composable private fun SettingChoices(title:String,value:String,choices:List<Pair<String,String>>,onChange:(String)->Unit) {
     Column { Text(title); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
