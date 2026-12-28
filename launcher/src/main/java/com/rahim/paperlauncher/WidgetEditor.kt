@@ -67,7 +67,11 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                         detectDragGestures(onDrag={change,drag->change.consume();dx=(dx+drag.x).coerceIn(-300*density,300*density);dy=(dy+drag.y).coerceIn(-800*density,800*density)},
                             onDragCancel={dx=0f;dy=0f},onDragEnd={
                                 if(abs(dx)>100*density)workspace.moveWidget(id,workspace.page+if(dx>0)1 else -1)
-                                else widgets.moveTo(id,widgetReorderTarget(widgets.ids.indexOf(id),dy/density,height,widgets.ids.size))
+                                else {
+                                    val visible=widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page}
+                                    val target=widgetReorderTarget(visible.indexOf(id),dy/density,height,visible.size)
+                                    visible.getOrNull(target)?.let {widgets.moveTo(id,widgets.ids.indexOf(it))}
+                                }
                                 dx=0f;dy=0f
                             })
                     })

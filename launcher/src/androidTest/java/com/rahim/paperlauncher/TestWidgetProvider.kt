@@ -6,6 +6,6 @@ import android.widget.RemoteViews
 /** Real RemoteViews provider shipped only in the test APK, never the launcher. */
 class TestWidgetProvider:AppWidgetProvider() {
     override fun onUpdate(context:Context,manager:AppWidgetManager,ids:IntArray) {
-        ids.forEach {id->val views=RemoteViews("android",android.R.layout.simple_list_item_1);views.setTextViewText(android.R.id.text1,"Fasa touch widget");manager.updateAppWidget(id,views)}
+        ids.forEach {id->val layout=context.resources.getIdentifier("test_remote_widget","layout",context.packageName);val text=context.resources.getIdentifier("widget_text","id",context.packageName);val views=RemoteViews(context.packageName,layout);views.setTextViewText(text,"Fasa touch widget");manager.updateAppWidget(id,views)}
     }
 }
