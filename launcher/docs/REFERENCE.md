@@ -1,3 +1,5 @@
+> Current revision: **0.8** replaces the rejected capsule style with reference cards and six live weather materials. See [WEATHER.md](WEATHER.md) for current design, migration, verification and unresolved visual acceptance. Older sections below are historical.
+
 # Reference analysis — rain launcher, iteration 1
 
 ## Accepted source and exclusions

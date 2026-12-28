@@ -79,3 +79,7 @@ New JVM regressions verify capsule defaults for fresh/missing-field JSON, invali
 - Android-12 report/captures artifact: **18051120470**.
 - Two earlier attempts exposed test-navigation and asynchronous-load assumptions in the new test; both were corrected before the successful final run.
 - The workspace network could not download the evidence ZIP from GitHub's redirected blob host (EOF). No manual screenshot comparison or physical-phone performance/visual acceptance is claimed. Owner stable signing remains unconfigured; the debug artifact is not guaranteed to update older debug installs in place.
+
+
+## Revision 0.8 — reference cards and six live weather modes
+Verified code **13d3b2a**: build/JVM/lint/signing-check run **52302764228** and API-31 test/capture run **52302764194**, both successful. Debug artifact **18053905798**; test and actual per-weather recordings artifact **18053068415**. See [WEATHER.md](WEATHER.md) for exact test scope, evidence filenames, safety limits and open human/physical-phone acceptance checks. The new capsule-to-reference migration preserves workspace/settings; all six selectors and restart persistence are exercised through the real settings UI. Pixel assertions and a successful build are explicitly NOT proof of reference-matched visual quality.
