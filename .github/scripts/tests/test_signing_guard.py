@@ -34,6 +34,23 @@ class SigningGuardTest(unittest.TestCase):
             with self.subTest(report=report), self.assertRaises(ValueError):
                 guard.check_signer(self.pin, report)
 
+    def test_current_build_tools_v2_report(self):
+        report = ('Verifies\nVerified using v2 scheme (APK Signature Scheme v2): true\n'
+                  'Number of signers: 1\nV2 Signer: certificate DN: CN=FasaLauncher Release\n'
+                  f'V2 Signer: certificate SHA-256 digest: {self.pin}\n'
+                  f'V2 Signer: public key SHA-256 digest: {"b2" * 32}\n')
+        self.assertEqual(self.pin, guard.check_signer(self.pin, report))
+
+    def test_v2_ambiguous_missing_count_or_wrong_key_rejected(self):
+        digest = f'V2 Signer: certificate SHA-256 digest: {self.pin}\n'
+        for report in [digest, 'Number of signers: 2\n' + digest,
+                       'Number of signers: 1\n' + digest * 2,
+                       'Number of signers: 1\n' + digest + self.report(),
+                       'Number of signers: 1\n' + digest.replace(self.pin, 'b2' * 32),
+                       'Number of signers: 1\nNumber of signers: 1\n' + digest]:
+            with self.subTest(report=report), self.assertRaises(ValueError):
+                guard.check_signer(self.pin, report)
+
     def test_invalid_pin(self):
         for pin in ['', 'not-a-fingerprint', self.pin[:-1], self.pin + 'f']:
             with self.subTest(pin=pin), self.assertRaises(ValueError):
