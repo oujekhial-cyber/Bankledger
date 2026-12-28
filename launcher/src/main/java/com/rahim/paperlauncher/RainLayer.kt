@@ -102,9 +102,10 @@ internal fun DrawScope.renderWater(engine:RainEngine,surfaces:List<RainSurface>,
         val s=byId[b.surface] ?: continue
         val t=(b.hanging/(.12f+.1f/b.radius.coerceAtLeast(.5f))).coerceIn(0f,1f)
         val x=s.left+b.x*(s.right-s.left)
-        val y=s.bottom+b.radius*(.1f+t*.65f)
+        val edge=s.bottomEdge(x)
+        val y=edge+b.radius*(.1f+t*.65f)
         val neck=(b.radius*(.65f-.5f*t)).coerceAtLeast(.16f)
-        drawLine(Color(0xFFDCF4FF).copy(alpha=.35f),Offset(x,s.bottom-b.radius*.5f),Offset(x,y-b.radius*.5f),neck,StrokeCap.Round)
+        drawLine(Color(0xFFDCF4FF).copy(alpha=.35f),Offset(x,edge-b.radius*.5f),Offset(x,y-b.radius*.5f),neck,StrokeCap.Round)
         water.paint(this,x,y,b.radius,1.1f+t*.85f,(b.life/2f).coerceIn(0f,1f)*contrast,pinch=t*.95f)
     }
 }

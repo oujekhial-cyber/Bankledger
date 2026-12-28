@@ -101,4 +101,12 @@ class RainEngineTest {
         assertTrue(engine.drops.any {it.runoff})
     }
 
+    @Test fun cornerRunoffUsesRoundedEdgeNotBoundingBox() {
+        val engine=RainEngine()
+        engine.beads+=Bead("card",.02f,.94f,2.5f)
+        repeat(20){if(engine.drops.isEmpty())engine.step(.02f,300f,700f,listOf(card),0f,1f)}
+        assertEquals(1,engine.drops.size)
+        assertTrue("Runoff at a corner must detach at the curved boundary",engine.drops.single().y<card.bottom)
+    }
+
 }

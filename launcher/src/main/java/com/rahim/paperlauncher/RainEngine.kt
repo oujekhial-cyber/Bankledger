@@ -9,6 +9,7 @@ internal data class RainSurface(val id:String,val left:Float,val top:Float,val r
         val d=when {x<left+r -> left+r-x;x>right-r -> x-(right-r);else->0f}
         return top+r-sqrt(max(0f,r*r-d*d))
     }
+    fun bottomEdge(x:Float):Float=bottom-(edge(x)-top)
 }
 internal data class RainDrop(var x:Float,var y:Float,var vx:Float,var vy:Float,val radius:Float,
     val runoff:Boolean=false,var age:Float=0f,val depth:Float=.7f)
@@ -154,11 +155,14 @@ internal class RainEngine(seed:Int=7) {
                     }
                 }
             }
-            if(b.y>=.98f) {
-                b.y=.985f;b.hanging+=dt
+            val exitX=s.left+b.x*(s.right-s.left)
+            val exitY=s.bottomEdge(exitX)
+            val limit=((exitY-s.top)/(s.bottom-s.top)-.015f).coerceAtLeast(0f)
+            if(b.y>=limit) {
+                b.y=limit;b.hanging+=dt
                 val detachTime=.12f+.1f/(b.radius.coerceAtLeast(.5f))
                 if(b.hanging>=detachTime) {
-                    runoff+=RainDrop(s.left+b.x*(s.right-s.left),s.bottom+b.radius*.8f+1f,wind*9f,
+                    runoff+=RainDrop(s.left+b.x*(s.right-s.left),exitY+b.radius*.8f+1f,wind*9f,
                         35f+b.radius*6f,b.radius.coerceAtMost(3.4f),true)
                     wet.remove()
                 }
