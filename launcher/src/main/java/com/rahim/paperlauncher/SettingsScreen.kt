@@ -1,6 +1,8 @@
 package com.rahim.paperlauncher
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -212,7 +214,24 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
     Column { Text("$title: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title"),value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
 }
 @Composable private fun SettingChoices(title:String,value:String,choices:List<Pair<String,String>>,onChange:(String)->Unit) {
-    Column { Text(title); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-        choices.forEach { (id,label)-> FilterChip(selected=id==value,onClick={onChange(id)},label={Text(label)}) }
-    } }
+    var expanded by remember(title){mutableStateOf(false)}
+    Column {
+        Text(title,style=MaterialTheme.typography.labelLarge)
+        Surface(onClick={expanded=true},shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surfaceContainerHighest,modifier=Modifier.fillMaxWidth().testTag("choice:$title")) {
+            Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text(choices.firstOrNull {it.first==value}?.second ?: value,modifier=Modifier.weight(1f))
+                Text("⌄",modifier=Modifier.padding(horizontal=8.dp))
+            }
+        }
+    }
+    if(expanded)AlertDialog(onDismissRequest={expanded=false},title={Text(title)},text={
+        Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState())) {
+            choices.forEach {(id,label)->
+                Row(Modifier.fillMaxWidth().testTag("option:$title:$id").selectable(selected=value==id,role=Role.RadioButton,onClick={expanded=false;onChange(id)}).padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                    RadioButton(selected=value==id,onClick=null)
+                    Spacer(Modifier.width(10.dp));Text(label,modifier=Modifier.weight(1f))
+                }
+            }
+        }
+    },confirmButton={TextButton(onClick={expanded=false}){Text("انصراف")}})
 }

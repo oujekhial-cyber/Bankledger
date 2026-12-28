@@ -38,11 +38,11 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
     val finishMove:()->Unit = {
         if(abs(dx)+abs(dy)>4*density) {
             if(abs(dx)>100*density)workspace.moveWidget(id,workspace.page+if(dx>0)1 else -1)
-                                else {
-                                    val visible=widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page}
-                                    val target=widgetReorderTarget(visible.indexOf(id),dy/density,height,visible.size)
-                                    visible.getOrNull(target)?.let {widgets.moveTo(id,widgets.ids.indexOf(it))}
-                                }
+            else {
+                val visible=widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page}
+                val target=widgetReorderTarget(visible.indexOf(id),dy/density,height,visible.size)
+                visible.getOrNull(target)?.let {widgets.moveTo(id,widgets.ids.indexOf(it))}
+            }
         }
         dx=0f;dy=0f
     }

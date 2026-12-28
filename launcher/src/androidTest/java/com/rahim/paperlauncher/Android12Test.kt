@@ -196,7 +196,7 @@ class Android12Test {
             compose.onNodeWithTag("slider:میزان شیشه‌ای‌بودن آیکون و کارت (%)").performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) {it(85f)}
             compose.waitForIdle()
             assertEquals(.85f,LauncherSettingsStore.decode(prefs.getString("json","{}")!!).iconGlass,.01f)
-            compose.onNodeWithText("کارت‌های قبلی").performScrollTo().performClick()
+            chooseSetting("سبک نمایش","classic")
             compose.waitForIdle()
             assertEquals("classic",LauncherSettingsStore.decode(prefs.getString("json","{}")!!).visualStyle)
             compose.onNodeWithText("دسته‌ها").performClick()
@@ -207,7 +207,7 @@ class Android12Test {
             compose.onNodeWithTag("settings-categories").performScrollToNode(hasText("باران و سازگاری"))
             compose.onNodeWithText("باران و سازگاری").performClick()
             for((mode,label) in listOf("rain" to "بارانی","snow" to "برفی","sunny" to "آفتابی","lightning" to "رعد و برق","storm" to "طوفانی","fog" to "مه‌آلود")) {
-                compose.onNodeWithText(label).performScrollTo().performClick()
+                chooseSetting("حالت",mode)
                 compose.waitForIdle()
                 assertEquals(mode,LauncherSettingsStore.decode(prefs.getString("json","{}")!!).weather)
             }
@@ -331,6 +331,10 @@ class Android12Test {
         assertTrue("Lightning must brighten the scene beyond its narrow bolt",a.indices.count {i->((b[i] ushr 16) and 255)>((a[i] ushr 16) and 255)}>a.size*.85f)
         File(context.getExternalFilesDir(null),"fasa-lightning-screen-illumination.png").outputStream().use {on.compress(Bitmap.CompressFormat.PNG,100,it)}
         off.recycle();on.recycle()
+    }
+    private fun chooseSetting(title:String,id:String) {
+        compose.onNodeWithTag("choice:$title").performScrollTo().performClick()
+        compose.onNodeWithTag("option:$title:$id").performScrollTo().performClick()
     }
     private fun openHomeAction(title:String) {
         compose.onNodeWithTag("home-clock").performTouchInput {click()}
