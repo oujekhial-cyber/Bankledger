@@ -19,3 +19,12 @@ Artifact `Android12-tests-and-captures` includes instrumentation results, settin
 
 ## Remaining scope
 Not a system-keyguard replacement, not a full 3D fluid/refraction solver. No notification badges, work-profile launcher integration, folder drag-drop targets, system pin-shortcut API, arbitrary free-position desktop grid or provider-specific icon-pack masks. Such capabilities are not represented by placeholder controls.
+
+## Final verified code for 0.5.0
+Code commit **fffcbb7**:
+- APK/JVM tests/Android lint: **52259077328 — success**.
+- API-31 emulator, all four instrumentation tests including small-bead compositing, page/folder consistency, dashboard navigation and absent-icon-pack fallback: **52259077312 — success**.
+- APK artifact: `18034278073` / `PaperLauncher-debug-apk`.
+- Device reports/screenshots/12-second recording: `18034523707` / `Android12-tests-and-captures`.
+
+This validates rendering calls and navigation on the emulator, not subjective naturalness or universal compatibility with every physical Android 12 GPU. No third-party icon pack or widget was installed by these tests. The captured media has not been used to claim visual equivalence to the user's reference.
