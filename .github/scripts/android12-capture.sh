@@ -45,3 +45,26 @@ adb shell screenrecord --time-limit 18 /sdcard/launcher-android12.mp4
 adb shell screencap -p /sdcard/launcher-android12.png
 adb pull /sdcard/launcher-android12.mp4 android12-evidence/
 adb pull /sdcard/launcher-android12.png android12-evidence/
+# Record every additional weather material in the actual populated launcher.
+# This is emulator-only fixture setup, not composited footage or a screenshot overlay.
+for mode in snow sunny lightning storm fog; do
+  adb shell am force-stop com.rahim.paperlauncher
+  python3 - "$mode" <<'PYWEATHER'
+import json, pathlib, sys, xml.etree.ElementTree as ET
+root=ET.parse('android12-settings-before.xml').getroot()
+entry=root.find("string[@name='json']")
+s=json.loads(entry.text)
+s.update(weather=sys.argv[1],visualStyle='reference',weatherAmount=.75,gentleLightning=False)
+entry.text=json.dumps(s)
+ET.ElementTree(root).write('android12-weather-settings.xml',encoding='utf-8',xml_declaration=True)
+PYWEATHER
+  adb shell 'run-as com.rahim.paperlauncher sh -c "cat > shared_prefs/launcher_settings.xml"' < android12-weather-settings.xml
+  adb shell am start -W -n com.rahim.paperlauncher/.MainActivity
+  adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity).*com.rahim.paperlauncher'
+  length=7
+  if [[ "$mode" == lightning || "$mode" == storm ]]; then length=18; fi
+  adb shell screenrecord --time-limit "$length" "/sdcard/weather-$mode.mp4"
+  adb shell screencap -p "/sdcard/weather-$mode.png"
+  adb pull "/sdcard/weather-$mode.mp4" android12-evidence/
+  adb pull "/sdcard/weather-$mode.png" android12-evidence/
+done

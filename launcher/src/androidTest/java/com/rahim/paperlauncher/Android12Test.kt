@@ -191,11 +191,20 @@ class Android12Test {
             compose.onNodeWithText("بستن").performClick()
             compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             screenshot("classic-home.png")
+            compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
+            compose.onNodeWithText("باران و سازگاری").performScrollTo().performClick()
+            for((mode,label) in listOf("rain" to "بارانی","snow" to "برفی","sunny" to "آفتابی","lightning" to "رعد و برق","storm" to "طوفانی","fog" to "مه‌آلود")) {
+                compose.onNodeWithText(label).performScrollTo().performClick()
+                compose.waitForIdle()
+                assertEquals(mode,LauncherSettingsStore.decode(prefs.getString("json","{}")!!).weather)
+            }
+
         } finally {scenario.close()}
         val restarted=ActivityScenario.launch<MainActivity>(intent)
         try {
             compose.waitForIdle()
             assertEquals("classic",LauncherSettingsStore(context).value.visualStyle)
+            assertEquals("fog",LauncherSettingsStore(context).value.weather)
             compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             val bounds=compose.onNodeWithTag("shortcut:home:"+pins.first()).fetchSemanticsNode().boundsInRoot
             assertEquals(60f,bounds.height/context.resources.displayMetrics.density,1f)
