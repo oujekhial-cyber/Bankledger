@@ -1,54 +1,94 @@
 package com.rahim.paperlauncher
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color as AndroidColor
-import android.graphics.Paint
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.*
 
-/** Shared textured water sprites on ALL supported Android versions, including API 31/32.
- * Prepared once with antialiased Canvas gradients, then composited by the hardware Canvas.
- * No RuntimeShader/API-33 dependency, no per-particle shader compilation, no silent weak fallback.
+/** Continuous vector water material on API 24+, not scaled circular particle stickers.
+ * Variable silhouette, volume-preserving elongation, meniscus, dark optical rim and two specular lobes.
+ * This is screen-space water shading, not physically correct refraction of the app underneath.
  */
 internal class WaterPainter {
-    private val sprite by lazy { createSprite().asImageBitmap() }
-    fun begin() = Unit
-    fun paint(scope: DrawScope, x: Float, y: Float, radius: Float, stretch: Float, alpha: Float) {
-        if(radius < .15f || alpha<=0) return
-        // Keep small beads perceptible in dp; never turn runoff into an opaque long line.
-        val r=radius.coerceIn(.7f,2.6f)
-        val ry=r*stretch.coerceIn(1f,1.65f)
+    fun begin()=Unit
+    fun paint(scope:DrawScope,x:Float,y:Float,radius:Float,stretch:Float,alpha:Float,pinch:Float=0f,wobble:Float=0f) {
+        if(radius<.15f || alpha<=0f)return
+        val r=radius.coerceAtLeast(.65f)
+        val elongation=stretch.coerceIn(.65f,2.2f)
+        val ry=r*elongation;val rx=r/sqrt(elongation)
+        val tip=pinch.coerceIn(0f,1f)
+        val opacity=alpha.coerceIn(0f,1f)
+        val sway=wobble.coerceIn(-.2f,.2f)*rx
+        with(scope) {translate(x,y) {
+            val drop=Path().apply {
+                moveTo(sway,-ry)
+                cubicTo(-rx*(.58f-tip*.42f),-ry,-rx*1.06f,-ry*.4f,-rx,ry*.12f)
+                cubicTo(-rx*.98f,ry*.72f,-rx*.54f,ry,0f,ry)
+                cubicTo(rx*.58f,ry,rx*1.02f,ry*.65f,rx,ry*.12f)
+                cubicTo(rx*1.04f,-ry*.4f,rx*(.58f-tip*.42f),-ry,sway,-ry)
+                close()
+            }
+            // Light transmitted through the middle, dark lower contact rim and cool edge reflection.
+            drawPath(drop,Brush.radialGradient(listOf(Color(0xFFDFF4FF).copy(alpha=.33f*opacity),
+                Color(0xFF9EC4D7).copy(alpha=.09f*opacity),Color(0xFF233D53).copy(alpha=.28f*opacity)),
+                center=Offset(-rx*.32f,-ry*.42f),radius=max(rx,ry)*1.7f))
+            drawPath(drop,Color(0xFFC4E7F8).copy(alpha=.29f*opacity),style=Stroke((r*.075f).coerceAtLeast(.13f)))
+            drawArc(Color(0xFF091B2D).copy(alpha=.3f*opacity),18f,140f,false,
+                Offset(-rx*.89f,-ry*.86f),Size(rx*1.78f,ry*1.78f),style=Stroke((r*.13f).coerceAtLeast(.14f),cap=StrokeCap.Round))
+            drawArc(Color.White.copy(alpha=.9f*opacity),207f,65f,false,
+                Offset(-rx*.72f,-ry*.78f),Size(rx*1.26f,ry*1.31f),style=Stroke((r*.17f).coerceAtLeast(.23f),cap=StrokeCap.Round))
+            drawOval(Color(0xFFF6FDFF).copy(alpha=.94f*opacity),Offset(-rx*.43f,-ry*.58f),Size(rx*.34f,ry*.17f))
+            drawArc(Color(0xFFDBF6FF).copy(alpha=.42f*opacity),25f,55f,false,
+                Offset(-rx*.82f,-ry*.69f),Size(rx*1.64f,ry*1.54f),style=Stroke((r*.09f).coerceAtLeast(.12f)))
+        }}
+    }
+    fun impact(scope:DrawScope,x:Float,y:Float,contact:WaterImpact,contrast:Float) {
+        val t=(contact.age/contact.duration).coerceIn(0f,1f)
+        val e=contact.energy.coerceIn(.3f,3.5f)
+        val spread=2f+sqrt(t)*(4f+e*4.5f)
+        val lift=sin(t*PI.toFloat()).coerceAtLeast(0f)*(2f+e*4f)
+        val alpha=((1-t).pow(1.4f)*contrast).coerceIn(0f,1f)
         with(scope) {
-            drawImage(sprite, dstOffset=IntOffset((x-r).roundToInt(),(y-ry).roundToInt()),
-                dstSize=IntSize((r*2).roundToInt().coerceAtLeast(2),(ry*2).roundToInt().coerceAtLeast(2)),
-                alpha=(alpha*1.1f).coerceIn(0f,.88f),filterQuality=FilterQuality.Medium)
+            // Short elliptical contact wave on the real top edge, followed by a crown sheet.
+            drawOval(Color(0xFFE7F7FF).copy(alpha=.5f*alpha),Offset(x-spread,y-spread*.16f),
+                Size(spread*2,spread*.4f),style=Stroke(.38f))
+            if(lift>.05f) {
+                val crown=Path().apply {
+                    moveTo(x-spread,y)
+                    repeat(7) {i->
+                        val u=i/6f;val px=x-spread+u*spread*2
+                        val tooth=(.55f+.45f*sin(contact.phase+i*2.13f).absoluteValue)
+                        val py=y-lift*tooth*sin((.15f+u*.7f)*PI.toFloat())
+                        quadraticBezierTo(px-spread*.065f,py+lift*.6f,px,py)
+                        quadraticBezierTo(px+spread*.07f,py+lift*.65f,px+spread*.12f,y-lift*.18f)
+                    }
+                    lineTo(x+spread,y);quadraticBezierTo(x,y+1.2f,x-spread,y);close()
+                }
+                drawPath(crown,Brush.verticalGradient(listOf(Color(0xFFECFBFF).copy(alpha=.24f*alpha),Color(0xFF94D2F1).copy(alpha=.04f*alpha)),y-lift,y+1f))
+                drawPath(crown,Color(0xFFEBFAFF).copy(alpha=.68f*alpha),style=Stroke(.42f))
+            }
         }
     }
     companion object {
+        /** Diagnostic swatch generated by the same production vector renderer. */
         internal fun createSprite():Bitmap {
             val bitmap=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888)
-            val canvas=Canvas(bitmap)
-            val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-            paint.shader=RadialGradient(35f,28f,62f,
-                intArrayOf(0x998EAFC4.toInt(),0x267293A9,0x59637E91,0x00637E91),
-                floatArrayOf(0f,.48f,.88f,1f),Shader.TileMode.CLAMP)
-            canvas.drawCircle(48f,48f,44f,paint)
-            paint.shader=null
-            paint.style=Paint.Style.STROKE;paint.strokeWidth=2f;paint.color=0x5AC5E5F1
-            canvas.drawArc(RectF(6f,6f,90f,90f),20f,145f,false,paint)
-            paint.strokeWidth=4.2f;paint.color=0xBCEBFAFF.toInt();paint.strokeCap=Paint.Cap.ROUND
-            canvas.drawArc(RectF(15f,12f,77f,73f),207f,73f,false,paint)
-            paint.style=Paint.Style.FILL;paint.color=AndroidColor.argb(205,246,253,255)
-            canvas.drawOval(RectF(24f,21f,36f,29f),paint)
+            CanvasDrawScope().draw(Density(1f),LayoutDirection.Ltr,Canvas(bitmap.asImageBitmap()),Size(96f,96f)) {
+                WaterPainter().paint(this,48f,48f,34f,1f,1f)
+            }
             return bitmap
         }
     }

@@ -39,6 +39,51 @@ jobs:
           PYDIAG
           fi
           exit "$result"
+      - name: Validate release signing with an ephemeral test key
+        run: |
+          password=$(openssl rand -hex 24)
+          test_store="$RUNNER_TEMP/paperlauncher-test.p12"
+          trap 'rm -f "$test_store"' EXIT
+          keytool -genkeypair -alias paperlauncher -keyalg RSA -keysize 2048 -validity 2 -storetype PKCS12 -keystore "$test_store" -storepass "$password" -keypass "$password" -dname 'CN=CI Test Only' >/dev/null 2>&1
+          LAUNCHER_STORE_FILE="$test_store" LAUNCHER_STORE_PASSWORD="$password" gradle :launcher:assembleRelease --stacktrace
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify launcher/build/outputs/apk/release/launcher-release.apk
+          rm -f launcher/build/outputs/apk/release/launcher-release.apk
+      - name: Prepare stable release signing when configured
+        id: signing
+        env:
+          STORE_BASE64: ${{ secrets.LAUNCHER_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.LAUNCHER_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$STORE_BASE64" ] && [ -z "$STORE_PASSWORD" ]; then
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Stable release signing is not configured. The debug APK is for testing, not guaranteed in-place updates.'
+          else
+            test -n "$STORE_BASE64" && test -n "$STORE_PASSWORD"
+            printf '%s' "$STORE_BASE64" | base64 --decode > "$RUNNER_TEMP/paperlauncher-release.p12"
+            chmod 600 "$RUNNER_TEMP/paperlauncher-release.p12"
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build stable signed update APK
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          LAUNCHER_STORE_FILE: ${{ runner.temp }}/paperlauncher-release.p12
+          LAUNCHER_STORE_PASSWORD: ${{ secrets.LAUNCHER_KEYSTORE_PASSWORD }}
+        run: |
+          gradle :launcher:assembleRelease --stacktrace
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify --verbose --print-certs launcher/build/outputs/apk/release/launcher-release.apk > launcher/build/outputs/apk/release/signing-certificate.txt
+      - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          name: PaperLauncher-updateable-apk
+          path: |
+            launcher/build/outputs/apk/release/launcher-release.apk
+            launcher/build/outputs/apk/release/signing-certificate.txt
+          if-no-files-found: error
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/paperlauncher-release.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: PaperLauncher-debug-apk

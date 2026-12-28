@@ -47,6 +47,35 @@ class Android12Test {
         File(context.getExternalFilesDir(null),"water-render-android12.png").outputStream().use {rendered.compress(Bitmap.CompressFormat.PNG,100,it)}
         rendered.recycle()
     }
+    @Test fun waterImpactAndRunoffFramesUseProductionRenderer() {
+        val engine=RainEngine(42)
+        val card=RainSurface("card",24f,90f,230f,156f,14f)
+        engine.drops+=RainDrop(105f,89f,0f,430f,1.8f)
+        engine.beads+=Bead("card",.75f,.985f,3f)
+        engine.beads+=Bead("card",.4f,.5f,2.6f)
+        val water=WaterPainter()
+        var highlightsAboveCard=0
+        for(frame in 0..24) {
+            engine.step(1f/60,360f,400f,listOf(card),0f,1f)
+            if(frame !in listOf(4,9,16,24))continue
+            val bitmap=Bitmap.createBitmap(1080,1200,Bitmap.Config.ARGB_8888)
+            CanvasDrawScope().draw(Density(3f),LayoutDirection.Ltr,ComposeCanvas(bitmap.asImageBitmap()),Size(1080f,1200f)) {
+                drawRect(androidx.compose.ui.graphics.Color(0xFF100D16))
+                scale(3f,3f,pivot=androidx.compose.ui.geometry.Offset.Zero) {
+                    drawRoundRect(androidx.compose.ui.graphics.Color(0xFFB85068),androidx.compose.ui.geometry.Offset(card.left,card.top),
+                        Size(card.right-card.left,card.bottom-card.top),androidx.compose.ui.geometry.CornerRadius(14f,14f))
+                    renderWater(engine,listOf(card),water,1.25f)
+                }
+            }
+            val pixels=IntArray(1080*1200);bitmap.getPixels(pixels,0,1080,0,0,1080,1200)
+            highlightsAboveCard+=pixels.slice(70*3*1080 until 90*3*1080).count {(it and 255)>80}
+            File(context.getExternalFilesDir(null),"water-production-frame-$frame.png").outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
+            bitmap.recycle()
+        }
+        assertTrue("Collision needs a visible contact splash above the actual card",highlightsAboveCard>20)
+        assertTrue("Edge bead must detach into real runoff",engine.drops.any {it.runoff})
+        assertTrue("Sliding surface water must leave a fading wet trail",engine.trails.isNotEmpty())
+    }
     @Test fun unavailableIconPackFallsBack() {assertNull(IconPacks.load(context,"not.installed.package"))}
     @Test fun pagesFoldersAndMigrationRemainConsistent() {
         context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()

@@ -19,7 +19,7 @@ internal data class LauncherSettings(
     val showStatusBar: Boolean = true, val animations: Boolean = true, val haptics: Boolean = true,
     val portrait: Boolean = false, val rainEnabled: Boolean = true, val rainHome: Boolean = true,
     val rainApps: Boolean = true, val rainPowerSaver: Boolean = true,
-    val rainContrast: Float = 1.25f, val intensity: Float = .6f, val speed: Float = 1f, val slant: Float = 0f,
+    val dropScale:Float=1.15f, val splashStrength:Float=1.25f, val rainContrast: Float = 1.25f, val intensity: Float = .6f, val speed: Float = 1f, val slant: Float = 0f,
     val swipeUp: String = "apps", val swipeDown: String = "search",
     val doubleTap: String = "none", val longPress: String = "settings",
     val hidden: Set<String> = emptySet(), val pinned: List<String> = emptyList()
@@ -30,7 +30,7 @@ internal data class LauncherSettings(
         drawerBlur=drawerBlur.coerceIn(0,25), drawerDim=drawerDim.finite(.4f,0f,.9f), homeDim=homeDim.finite(.15f,0f,.9f),
         iconPack=iconPack.takeIf {it.length<=200 && it.matches(Regex("[a-zA-Z0-9_.]*"))} ?: "", clockSize=clockSize.coerceIn(32,110), sort=sort.takeIf { it in listOf("name","recent") } ?: "name",
         palette=palette.takeIf { it in listOf("rose","ocean","forest") } ?: "rose",
-        rainContrast=rainContrast.finite(1.25f,.6f,1.8f), intensity=intensity.finite(.6f,0f,1f), speed=speed.finite(1f,.3f,2f), slant=slant.finite(0f,-.35f,.35f),
+        dropScale=dropScale.finite(1.15f,.7f,1.8f), splashStrength=splashStrength.finite(1.25f,0f,2f), rainContrast=rainContrast.finite(1.25f,.6f,1.8f), intensity=intensity.finite(.6f,0f,1f), speed=speed.finite(1f,.3f,2f), slant=slant.finite(0f,-.35f,.35f),
         swipeUp=swipeUp.takeIf { it in gestureActions } ?: "apps", swipeDown=swipeDown.takeIf { it in gestureActions } ?: "search",
         doubleTap=doubleTap.takeIf { it in gestureActions } ?: "none", longPress=longPress.takeIf { it in gestureActions } ?: "settings",
         hidden=hidden.take(1000).toSet(), pinned=pinned.distinct().filterNot { it in hidden }.take(64))
@@ -63,7 +63,7 @@ internal class LauncherSettingsStore(context: Context) {
                 .put("showDate",s.showDate).put("clockSeconds",s.clockSeconds).put("showStatusBar",s.showStatusBar)
                 .put("animations",s.animations).put("haptics",s.haptics).put("portrait",s.portrait)
                 .put("rainEnabled",s.rainEnabled).put("rainHome",s.rainHome).put("rainApps",s.rainApps)
-                .put("rainContrast",s.rainContrast).put("rainPowerSaver",s.rainPowerSaver).put("intensity",s.intensity).put("speed",s.speed).put("slant",s.slant)
+                .put("dropScale",s.dropScale).put("splashStrength",s.splashStrength).put("rainContrast",s.rainContrast).put("rainPowerSaver",s.rainPowerSaver).put("intensity",s.intensity).put("speed",s.speed).put("slant",s.slant)
                 .put("swipeUp",s.swipeUp).put("swipeDown",s.swipeDown).put("doubleTap",s.doubleTap).put("longPress",s.longPress)
                 .put("hidden",JSONArray(s.hidden.toList())).put("pinned",JSONArray(s.pinned))
             return j.toString(2)
@@ -84,7 +84,7 @@ internal class LauncherSettingsStore(context: Context) {
                 stackedClock=j.optBoolean("stackedClock",d.stackedClock),showDate=j.optBoolean("showDate",d.showDate),clockSeconds=j.optBoolean("clockSeconds",d.clockSeconds),
                 showStatusBar=j.optBoolean("showStatusBar",d.showStatusBar),animations=j.optBoolean("animations",d.animations),haptics=j.optBoolean("haptics",d.haptics),portrait=j.optBoolean("portrait",d.portrait),
                 rainEnabled=j.optBoolean("rainEnabled",d.rainEnabled),rainHome=j.optBoolean("rainHome",d.rainHome),rainApps=j.optBoolean("rainApps",d.rainApps),rainPowerSaver=j.optBoolean("rainPowerSaver",d.rainPowerSaver),
-                rainContrast=j.optDouble("rainContrast",1.25).toFloat(),intensity=j.optDouble("intensity",.6).toFloat(),speed=j.optDouble("speed",1.0).toFloat(),slant=j.optDouble("slant",0.0).toFloat(),
+                dropScale=j.optDouble("dropScale",1.15).toFloat(),splashStrength=j.optDouble("splashStrength",1.25).toFloat(),rainContrast=j.optDouble("rainContrast",1.25).toFloat(),intensity=j.optDouble("intensity",.6).toFloat(),speed=j.optDouble("speed",1.0).toFloat(),slant=j.optDouble("slant",0.0).toFloat(),
                 swipeUp=j.optString("swipeUp",d.swipeUp),swipeDown=j.optString("swipeDown",d.swipeDown),doubleTap=j.optString("doubleTap",d.doubleTap),longPress=j.optString("longPress",d.longPress),
                 hidden=list("hidden").toSet(),pinned=list("pinned")).validated()
         }

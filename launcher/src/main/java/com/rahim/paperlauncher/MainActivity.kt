@@ -36,6 +36,7 @@ private val Ink = androidx.compose.ui.graphics.Color(0xFF101216)
 internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap)
 
 class MainActivity : ComponentActivity() {
+    private lateinit var updates:UpdateInstaller
     private lateinit var workspace:WorkspaceStore
     private var pendingWorkspace:org.json.JSONObject? = null
     private lateinit var settingsStore: LauncherSettingsStore
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        updates = UpdateInstaller(this)
         workspace = WorkspaceStore(this)
         widgets = WidgetController(this)
         widgets.onAdded={workspace.moveWidget(it,workspace.page)}
@@ -241,6 +243,7 @@ class MainActivity : ComponentActivity() {
                     iconPacks=remember(refresh){IconPacks.installed(this)},onClose={settings=false},onWallpaper={wallpaperPicker.launch(arrayOf("image/*"))},
                     onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("PaperLauncher-settings.json")},
+                    onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset)
             }
         } else {
@@ -261,7 +264,7 @@ class MainActivity : ComponentActivity() {
                 }
                 key(home) {
                     val visibleSurfaces=surfaces.values.filter {(it.id.startsWith("widget:") || it.id.startsWith("home:"))==home}
-                    RainLayer(visibleSurfaces,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower),s.intensity,s.speed,s.slant,s.rainContrast)
+                    RainLayer(visibleSurfaces,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower),s.intensity,s.speed,s.slant,s.rainContrast,s.dropScale,s.splashStrength)
                 }
             }
         }
@@ -272,10 +275,11 @@ class MainActivity : ComponentActivity() {
             text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. عکس و خود ویجت‌ها منتقل نمی‌شوند.")},
             confirmButton={TextButton(onClick={settingsStore.update(candidate);pendingWorkspace?.let(workspace::importJson);pendingImport=null;pendingWorkspace=null}){Text("بازیابی")}},
             dismissButton={TextButton(onClick={pendingImport=null}){Text("انصراف")}}) }
-        if(wallpaperBusy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
+        updates.message?.let {message->AlertDialog(onDismissRequest={updates.message=null},title={Text("آپدیت لانچر")},text={Text(message)},confirmButton={TextButton(onClick={updates.message=null}){Text("بستن")}})}
+        if(wallpaperBusy || updates.busy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
             Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(28.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    CircularProgressIndicator();Spacer(Modifier.height(16.dp));Text("در حال آماده‌سازی تصویر…")
+                    CircularProgressIndicator();Spacer(Modifier.height(16.dp));Text("در حال آماده‌سازی فایل…")
                 }
             }
         }

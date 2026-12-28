@@ -5,6 +5,16 @@ plugins {
 }
 
 android {
+    val stableStore = System.getenv("LAUNCHER_STORE_FILE")
+    if (!stableStore.isNullOrBlank()) {
+        signingConfigs.create("stable") {
+            storeFile = file(stableStore)
+            storeType = "PKCS12"
+            storePassword = requireNotNull(System.getenv("LAUNCHER_STORE_PASSWORD"))
+            keyAlias = "paperlauncher"
+            keyPassword = storePassword
+        }
+    }
     namespace = "com.rahim.paperlauncher"
     compileSdk = 34
 
@@ -13,12 +23,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.5.0-android12"
+        versionCode = 1000 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
+        versionName = "0.6.0-water"
     }
 
     buildTypes {
         release {
+            if (!stableStore.isNullOrBlank()) signingConfig = signingConfigs.getByName("stable")
             isMinifyEnabled = false
         }
     }

@@ -3,3 +3,7 @@
 local.properties
 .idea/
 *.iml
+.signing-private/
+deliverables/PaperLauncher-signing-setup.zip
+*.keystore
+*.p12

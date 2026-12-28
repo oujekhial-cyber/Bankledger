@@ -25,7 +25,7 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit) {
     var section by rememberSaveable { mutableIntStateOf(-1) }
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -131,6 +131,11 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                     4 -> {
                         Text("قطرات و چکه‌ها در همهٔ نسخه‌های پشتیبانی‌شده با رندر یکسان رسم می‌شوند؛ نیازی به اندروید ۱۳ نیست.")
+                        SettingTitle("آب با تغییر شکل و پاشش برخوردی")
+                        Text("پاشش فقط با برخورد ایجاد می‌شود؛ قطره‌ها روی لبه آویزان می‌شوند، رد رطوبت می‌گذارند و سپس جدا می‌شوند.")
+                        SettingSlider("اندازهٔ قطره (%)",s.dropScale*100,70f..180f){onChange(s.copy(dropScale=it/100))}
+                        SettingSlider("قدرت پاشش (%)",s.splashStrength*100,0f..200f){onChange(s.copy(splashStrength=it/100))}
+                        OutlinedButton(onClick=onPreviewRain){Text("دیدن باران روی برنامه‌های واقعی")}
                         SettingSlider("وضوح قطرات (%)",s.rainContrast*100,60f..180f) {onChange(s.copy(rainContrast=it/100))}
                         SettingToggle("فعال‌بودن باران",s.rainEnabled) { onChange(s.copy(rainEnabled=it)) }
                         SettingToggle("باران در خانه و روی ویجت‌ها",s.rainHome) { onChange(s.copy(rainHome=it)) }
@@ -159,6 +164,13 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingToggle("بازخورد لرزشی",s.haptics) { onChange(s.copy(haptics=it)) }
                         SettingToggle("قفل جهت عمودی",s.portrait) { onChange(s.copy(portrait=it)) }
                         OutlinedButton(onClick=onDefaultHome) { Text("انتخاب لانچر پیش‌فرض") }
+                        SettingTitle("نصب نسخهٔ جدید")
+                        val context=androidx.compose.ui.platform.LocalContext.current
+                        val info=remember {context.packageManager.getPackageInfo(context.packageName,0)}
+                        Text("نسخهٔ نصب‌شده: ${info.versionName}")
+                        OutlinedButton(onClick=onDownloadUpdates){Text("بازکردن صفحهٔ دریافت نسخه‌ها")}
+                        OutlinedButton(onClick=onInstallUpdate){Text("انتخاب و نصب APK آپدیت")}
+                        Text("فقط نسخهٔ جدیدتر با شناسه و امضای یکسان پذیرفته می‌شود. تأیید نصب با خود اندروید است. APKهای تست ممکن است امضای موقت متفاوت داشته باشند.",style=MaterialTheme.typography.bodySmall)
                         SettingTitle("پشتیبان تنظیمات محلی")
                         Text("فایل JSON فقط تنظیمات، شناسهٔ میان‌برها و فهرست مخفی را دارد؛ چیدمان صفحه‌ها و پوشه‌ها هم ذخیره می‌شود؛ عکس و خود ویجت‌ها منتقل نمی‌شوند.")
                         OutlinedButton(onClick=onExport) { Text("ذخیرهٔ تنظیمات در فایل") }

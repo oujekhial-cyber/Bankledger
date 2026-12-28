@@ -4,82 +4,107 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.*
 
 @Composable
-internal fun RainLayer(surfaces: List<RainSurface>, running: Boolean, intensity: Float, speed: Float, slant: Float = 0f, contrast: Float = 1.25f) {
-    val engine = remember { RainEngine(System.nanoTime().toInt()) }
+internal fun RainLayer(surfaces:List<RainSurface>,running:Boolean,intensity:Float,speed:Float,slant:Float=0f,
+    contrast:Float=1.25f,dropScale:Float=1.15f,splashStrength:Float=1.25f) {
+    val engine=remember {RainEngine(System.nanoTime().toInt())}
     val currentSurfaces by rememberUpdatedState(surfaces)
-    val currentIntensity by rememberUpdatedState(intensity)
-    val currentSpeed by rememberUpdatedState(speed)
-    val currentSlant by rememberUpdatedState(slant)
-    val water = remember { WaterPainter() }
-    val density = LocalDensity.current.density
-    var viewport by remember { mutableStateOf(Size.Zero) }
-    var frame by remember { mutableIntStateOf(0) }
+    val parameters by rememberUpdatedState(floatArrayOf(intensity,speed,slant,dropScale,splashStrength))
+    val water=remember {WaterPainter()}
+    val density=LocalDensity.current.density
+    var viewport by remember {mutableStateOf(Size.Zero)}
+    var frame by remember {mutableIntStateOf(0)}
     LaunchedEffect(running) {
-        engine.clear()
-        frame++
-        if (running) {
-            var previous = 0L
-            while (true) {
-                withFrameNanos { now ->
-                    if (previous != 0L) {
-                        val dt = (now - previous) / 1_000_000_000f
-                        if (dt < .15f) engine.step(dt, viewport.width / density, viewport.height / density,
-                            currentSurfaces, currentIntensity, currentSpeed, currentSlant)
-                    }
-                    previous = now
-                    frame++
+        engine.clear();frame++
+        if(running) {
+            var previous=0L
+            while(true) withFrameNanos {now->
+                if(previous!=0L) {
+                    val dt=(now-previous)/1_000_000_000f
+                    if(dt<.15f) engine.step(dt,viewport.width/density,viewport.height/density,currentSurfaces,
+                        parameters[0],parameters[1],parameters[2],parameters[3],parameters[4])
                 }
+                previous=now;frame++
             }
         }
     }
-    // Canvas has no pointer handler: app cards remain directly tappable.
     Canvas(Modifier.fillMaxSize()) {
-        @Suppress("UNUSED_VARIABLE") val invalidation = frame
-        if (viewport != size) viewport = size
-        if (!running) return@Canvas
-        scale(density, density, pivot = Offset.Zero) {
-            water.begin()
-            for (drop in engine.drops) {
-                if (drop.runoff) {
-                    // Runoff is a compact accelerating water bead, NEVER a rain streak.
-                    water.paint(this, drop.x, drop.y, drop.radius,
-                        (1f + drop.vy/900f).coerceAtMost(1.65f), .7f*contrast)
-                } else {
-                    val exposure = .012f
-                    val alpha = (.12f + drop.radius * .22f).coerceIn(0f, .5f)
-                    drawLine(Color(0xFFD9E8F8).copy(alpha = (alpha*contrast).coerceAtMost(.8f)), Offset(drop.x, drop.y),
-                        Offset(drop.x-drop.vx*exposure,drop.y-drop.vy*exposure),
-                        (drop.radius*.65f).coerceIn(.45f,.8f),StrokeCap.Round)
+        @Suppress("UNUSED_VARIABLE") val invalidation=frame
+        if(viewport!=size)viewport=size
+        if(!running)return@Canvas
+        scale(density,density,pivot=Offset.Zero) {renderWater(engine,surfaces,water,contrast)}
+    }
+}
+
+/** Also used by instrumented deterministic frame captures: exactly the production rendering path. */
+internal fun DrawScope.renderWater(engine:RainEngine,surfaces:List<RainSurface>,water:WaterPainter,contrast:Float) {
+    val byId=surfaces.associateBy {it.id}
+    for(s in surfaces) {
+        val shape=Path().apply {addRoundRect(RoundRect(Rect(s.left,s.top,s.right,s.bottom),CornerRadius(s.radius,s.radius)))}
+        clipPath(shape) {
+            val wet=engine.wetEdges[s.id] ?: 0f
+            if(wet>.01f) {
+                val meniscus=Path().apply {
+                    moveTo(s.left,s.edge(s.left)+.65f)
+                    for(i in 1..20) {val x=s.left+(s.right-s.left)*i/20;lineTo(x,s.edge(x)+.65f)}
                 }
+                drawPath(meniscus,Color(0xFFE2F6FF).copy(alpha=(wet*.2f*contrast).coerceAtMost(.35f)),style=Stroke(.7f))
             }
-            for (p in engine.splashes) {
-                val fade = (p.life / p.duration).coerceIn(0f, 1f)
-                drawCircle(Color.White.copy(alpha = (fade * .65f * contrast).coerceAtMost(1f)), p.radius * fade, Offset(p.x, p.y))
+            for(t in engine.trails) if(t.surface==s.id) {
+                val fade=(t.life/t.duration).coerceIn(0f,1f).pow(2)
+                val start=Offset(s.left+t.x1*(s.right-s.left),s.top+t.y1*(s.bottom-s.top))
+                val end=Offset(s.left+t.x2*(s.right-s.left),s.top+t.y2*(s.bottom-s.top))
+                drawLine(Color(0xFF102B3E).copy(alpha=.13f*fade),start,end,t.radius*1.6f,StrokeCap.Round)
+                drawLine(Color(0xFFE2F7FF).copy(alpha=(.12f*fade*contrast).coerceAtMost(.25f)),start+Offset(-.22f,0f),end+Offset(-.22f,0f),
+                    (t.radius*.35f).coerceAtLeast(.15f),StrokeCap.Round)
             }
-            val byId = surfaces.associateBy { it.id }
-            for (b in engine.beads) {
-                val s = byId[b.surface] ?: continue
-                val x = s.left + b.x * (s.right - s.left)
-                val y = s.top + b.y * (s.bottom - s.top)
-                val fade = (b.life / 2f).coerceIn(0f, 1f)
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    addRoundRect(androidx.compose.ui.geometry.RoundRect(
-                        androidx.compose.ui.geometry.Rect(s.left,s.top,s.right,s.bottom),
-                        androidx.compose.ui.geometry.CornerRadius(s.radius,s.radius)))
-                }
-                clipPath(path) {
-                    water.paint(this,x,y,b.radius,1f+(b.velocity/70f).coerceAtMost(.4f),fade*.8f*contrast)
-                }
+            for(b in engine.beads) if(b.surface==s.id && b.hanging<=0f) {
+                val x=s.left+b.x*(s.right-s.left);val y=s.top+b.y*(s.bottom-s.top)
+                val fade=(b.life/2f).coerceIn(0f,1f)
+                val flatten=if(b.age<.16f).72f+b.age/.16f*.28f else 1f+(b.velocity/80f).coerceAtMost(.45f)
+                water.paint(this,x,y,b.radius,flatten,fade*.9f*contrast,wobble=sin(b.phase+b.age*8)*.07f)
             }
         }
+    }
+    for(d in engine.drops) {
+        if(d.runoff) {
+            // Free drops stay compact and accelerate; no fixed-length opaque tails.
+            val stretch=(1.1f+d.vy/1800f+sin(d.age*22)*.07f).coerceAtMost(1.5f)
+            water.paint(this,d.x,d.y,d.radius,stretch,.95f*contrast,
+                pinch=(1-d.age/.2f).coerceIn(0f,1f)*.65f,wobble=sin(d.age*18)*.1f)
+        } else {
+            val exposure=.009f+.007f*d.depth
+            val tail=Offset(d.x-d.vx*exposure,d.y-d.vy*exposure)
+            val alpha=((.1f+d.depth*.27f)*contrast).coerceAtMost(.7f)
+            drawLine(Brush.linearGradient(listOf(Color.Transparent,Color(0xFFE1F3FC).copy(alpha=alpha)),tail,Offset(d.x,d.y)),
+                tail,Offset(d.x,d.y),(d.radius*.6f).coerceIn(.35f,.95f),StrokeCap.Round)
+        }
+    }
+    for(contact in engine.contacts) {
+        val s=byId[contact.surface] ?: continue
+        water.impact(this,s.left+contact.u*(s.right-s.left),s.top+contact.v*(s.bottom-s.top),contact,contrast)
+    }
+    for(p in engine.splashes) {
+        val fade=(p.life/p.duration).coerceIn(0f,1f)
+        val center=Offset(p.x,p.y)
+        val tail=center-Offset(p.vx,p.vy)*.009f
+        drawLine(Color(0xFFE9F8FF).copy(alpha=(fade*.6f*contrast).coerceAtMost(.85f)),tail,center,
+            (p.radius*fade*.65f).coerceAtLeast(.2f),StrokeCap.Round)
+        water.paint(this,p.x,p.y,p.radius*(.55f+.45f*fade),1.1f,fade*.95f*contrast)
+    }
+    for(b in engine.beads) if(b.hanging>0) {
+        val s=byId[b.surface] ?: continue
+        val t=(b.hanging/(.12f+.1f/b.radius.coerceAtLeast(.5f))).coerceIn(0f,1f)
+        val x=s.left+b.x*(s.right-s.left)
+        val y=s.bottom+b.radius*(.1f+t*.65f)
+        val neck=(b.radius*(.65f-.5f*t)).coerceAtLeast(.16f)
+        drawLine(Color(0xFFDCF4FF).copy(alpha=.35f),Offset(x,s.bottom-b.radius*.5f),Offset(x,y-b.radius*.5f),neck,StrokeCap.Round)
+        water.paint(this,x,y,b.radius,1.1f+t*.85f,(b.life/2f).coerceIn(0f,1f)*contrast,pinch=t*.95f)
     }
 }

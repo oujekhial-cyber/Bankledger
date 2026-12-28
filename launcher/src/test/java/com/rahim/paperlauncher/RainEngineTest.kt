@@ -29,7 +29,7 @@ class RainEngineTest {
     @Test fun runoffAndEvaporation() {
         val engine = RainEngine()
         engine.beads += Bead("card", .5f, .9999f, 3f)
-        repeat(5) { engine.step(.03f,300f,700f,listOf(card),0f,1f) }
+        repeat(10) { engine.step(.03f,300f,700f,listOf(card),0f,1f) }
         assertTrue(engine.beads.isEmpty())
         assertEquals(1, engine.drops.size)
         assertTrue(engine.drops.single().y > card.bottom)
@@ -41,9 +41,11 @@ class RainEngineTest {
         repeat(18000) { engine.step(1f/60,360f,800f,listOf(card),1f,1f) }
         assertTrue(engine.drops.size <= 300)
         assertTrue(engine.beads.size <= 180)
-        assertTrue(engine.splashes.size <= 650)
+        assertTrue(engine.splashes.size <= 500)
+        assertTrue(engine.contacts.size <= 80)
+        assertTrue(engine.trails.size <= 400)
         engine.clear()
-        assertTrue(engine.drops.isEmpty() && engine.beads.isEmpty() && engine.splashes.isEmpty())
+        assertTrue(engine.drops.isEmpty() && engine.beads.isEmpty() && engine.splashes.isEmpty() && engine.contacts.isEmpty() && engine.trails.isEmpty())
     }
     @Test fun lowerRowsReceiveAttenuatedRain() {
         val engine = RainEngine(22)
@@ -73,6 +75,30 @@ class RainEngineTest {
         assertEquals(.3f,engine.beads.single().y,.0001f)
         repeat(5) { engine.step(.03f,300f,700f,listOf(card),0f,1f) }
         assertTrue(engine.beads.isEmpty())
+    }
+
+    @Test fun contactCrownComesOnlyFromImpactAndFollowsSurface() {
+        val engine=RainEngine()
+        engine.step(.016f,300f,700f,listOf(card),0f,1f)
+        assertTrue(engine.contacts.isEmpty())
+        engine.drops+=RainDrop(70f,99f,0f,350f,1.2f)
+        engine.step(.016f,300f,700f,listOf(card),0f,1f)
+        assertEquals("card",engine.contacts.single().surface)
+        assertTrue(engine.wetEdges.getValue("card")>0)
+        engine.step(.016f,300f,700f,emptyList(),0f,1f)
+        assertTrue(engine.contacts.isEmpty())
+    }
+    @Test fun slidingLeavesTrailsAndHangingPrecedesDetachment() {
+        val engine=RainEngine()
+        engine.beads+=Bead("card",.5f,.5f,2.3f)
+        repeat(15){engine.step(.03f,300f,700f,listOf(card),0f,1f)}
+        assertTrue(engine.trails.isNotEmpty())
+        engine.beads.clear();engine.beads+=Bead("card",.5f,.99f,2.5f)
+        engine.step(.03f,300f,700f,listOf(card),0f,1f)
+        assertTrue(engine.beads.single().hanging>0f)
+        assertTrue(engine.drops.isEmpty())
+        repeat(10){engine.step(.03f,300f,700f,listOf(card),0f,1f)}
+        assertTrue(engine.drops.any {it.runoff})
     }
 
 }
