@@ -2,15 +2,34 @@
 set -euo pipefail
 trap 'echo "::error::API31 check failed at line $LINENO; inspect android12-device.log"' ERR
 
-gradle :launcher:connectedDebugAndroidTest --stacktrace
+gradle :launcher:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --stacktrace
 mkdir -p android12-evidence
-adb pull /sdcard/Android/data/com.rahim.paperlauncher/files/ android12-evidence/ || true
-echo 'API31 tests passed. Checking same-key in-place reinstall.'
+# Instrumentation exports diagnostic PNGs outside app-specific storage before UTP cleanup.
+adb pull /sdcard/Download/launcher-evidence/ android12-evidence/
+# UTP may uninstall the tested application after the suite. Install and seed an explicit,
+# emulator-only fixture before checking reinstall preservation and capturing the actual app.
 adb install -r -t launcher/build/outputs/apk/debug/launcher-debug.apk
-adb shell run-as com.rahim.paperlauncher sh -c '"test -f shared_prefs/launcher_settings.xml"'
-echo 'Reinstall preserved launcher settings.'
 adb shell am force-stop com.rahim.paperlauncher
-adb shell am start -n com.rahim.paperlauncher/.MainActivity
+adb shell cmd package query-activities --brief --components -a android.intent.action.MAIN -c android.intent.category.LAUNCHER > android12-components.txt
+python3 - <<'PY'
+import json, pathlib, re, xml.etree.ElementTree as ET
+lines=pathlib.Path('android12-components.txt').read_text().splitlines()
+pins=list(dict.fromkeys(line.strip() for line in lines if re.fullmatch(r'[a-zA-Z0-9_.$]+/[a-zA-Z0-9_.$]+',line.strip()) and not line.startswith('com.rahim.paperlauncher')))
+assert pins, 'No real installed apps found for the capture fixture'
+settings={'version':1,'pinned':pins[:12],'rainEnabled':True,'intensity':.75,'showClock':False}
+root=ET.Element('map');ET.SubElement(root,'string',name='json').text=json.dumps(settings)
+ET.ElementTree(root).write('android12-settings-before.xml',encoding='utf-8',xml_declaration=True)
+PY
+adb shell run-as com.rahim.paperlauncher mkdir -p shared_prefs
+adb shell 'run-as com.rahim.paperlauncher sh -c "cat > shared_prefs/launcher_settings.xml"' < android12-settings-before.xml
+echo 'Checking same-key in-place reinstall.'
+adb install -r -t launcher/build/outputs/apk/debug/launcher-debug.apk
+adb exec-out run-as com.rahim.paperlauncher cat shared_prefs/launcher_settings.xml > android12-settings-after.xml
+cmp android12-settings-before.xml android12-settings-after.xml
+echo 'Reinstall preserved launcher settings.'
+adb shell am start -W -n com.rahim.paperlauncher/.MainActivity
+adb shell pidof com.rahim.paperlauncher
+adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity).*com.rahim.paperlauncher'
 adb shell screenrecord --time-limit 18 /sdcard/launcher-android12.mp4
 adb shell screencap -p /sdcard/launcher-android12.png
 adb pull /sdcard/launcher-android12.mp4 android12-evidence/

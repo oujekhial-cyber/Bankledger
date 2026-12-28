@@ -18,6 +18,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
+import org.junit.Before
+import org.junit.After
+import org.junit.Assume
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +30,16 @@ import java.io.File
 class Android12Test {
     @get:Rule val compose=createEmptyComposeRule()
     private val context get()=InstrumentationRegistry.getInstrumentation().targetContext
+    @Before fun emulatorOnly() {
+        Assume.assumeTrue("Fixture tests must not overwrite a physical user's launcher settings",
+            android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish") || android.os.Build.MODEL.contains("sdk"))
+    }
+    @After fun exportEvidenceBeforeTestApkCleanup() {
+        val source=context.getExternalFilesDir(null) ?: return
+        val command="mkdir -p /sdcard/Download/launcher-evidence; cp ${source.path}/*.png /sdcard/Download/launcher-evidence/ 2>/dev/null || true"
+        val pipe=InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pipe).use {it.readBytes()}
+    }
     @Test fun waterTextureHasVisibleHighlightOnThisAndroidVersion() {
         val sprite=WaterPainter.createSprite()
         val pixels=IntArray(sprite.width*sprite.height)
