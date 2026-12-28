@@ -10,10 +10,11 @@ android {
 
     defaultConfig {
         applicationId = "com.rahim.paperlauncher"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.4.0-settings"
+        versionCode = 6
+        versionName = "0.5.0-android12"
     }
 
     buildTypes {
@@ -43,6 +44,10 @@ android {
 }
 
 dependencies {
+    androidTestImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("androidx.compose.animation:animation")
     testImplementation("org.json:json:20240303")

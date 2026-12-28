@@ -33,7 +33,7 @@ class LauncherSettingsTest {
     @Test(expected=IllegalArgumentException::class) fun rejectsUnknownVersion() {
         LauncherSettingsStore.decode("{\"version\":999}")
     }
-    @Test fun backupLimitsPinnedApps() {
-        assertEquals(8,LauncherSettingsStore.decode("{\"pinned\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]}").pinned.size)
+    @Test fun backupSupportsMoreThanEightPinnedApps() {
+        assertEquals(9,LauncherSettingsStore.decode("{\"pinned\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]}").pinned.size)
     }
 }

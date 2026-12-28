@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 
 /** Owns real Android widget IDs and the bind/configure/cancel lifecycle. No fake widgets. */
 internal class WidgetController(private val activity: ComponentActivity) {
+    var onAdded:(Int)->Unit = {}
     private val prefs = activity.getSharedPreferences("widgets", Activity.MODE_PRIVATE)
     private val manager = AppWidgetManager.getInstance(activity)
     private val host = AppWidgetHost(activity, 4301)
@@ -57,7 +58,7 @@ internal class WidgetController(private val activity: ComponentActivity) {
     private fun complete() {
         val id = pending
         if (id != -1 && manager.getAppWidgetInfo(id) != null) {
-            ids = (ids + id).distinct(); persist()
+            ids = (ids + id).distinct(); persist(); onAdded(id)
         }
         pending = -1
     }

@@ -1,68 +1,55 @@
 package com.rahim.paperlauncher
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color as AndroidColor
 import android.graphics.Paint
-import android.graphics.RuntimeShader
-import android.os.Build
-import androidx.annotation.RequiresApi
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 
-/** Analytic GPU-lit water sprites on API 33+. Not a background-refraction/fluid solver. */
+/** Shared textured water sprites on ALL supported Android versions, including API 31/32.
+ * Prepared once with antialiased Canvas gradients, then composited by the hardware Canvas.
+ * No RuntimeShader/API-33 dependency, no per-particle shader compilation, no silent weak fallback.
+ */
 internal class WaterPainter {
-    private val gpu = if (Build.VERSION.SDK_INT >= 33) GpuWater() else null
-    private var index = 0
-    fun begin() { index = 0 }
+    private val sprite by lazy { createSprite().asImageBitmap() }
+    fun begin() = Unit
     fun paint(scope: DrawScope, x: Float, y: Float, radius: Float, stretch: Float, alpha: Float) {
-        if (radius < .15f || alpha <= 0) return
-        if (Build.VERSION.SDK_INT >= 33 && gpu != null) {
-            gpu.draw(scope, index++, x, y, radius, stretch, alpha)
-        } else with(scope) {
-            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha=alpha*.45f), Color(0xFF849CAA).copy(alpha=alpha*.06f)),
-                center=Offset(x-radius*.25f,y-radius*.3f), radius=radius*1.4f), radius, Offset(x,y))
-            drawCircle(Color.White.copy(alpha=alpha*.45f), radius*.18f, Offset(x-radius*.28f,y-radius*.32f))
+        if(radius < .15f || alpha<=0) return
+        // Keep small beads perceptible in dp; never turn runoff into an opaque long line.
+        val r=radius.coerceIn(.7f,2.6f)
+        val ry=r*stretch.coerceIn(1f,1.65f)
+        with(scope) {
+            drawImage(sprite, dstOffset=IntOffset((x-r).roundToInt(),(y-ry).roundToInt()),
+                dstSize=IntSize((r*2).roundToInt().coerceAtLeast(2),(ry*2).roundToInt().coerceAtLeast(2)),
+                alpha=(alpha*1.1f).coerceIn(0f,.88f),filterQuality=FilterQuality.Medium)
         }
-    }
-}
-
-@RequiresApi(33)
-private class GpuWater {
-    private val paints = mutableListOf<Paint>()
-    private val shaders = mutableListOf<RuntimeShader>()
-    fun draw(scope: DrawScope, index: Int, x: Float, y: Float, r: Float, stretch: Float, opacity: Float) {
-        while (shaders.size <= index) {
-            val shader = RuntimeShader(SOURCE)
-            shaders += shader
-            paints += Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
-        }
-        shaders[index].apply {
-            setFloatUniform("center", x, y)
-            setFloatUniform("extent", r, r*stretch)
-            setFloatUniform("opacity", opacity)
-        }
-        scope.drawContext.canvas.nativeCanvas.drawRect(x-r,y-r*stretch,x+r,y+r*stretch,paints[index])
     }
     companion object {
-        private const val SOURCE = """
-            uniform float2 center;
-            uniform float2 extent;
-            uniform float opacity;
-            half4 main(float2 position) {
-                float2 p = (position-center)/extent;
-                float q = dot(p,p);
-                if (q >= 1.0) return half4(0.0);
-                float z = sqrt(max(0.001, 1.0-q));
-                float3 normal = normalize(float3(p,z));
-                float3 light = normalize(float3(-0.45,-0.65,1.0));
-                float spec = pow(max(0.0,dot(normal,light)),32.0);
-                float rim = pow(1.0-z,3.0);
-                float mask = 1.0-smoothstep(0.78,1.0,q);
-                float a = opacity*mask*(0.035+0.22*rim+0.62*spec);
-                float3 tint = mix(float3(0.40,0.52,0.59),float3(1.0),clamp(spec+rim*0.5,0.0,1.0));
-                return half4(tint*a,a);
-            }
-        """
+        internal fun createSprite():Bitmap {
+            val bitmap=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888)
+            val canvas=Canvas(bitmap)
+            val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+            paint.shader=RadialGradient(35f,28f,62f,
+                intArrayOf(0x998EAFC4.toInt(),0x267293A9,0x59637E91,0x00637E91),
+                floatArrayOf(0f,.48f,.88f,1f),Shader.TileMode.CLAMP)
+            canvas.drawCircle(48f,48f,44f,paint)
+            paint.shader=null
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=2f;paint.color=0x5AC5E5F1
+            canvas.drawArc(RectF(6f,6f,90f,90f),20f,145f,false,paint)
+            paint.strokeWidth=4.2f;paint.color=0xBCEBFAFF.toInt();paint.strokeCap=Paint.Cap.ROUND
+            canvas.drawArc(RectF(15f,12f,77f,73f),207f,73f,false,paint)
+            paint.style=Paint.Style.FILL;paint.color=AndroidColor.argb(205,246,253,255)
+            canvas.drawOval(RectF(24f,21f,36f,29f),paint)
+            return bitmap
+        }
     }
 }

@@ -36,6 +36,8 @@ private val Ink = androidx.compose.ui.graphics.Color(0xFF101216)
 internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap)
 
 class MainActivity : ComponentActivity() {
+    private lateinit var workspace:WorkspaceStore
+    private var pendingWorkspace:org.json.JSONObject? = null
     private lateinit var settingsStore: LauncherSettingsStore
     private lateinit var wallpaperStore: WallpaperStore
     private var wallpaperBusy by mutableStateOf(false)
@@ -51,7 +53,7 @@ class MainActivity : ComponentActivity() {
     }
     private val exportSettings=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
         if(uri!=null) lifecycleScope.launch {
-            val text=LauncherSettingsStore.encode(settingsStore.value)
+            val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson()).toString(2)
             val success=withContext(Dispatchers.IO) {runCatching {
                 requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(text)}
             }.isSuccess}
@@ -66,9 +68,10 @@ class MainActivity : ComponentActivity() {
                     while(true) {val n=input.read(buffer);if(n<0)break;require(output.size()+n<=256*1024);output.write(buffer,0,n)}
                     output.toByteArray()
                 }
-                LauncherSettingsStore.decode(bytes.toString(Charsets.UTF_8))
+                val text=bytes.toString(Charsets.UTF_8)
+                LauncherSettingsStore.decode(text) to org.json.JSONObject(text).optJSONObject("workspace")
             }}
-            result.onSuccess {pendingImport=it}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست",Toast.LENGTH_LONG).show()}
+            result.onSuccess {pendingImport=it.first;pendingWorkspace=it.second}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست",Toast.LENGTH_LONG).show()}
         }
     }
     private lateinit var widgets: WidgetController
@@ -117,7 +120,9 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        workspace = WorkspaceStore(this)
         widgets = WidgetController(this)
+        widgets.onAdded={workspace.moveWidget(it,workspace.page)}
         settingsStore = LauncherSettingsStore(this)
         wallpaperStore = WallpaperStore(this)
         window.statusBarColor = android.graphics.Color.rgb(32, 15, 27)
@@ -220,10 +225,11 @@ class MainActivity : ComponentActivity() {
             if(requestedOrientation!=orientation) requestedOrientation=orientation
         }
         LaunchedEffect(refresh) { apps=withContext(Dispatchers.IO) {loadApps()} }
-        LaunchedEffect(signal) {settings=false;query="";home=true;selected=null;searchRequest=0}
+        LaunchedEffect(signal) {settings=false;query="";home=true;selected=null;searchRequest=0;workspace.select(0)}
         BackHandler {
             when { selected!=null -> selected=null; settings -> settings=false; query.isNotEmpty() -> query=""; else -> {home=true;searchRequest=0} }
         }
+        LaunchedEffect(s.pinned) {workspace.prunePinned(s.pinned)}
         val visibleApps=remember(apps,query,s.hidden,s.sort,recentRevision) {
             val filtered=apps.filter {it.component.flattenToString() !in s.hidden && it.label.contains(query,true)}
             if(s.sort=="recent") filtered.sortedByDescending {recent.getLong(it.component.flattenToString(),0L)} else filtered
@@ -248,22 +254,22 @@ class MainActivity : ComponentActivity() {
                     }
                     androidx.compose.animation.Crossfade(targetState=home,animationSpec=androidx.compose.animation.core.tween(if(s.animations)180 else 0),
                         modifier=Modifier.weight(1f),label="launcher pages") { showHome ->
-                        if(showHome) HomeScreen(widgets,surfaces,s,apps,open,menu,::action) {home=false;searchRequest=0}
+                        if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action) {home=false;searchRequest=0}
                         else AppsScreen(visibleApps,s,surfaces,query,{query=it},searchRequest,open,menu)
                     }
                 }
                 key(home) {
                     val visibleSurfaces=surfaces.values.filter {(it.id.startsWith("widget:") || it.id.startsWith("home:"))==home}
-                    RainLayer(visibleSurfaces,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower),s.intensity,s.speed,s.slant)
+                    RainLayer(visibleSurfaces,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower),s.intensity,s.speed,s.slant,s.rainContrast)
                 }
             }
         }
-        selected?.let { app -> AppActions(app,s,settingsStore::update,{selected=null}) {
+        selected?.let { app -> AppActions(app,s,workspace,settingsStore::update,{selected=null}) {
             safelyStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+app.component.packageName)))
         } }
         pendingImport?.let { candidate -> AlertDialog(onDismissRequest={pendingImport=null},title={Text("بازیابی تنظیمات؟")},
-            text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. عکس و ویجت‌ها تغییر نمی‌کنند.")},
-            confirmButton={TextButton(onClick={settingsStore.update(candidate);pendingImport=null}){Text("بازیابی")}},
+            text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. عکس و خود ویجت‌ها منتقل نمی‌شوند.")},
+            confirmButton={TextButton(onClick={settingsStore.update(candidate);pendingWorkspace?.let(workspace::importJson);pendingImport=null;pendingWorkspace=null}){Text("بازیابی")}},
             dismissButton={TextButton(onClick={pendingImport=null}){Text("انصراف")}}) }
         if(wallpaperBusy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
             Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {

@@ -1,5 +1,8 @@
 package com.rahim.paperlauncher
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -27,8 +30,9 @@ import java.util.Locale
 
 @Composable
 internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
-    apps:List<AppEntry>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onApps: () -> Unit) {
+    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onApps: () -> Unit) {
     var picker by remember { mutableStateOf(false) }
+    var removePage by remember {mutableStateOf(false)}
     var editing by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(Date()) }
     val density = LocalDensity.current.density
@@ -42,6 +46,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         }
         LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             item("clock") {
+                var horizontal by remember {mutableFloatStateOf(0f)}
                 var distance by remember { mutableFloatStateOf(0f) }
                 Column(Modifier.fillMaxWidth().heightIn(min=100.dp).padding(end=18.dp)
                     .pointerInput(s.swipeUp,s.swipeDown) {
@@ -51,6 +56,10 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                                 else if(distance > 48*density) currentAction(s.swipeDown)
                                 distance=0f
                             })
+                    }
+                    .pointerInput(workspace.page,workspace.pages) {
+                        detectHorizontalDragGestures(onDragStart={horizontal=0f},onHorizontalDrag={change,amount->change.consume();horizontal+=amount},
+                            onDragEnd={if(horizontal < -48*density)workspace.select(workspace.page+1) else if(horizontal>48*density)workspace.select(workspace.page-1);horizontal=0f},onDragCancel={horizontal=0f})
                     }
                     .pointerInput(s.doubleTap,s.longPress) {
                         detectTapGestures(onDoubleTap={currentAction(s.doubleTap)},onLongPress={currentAction(s.longPress)})
@@ -64,21 +73,11 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     if(s.showDate) Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=accentColor(s.palette))
                 }
             }
-            val pinned=s.pinned.mapNotNull { id->apps.firstOrNull {it.component.flattenToString()==id} }
-            if(pinned.isNotEmpty()) item("shortcuts") {
-                Column(verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
-                    pinned.chunked(s.columns).forEach { row ->
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
-                            row.forEach { app->Box(Modifier.weight(1f)) {AppCard(app,s,surfaces,onOpen,onMenu,home=true)} }
-                            repeat(s.columns-row.size) {Spacer(Modifier.weight(1f))}
-                        }
-                    }
-                }
-            }
+            item("workspace:${workspace.page}") {HomeShortcuts(apps,s,workspace,editing,surfaces,onChange,onOpen,onMenu)}
             if(widgets.ids.isEmpty()) item("empty") {
                 Text("برای قرار دادن ویجت واقعی روی صفحهٔ هوم، «افزودن ویجت» را بزنید.",color=Color(0xFFD5BBC7),modifier=Modifier.padding(vertical=20.dp))
             }
-            items(widgets.ids,key={ it }) { id ->
+            items(widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page},key={ it }) { id ->
                 val key="widget:$id"
                 var height by remember(id) { mutableIntStateOf(widgets.height(id)) }
                 DisposableEffect(key) { onDispose { surfaces.remove(key) } }
@@ -100,17 +99,30 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     } else {
                         Text("این ویجت دیگر در دسترس نیست؛ از حالت ویرایش حذفش کنید.",color=Color.White)
                     }
-                    if(editing) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                    if(editing) Column {
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {repeat(workspace.pages){page->TextButton(onClick={workspace.moveWidget(id,page)}){Text("صفحه ${page+1}")}}}
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                         TextButton(onClick={ widgets.moveUp(id) }) { Text("بالاتر") }
                         TextButton(onClick={ height=(height-40).coerceAtLeast(80); widgets.resize(id,height) }) { Text("−") }
                         TextButton(onClick={ height=(height+40).coerceAtMost(480); widgets.resize(id,height) }) { Text("+") }
                         TextButton(onClick={ widgets.remove(id) }) { Text("حذف") }
+                        }
                     }
                 }
             }
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+            repeat(workspace.pages) {index->FilterChip(selected=workspace.page==index,onClick={workspace.select(index)},label={Text("${index+1}")},modifier=Modifier.padding(horizontal=3.dp))}
+            if(editing) {
+                TextButton(enabled=workspace.pages<5,onClick=workspace::addPage){Text("+ صفحه")}
+                TextButton(enabled=workspace.pages>1,onClick={removePage=true}){Text("− صفحه")}
+            }
+        }
+        if(editing) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
         FilledTonalButton(onClick=onApps,modifier=Modifier.fillMaxWidth().padding(14.dp)) { Text("همهٔ برنامه‌ها") }
     }
+    if(removePage) AlertDialog(onDismissRequest={removePage=false},title={Text("حذف آخرین صفحه؟")},text={Text("میان‌برها، پوشه‌ها و ویجت‌های آن به صفحهٔ قبلی منتقل می‌شوند؛ حذف نمی‌شوند.")},
+        confirmButton={TextButton(onClick={workspace.removeLastPage();removePage=false}){Text("انتقال و حذف صفحه")}},dismissButton={TextButton(onClick={removePage=false}){Text("انصراف")}})
     if(picker) {
         val providers=remember { widgets.providers() }
         AlertDialog(onDismissRequest={picker=false},title={Text("انتخاب ویجت اندروید")},text={

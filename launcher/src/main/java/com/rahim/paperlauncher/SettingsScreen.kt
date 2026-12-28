@@ -1,5 +1,12 @@
 package com.rahim.paperlauncher
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,19 +26,49 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
     onDefaultHome: ()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit) {
-    var section by rememberSaveable { mutableIntStateOf(0) }
+    var section by rememberSaveable { mutableIntStateOf(-1) }
     var reset by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(horizontal=18.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("تنظیمات لانچر",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            TextButton(onClick=onClose) { Text("بازگشت") }
+    var search by rememberSaveable { mutableStateOf("") }
+    BackHandler(enabled=section>=0) {section=-1}
+    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان")
+    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی")
+    Column(Modifier.fillMaxSize().padding(horizontal=16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if(section<0) "تنظیمات لانچر" else sections[section],style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+                Text("PAPER / PERSONAL SPACE",style=MaterialTheme.typography.labelSmall,color=accentColor(s.palette))
+            }
+            TextButton(onClick={if(section>=0)section=-1 else onClose()}) {Text(if(section>=0)"دسته‌ها" else "بستن")}
         }
-        val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران","برنامه‌های من","سیستم و پشتیبان")
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            sections.forEachIndexed { i,name -> FilterChip(selected=section==i,onClick={section=i},label={Text(name)}) }
-        }
+        if(section<0) {
+            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)) {
+                item("overview") {
+                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accentColor(s.palette).copy(alpha=.22f),Color(0xFF202333))),RoundedCornerShape(26.dp)).padding(22.dp)) {
+                        Text("خانه، به سبک شما",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("${s.columns} ستون · ${s.pinned.size} میان‌بر · Android ${android.os.Build.VERSION.RELEASE}")
+                        Text("رندر آب مشترک و سازگار با اندروید ۱۲",color=accentColor(s.palette),style=MaterialTheme.typography.bodySmall)
+                    }
+                }
+                item("search") {OutlinedTextField(value=search,onValueChange={search=it},singleLine=true,label={Text("پیداکردن دستهٔ تنظیمات")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp))}
+                val matches=sections.indices.filter {sections[it].contains(search,true) || descriptions[it].contains(search,true)}
+                if(matches.isEmpty()) item("empty") {Text("دسته‌ای پیدا نشد")}
+                itemsIndexed(matches,key={_,index->index}) {_,index->
+                    Card(onClick={section=index},shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically) {
+                            Surface(color=accentColor(s.palette).copy(alpha=.12f),shape=RoundedCornerShape(14.dp)) {
+                                Text("0${index+1}",modifier=Modifier.padding(14.dp),color=accentColor(s.palette))
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {Text(sections[index],fontWeight=FontWeight.Bold);Text(descriptions[index],style=MaterialTheme.typography.bodySmall)}
+                            Text("‹",style=MaterialTheme.typography.headlineSmall)
+                        }
+                    }
+                }
+            }
+        } else {
         key(section) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.surfaceContainer,RoundedCornerShape(24.dp)).padding(16.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 Spacer(Modifier.height(6.dp))
                 when(section) {
                     0 -> {
@@ -69,7 +106,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingToggle("نمایش ثانیه",s.clockSeconds) { onChange(s.copy(clockSeconds=it)) }
                         SettingToggle("نمایش تاریخ میلادی",s.showDate) { onChange(s.copy(showDate=it)) }
                         SettingTitle("میان‌برهای خانه")
-                        Text("با نگه‌داشتن انگشت روی برنامه، آن را به خانه اضافه کنید. حداکثر ۸ میان‌بر.")
+                        Text("با نگه‌داشتن انگشت روی برنامه، آن را به خانه اضافه کنید. حداکثر ۶۴ میان‌بر در صفحه‌های خانه و پوشه‌ها.")
                         if(s.pinned.isEmpty()) Text("هنوز میان‌بری انتخاب نشده")
                         s.pinned.forEachIndexed { index,id ->
                             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -91,6 +128,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("عمداً از مجوز دسترس‌پذیری یا قفل‌کردن مصنوعی گوشی استفاده نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                     }
                     4 -> {
+                        Text("قطرات و چکه‌ها در همهٔ نسخه‌های پشتیبانی‌شده با رندر یکسان رسم می‌شوند؛ نیازی به اندروید ۱۳ نیست.")
+                        SettingSlider("وضوح قطرات (%)",s.rainContrast*100,60f..180f) {onChange(s.copy(rainContrast=it/100))}
                         SettingToggle("فعال‌بودن باران",s.rainEnabled) { onChange(s.copy(rainEnabled=it)) }
                         SettingToggle("باران در خانه و روی ویجت‌ها",s.rainHome) { onChange(s.copy(rainHome=it)) }
                         SettingToggle("باران در صفحهٔ برنامه‌ها",s.rainApps) { onChange(s.copy(rainApps=it)) }
@@ -119,7 +158,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingToggle("قفل جهت عمودی",s.portrait) { onChange(s.copy(portrait=it)) }
                         OutlinedButton(onClick=onDefaultHome) { Text("انتخاب لانچر پیش‌فرض") }
                         SettingTitle("پشتیبان تنظیمات محلی")
-                        Text("فایل JSON فقط تنظیمات، شناسهٔ میان‌برها و فهرست مخفی را دارد؛ عکس و ویجت‌ها منتقل نمی‌شوند.")
+                        Text("فایل JSON فقط تنظیمات، شناسهٔ میان‌برها و فهرست مخفی را دارد؛ چیدمان صفحه‌ها و پوشه‌ها هم ذخیره می‌شود؛ عکس و خود ویجت‌ها منتقل نمی‌شوند.")
                         OutlinedButton(onClick=onExport) { Text("ذخیرهٔ تنظیمات در فایل") }
                         OutlinedButton(onClick=onImport) { Text("بازیابی تنظیمات از فایل") }
                         OutlinedButton(onClick={reset=true}) { Text("بازنشانی تنظیمات لانچر") }
@@ -128,6 +167,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 }
                 Spacer(Modifier.height(24.dp))
             }
+        }
         }
     }
     if(reset) AlertDialog(onDismissRequest={reset=false},title={Text("بازنشانی تنظیمات؟")},text={Text("ظاهر، حرکات، باران، میان‌برها و فهرست مخفی به حالت اولیه برمی‌گردند.")},

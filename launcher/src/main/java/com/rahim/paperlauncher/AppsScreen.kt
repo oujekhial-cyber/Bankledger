@@ -1,5 +1,8 @@
 package com.rahim.paperlauncher
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,7 +70,7 @@ internal fun AppsScreen(apps:List<AppEntry>,s:LauncherSettings,surfaces:MutableM
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AppCard(app:AppEntry,s:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
-    onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false) {
+    onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false,allowMenu:Boolean=true) {
     val id=(if(home)"home:" else "")+app.component.flattenToString()
     val density=LocalDensity.current.density
     DisposableEffect(id) { onDispose { surfaces.remove(id) } }
@@ -75,9 +78,9 @@ internal fun AppCard(app:AppEntry,s:LauncherSettings,surfaces:MutableMap<String,
     val tint=colors[(id.hashCode() and Int.MAX_VALUE)%colors.size]
     BoxWithConstraints(Modifier.fillMaxWidth().height(s.cardHeight.dp)
         .onGloballyPositioned { c-> val p=c.positionInRoot(); surfaces[id]=RainSurface(id,p.x/density,p.y/density,
-            (p.x+c.size.width)/density,(p.y+c.size.height)/density,s.corner.toFloat()) }
+            (p.x+c.size.width)/density,(p.y+c.size.height)/density,minOf(s.corner.toFloat(),c.size.width/density/2,c.size.height/density/2)) }
         .background(Brush.linearGradient(listOf(tint.copy(alpha=s.cardOpacity*.7f),tint.copy(alpha=s.cardOpacity))),RoundedCornerShape(s.corner.dp))
-        .combinedClickable(onClick={onOpen(app)},onLongClick={onMenu(app)}).padding(6.dp)) {
+        .combinedClickable(onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
         val icon=minOf(s.iconSize.dp,maxHeight,if(s.showLabels) maxWidth*.46f else maxWidth)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=if(s.showLabels) Arrangement.Start else Arrangement.Center) {
             Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon))
@@ -90,14 +93,37 @@ internal fun AppCard(app:AppEntry,s:LauncherSettings,surfaces:MutableMap<String,
 }
 
 @Composable
-internal fun AppActions(app:AppEntry,s:LauncherSettings,onChange:(LauncherSettings)->Unit,onClose:()->Unit,onInfo:()->Unit) {
+internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onClose:()->Unit,onInfo:()->Unit) {
     val id=app.component.flattenToString()
-    AlertDialog(onDismissRequest=onClose,title={Text(app.label)},text={Column {
-        val pinned=id in s.pinned
-        TextButton(enabled=pinned || s.pinned.size<8,onClick={onChange(s.copy(pinned=if(pinned)s.pinned-id else s.pinned+id));onClose()}) {
-            Text(if(pinned)"حذف میان‌بر خانه" else if(s.pinned.size>=8)"خانه ۸ میان‌بر دارد" else "افزودن به خانه")
+    var folderMode by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    val pinned=id in s.pinned
+    val canPin=pinned || s.pinned.size<64
+    fun pin() { if(!pinned) onChange(s.copy(pinned=s.pinned+id)) }
+    AlertDialog(onDismissRequest=onClose,title={Text(app.label)},text={Column(Modifier.heightIn(max=460.dp).verticalScroll(rememberScrollState())) {
+        if(folderMode) {
+            OutlinedTextField(value=name,onValueChange={name=it.take(30)},label={Text("نام پوشهٔ جدید")},singleLine=true)
+            TextButton(enabled=canPin && workspace.folders.size<30,onClick={
+                pin();val folder=workspace.createFolder(name);workspace.addToFolder(id,folder.id);onClose()
+            }) {Text("ساخت پوشه و افزودن برنامه")}
+            workspace.folders.forEach { f->TextButton(enabled=canPin,onClick={pin();workspace.addToFolder(id,f.id);onClose()}) {Text("${f.name} — صفحهٔ ${f.page+1}")} }
+            TextButton(onClick={folderMode=false}){Text("بازگشت")}
+        } else {
+            TextButton(enabled=canPin,onClick={
+                if(pinned) {onChange(s.copy(pinned=s.pinned-id));workspace.removeFromFolder(id)}
+                else {pin();workspace.moveApp(id,workspace.page)}
+                onClose()
+            }) {Text(if(pinned)"حذف میان‌بر خانه" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
+            TextButton(enabled=canPin,onClick={folderMode=true}){Text("افزودن به پوشه / ساخت پوشه")}
+            if(pinned) {
+                Text("انتقال به صفحه")
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    repeat(workspace.pages) { page->TextButton(onClick={workspace.moveApp(id,page);onClose()}){Text("${page+1}")} }
+                }
+                TextButton(onClick={workspace.removeFromFolder(id);onClose()}) {Text("بیرون آوردن از پوشه")}
+            }
+            TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);onClose()}){Text("مخفی‌کردن از این لانچر")}
+            TextButton(onClick={onClose();onInfo()}){Text("اطلاعات و مدیریت برنامه در سیستم")}
         }
-        TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));onClose()}){Text("مخفی‌کردن از این لانچر")}
-        TextButton(onClick={onClose();onInfo()}){Text("اطلاعات و مدیریت برنامه در سیستم")}
     }},confirmButton={TextButton(onClick=onClose){Text("بستن")}})
 }

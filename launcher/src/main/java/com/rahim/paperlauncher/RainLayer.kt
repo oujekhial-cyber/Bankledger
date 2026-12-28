@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
 
 @Composable
-internal fun RainLayer(surfaces: List<RainSurface>, running: Boolean, intensity: Float, speed: Float, slant: Float = 0f) {
+internal fun RainLayer(surfaces: List<RainSurface>, running: Boolean, intensity: Float, speed: Float, slant: Float = 0f, contrast: Float = 1.25f) {
     val engine = remember { RainEngine(System.nanoTime().toInt()) }
     val currentSurfaces by rememberUpdatedState(surfaces)
     val currentIntensity by rememberUpdatedState(intensity)
@@ -52,18 +52,18 @@ internal fun RainLayer(surfaces: List<RainSurface>, running: Boolean, intensity:
                 if (drop.runoff) {
                     // Runoff is a compact accelerating water bead, NEVER a rain streak.
                     water.paint(this, drop.x, drop.y, drop.radius,
-                        (1f + drop.vy/900f).coerceAtMost(1.65f), .7f)
+                        (1f + drop.vy/900f).coerceAtMost(1.65f), .7f*contrast)
                 } else {
                     val exposure = .012f
                     val alpha = (.12f + drop.radius * .22f).coerceIn(0f, .5f)
-                    drawLine(Color(0xFFD9E8F8).copy(alpha = alpha), Offset(drop.x, drop.y),
+                    drawLine(Color(0xFFD9E8F8).copy(alpha = (alpha*contrast).coerceAtMost(.8f)), Offset(drop.x, drop.y),
                         Offset(drop.x-drop.vx*exposure,drop.y-drop.vy*exposure),
-                        (drop.radius*.5f).coerceAtMost(.6f),StrokeCap.Round)
+                        (drop.radius*.65f).coerceIn(.45f,.8f),StrokeCap.Round)
                 }
             }
             for (p in engine.splashes) {
                 val fade = (p.life / p.duration).coerceIn(0f, 1f)
-                drawCircle(Color.White.copy(alpha = fade * .55f), p.radius * fade, Offset(p.x, p.y))
+                drawCircle(Color.White.copy(alpha = (fade * .65f * contrast).coerceAtMost(1f)), p.radius * fade, Offset(p.x, p.y))
             }
             val byId = surfaces.associateBy { it.id }
             for (b in engine.beads) {
@@ -77,7 +77,7 @@ internal fun RainLayer(surfaces: List<RainSurface>, running: Boolean, intensity:
                         androidx.compose.ui.geometry.CornerRadius(s.radius,s.radius)))
                 }
                 clipPath(path) {
-                    water.paint(this,x,y,b.radius,1f+(b.velocity/70f).coerceAtMost(.4f),fade*.65f)
+                    water.paint(this,x,y,b.radius,1f+(b.velocity/70f).coerceAtMost(.4f),fade*.8f*contrast)
                 }
             }
         }
