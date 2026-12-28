@@ -18,6 +18,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
@@ -242,6 +245,67 @@ class Android12Test {
                 image.recycle();sampled=true;break
             }
             assertTrue("$mode needs a production sample",sampled)
+        }
+    }
+    @Test fun blankLongPressAndAlphabetMagnifierWork() {
+        context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit().putString("json",LauncherSettingsStore.encode(LauncherSettings(rainEnabled=false,homeTouchMenu=false,showClock=false))).commit()
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            compose.onNodeWithTag("home-clock").performTouchInput {longClick()}
+            compose.onNodeWithText("FasaLauncher").assertIsDisplayed()
+            screenshot("fasa-home-context-menu.png")
+            compose.onNodeWithText("برنامه‌ها",useUnmergedTree=true).performScrollTo().performClick()
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("alphabet-rail").fetchSemanticsNodes().isNotEmpty()}
+            val rail=compose.onNodeWithTag("alphabet-rail")
+            rail.performTouchInput {down(androidx.compose.ui.geometry.Offset(width/2f,height*.35f));moveTo(androidx.compose.ui.geometry.Offset(width/2f,height*.7f))}
+            compose.onNodeWithTag("alphabet-bubble").assertIsDisplayed()
+            screenshot("fasa-alphabet-magnifier.png")
+            rail.performTouchInput {up()}
+            compose.onNodeWithTag("alphabet-bubble").assertDoesNotExist()
+        } finally {scenario.close()}
+    }
+    @Test fun realRemoteWidgetLongPressResizeAndDragPersist() {
+        val instrumentation=InstrumentationRegistry.getInstrumentation()
+        val grant=instrumentation.uiAutomation.executeShellCommand("appwidget grantbind --package ${context.packageName} --user 0")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(grant).use {it.readBytes()}
+        context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit().putString("json",LauncherSettingsStore.encode(LauncherSettings(rainEnabled=false,showClock=false,showDate=false))).commit()
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        var controller:WidgetController?=null
+        var ids=emptyList<Int>()
+        try {
+            scenario.onActivity {activity->
+                val field=MainActivity::class.java.getDeclaredField("widgets");field.isAccessible=true
+                val host=field.get(activity) as WidgetController;controller=host
+                val provider=host.providers().first {it.provider.className==TestWidgetProvider::class.java.name}
+                val before=host.ids.toSet();host.add(provider);host.add(provider)
+                ids=host.ids.filter {it !in before}
+            }
+            assertEquals("Bind two real test-APK RemoteViews widgets",2,ids.size)
+            val id=ids.first()
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("widget-editor:$id").fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("widget-editor:$id").performTouchInput {down(center)}
+            compose.waitUntil(5000) {compose.onAllNodesWithTag("widget-resize:$id").fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("widget-editor:$id").performTouchInput {up()}
+            screenshot("fasa-real-widget-edit.png")
+            val density=context.resources.displayMetrics.density
+            val beforeHeight=controller!!.height(id)
+            compose.onNodeWithTag("widget-resize:$id").performTouchInput {swipe(center,center+androidx.compose.ui.geometry.Offset(-24*density,48*density),600)}
+            compose.waitForIdle()
+            assertTrue(controller!!.height(id)>beforeHeight)
+            assertTrue(controller!!.width(id)<1f)
+            val savedHeight=controller!!.height(id)
+            compose.onNodeWithTag("widget-move:$id").performTouchInput {swipe(center,center+androidx.compose.ui.geometry.Offset(0f,(savedHeight+60)*density),600)}
+            compose.waitForIdle()
+            assertEquals(ids.last(),controller!!.ids.first())
+            assertEquals(savedHeight,context.getSharedPreferences("widgets",Context.MODE_PRIVATE).getInt("height:$id",0))
+            screenshot("fasa-real-widget-resized.png")
+        } finally {
+            scenario.onActivity {ids.forEach {controller?.remove(it)}}
+            scenario.close()
+            val revoke=instrumentation.uiAutomation.executeShellCommand("appwidget revokebind --package ${context.packageName} --user 0")
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(revoke).use {it.readBytes()}
         }
     }
     private fun openHomeAction(title:String) {
