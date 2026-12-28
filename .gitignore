@@ -7,3 +7,5 @@ local.properties
 deliverables/PaperLauncher-signing-setup.zip
 *.keystore
 *.p12
+.cache/
+.venv/

@@ -35,11 +35,13 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
     val pinned=s.pinned.filter {it !in memberIds && workspace.pageOf(it)==workspace.page && it in appMap}
     val folders=workspace.folders.filter {it.page==workspace.page}
     val density=LocalDensity.current.density
-    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(s.capsule) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.platform.LocalLayoutDirection.current) {
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(s.reference) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.platform.LocalLayoutDirection.current) {
     Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.CenterStart) {
-    Column(if(s.capsule) Modifier.widthIn(max=160.dp) else Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
         if(folders.isNotEmpty()) folders.chunked(s.columns).forEach {row->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                val empty=s.columns-row.size
+                if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
                 row.forEach {folder->
                     val key="home:folder:${folder.id}"
                     DisposableEffect(key){onDispose{surfaces.remove(key)}}
@@ -54,11 +56,14 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                         Text(folder.name,maxLines=1,color=Color.White,style=MaterialTheme.typography.labelSmall)
                     }
                 }
-                repeat(s.columns-row.size){Spacer(Modifier.weight(1f))}
+                if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
+                if(!s.reference) repeat(empty){Spacer(Modifier.weight(1f))}
             }
         }
         pinned.chunked(s.columns).forEachIndexed {rowIndex,row->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                val empty=s.columns-row.size
+                if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
                 row.forEachIndexed {column,id->
                     var dx by remember(id){mutableFloatStateOf(0f)}
                     var dy by remember(id){mutableFloatStateOf(0f)}
@@ -78,7 +83,8 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                         AppCard(appMap.getValue(id),s,surfaces,onOpen,onMenu,home=true,allowMenu=!editing)
                     }
                 }
-                repeat(s.columns-row.size){Spacer(Modifier.weight(1f))}
+                if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
+                if(!s.reference) repeat(empty){Spacer(Modifier.weight(1f))}
             }
         }
         if(editing && pinned.isNotEmpty())Text("برای مرتب‌سازی، میان‌بر را نگه دارید و بکشید. برای انتقال به صفحه یا پوشه، از حالت ویرایش خارج شده و روی آن نگه دارید.",style=MaterialTheme.typography.bodySmall)

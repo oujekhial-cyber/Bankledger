@@ -7,9 +7,10 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal val weatherModes = listOf("rain","snow","sunny","lightning","storm","fog")
 internal val gestureActions = listOf("none", "apps", "search", "settings", "wallpaper")
 internal data class LauncherSettings(
-    val visualStyle: String = "capsule",
+    val visualStyle: String = "reference",
     val columns: Int = 3, val cardHeight: Int = 60, val iconSize: Int = 34,
     val labelSize: Int = 10, val corner: Int = 14, val gap: Int = 8,
     val showLabels: Boolean = true, val alphabet: Boolean = true, val searchBar: Boolean = true,
@@ -19,16 +20,18 @@ internal data class LauncherSettings(
     val stackedClock: Boolean = true, val showDate: Boolean = true, val clockSeconds: Boolean = false,
     val showStatusBar: Boolean = true, val animations: Boolean = true, val haptics: Boolean = true,
     val portrait: Boolean = false, val rainEnabled: Boolean = true, val rainHome: Boolean = true,
+    val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=false,
     val rainApps: Boolean = true, val rainPowerSaver: Boolean = true,
     val dropScale:Float=1.15f, val splashStrength:Float=1.25f, val rainContrast: Float = 1.25f, val intensity: Float = .6f, val speed: Float = 1f, val slant: Float = 0f,
     val swipeUp: String = "apps", val swipeDown: String = "search",
     val doubleTap: String = "none", val longPress: String = "settings",
     val hidden: Set<String> = emptySet(), val pinned: List<String> = emptyList()
 ) {
-    val capsule: Boolean get() = visualStyle == "capsule"
-    /** Presentation-only values: switching styles never overwrites the saved classic layout. */
-    fun cardPresentation() = if(capsule) copy(columns=1,cardHeight=48,iconSize=24,labelSize=11,corner=24,gap=6) else this
-    fun validated() = copy(visualStyle=visualStyle.takeIf {it in listOf("capsule","classic")} ?: "capsule",columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
+    val reference: Boolean get() = visualStyle == "reference"
+    fun cardPresentation() = this
+    fun validated() = copy(visualStyle=visualStyle.takeIf {it in listOf("reference","classic")} ?: "reference",
+        weather=weather.takeIf {it in weatherModes} ?: "rain",weatherAmount=weatherAmount.finite(.6f,0f,1f),
+        columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
         iconSize=iconSize.coerceIn(24,56), labelSize=labelSize.coerceIn(9,18), corner=corner.coerceIn(0,28),
         gap=gap.coerceIn(4,20), cardOpacity=cardOpacity.finite(1f,.15f,1f),
         drawerBlur=drawerBlur.coerceIn(0,25), drawerDim=drawerDim.finite(.4f,0f,.9f), homeDim=homeDim.finite(.15f,0f,.9f),
@@ -66,6 +69,7 @@ internal class LauncherSettingsStore(context: Context) {
                 .put("showClock",s.showClock).put("clockSize",s.clockSize).put("clock24",s.clock24).put("stackedClock",s.stackedClock)
                 .put("showDate",s.showDate).put("clockSeconds",s.clockSeconds).put("showStatusBar",s.showStatusBar)
                 .put("animations",s.animations).put("haptics",s.haptics).put("portrait",s.portrait)
+                .put("weather",s.weather).put("weatherAmount",s.weatherAmount).put("gentleLightning",s.gentleLightning)
                 .put("rainEnabled",s.rainEnabled).put("rainHome",s.rainHome).put("rainApps",s.rainApps)
                 .put("dropScale",s.dropScale).put("splashStrength",s.splashStrength).put("rainContrast",s.rainContrast).put("rainPowerSaver",s.rainPowerSaver).put("intensity",s.intensity).put("speed",s.speed).put("slant",s.slant)
                 .put("swipeUp",s.swipeUp).put("swipeDown",s.swipeDown).put("doubleTap",s.doubleTap).put("longPress",s.longPress)
@@ -87,6 +91,7 @@ internal class LauncherSettingsStore(context: Context) {
                 showClock=j.optBoolean("showClock",d.showClock),clockSize=j.optInt("clockSize",d.clockSize),clock24=j.optBoolean("clock24",d.clock24),
                 stackedClock=j.optBoolean("stackedClock",d.stackedClock),showDate=j.optBoolean("showDate",d.showDate),clockSeconds=j.optBoolean("clockSeconds",d.clockSeconds),
                 showStatusBar=j.optBoolean("showStatusBar",d.showStatusBar),animations=j.optBoolean("animations",d.animations),haptics=j.optBoolean("haptics",d.haptics),portrait=j.optBoolean("portrait",d.portrait),
+                weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",false),
                 rainEnabled=j.optBoolean("rainEnabled",d.rainEnabled),rainHome=j.optBoolean("rainHome",d.rainHome),rainApps=j.optBoolean("rainApps",d.rainApps),rainPowerSaver=j.optBoolean("rainPowerSaver",d.rainPowerSaver),
                 dropScale=j.optDouble("dropScale",1.15).toFloat(),splashStrength=j.optDouble("splashStrength",1.25).toFloat(),rainContrast=j.optDouble("rainContrast",1.25).toFloat(),intensity=j.optDouble("intensity",.6).toFloat(),speed=j.optDouble("speed",1.0).toFloat(),slant=j.optDouble("slant",0.0).toFloat(),
                 swipeUp=j.optString("swipeUp",d.swipeUp),swipeDown=j.optString("swipeDown",d.swipeDown),doubleTap=j.optString("doubleTap",d.doubleTap),longPress=j.optString("longPress",d.longPress),

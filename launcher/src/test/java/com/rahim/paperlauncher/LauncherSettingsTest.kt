@@ -43,21 +43,21 @@ class LauncherSettingsTest {
         assertEquals("",settings.iconPack)
     }
 
-    @Test fun capsuleIsDefaultForNewAndExistingSettings() {
-        assertEquals("capsule",LauncherSettings().visualStyle)
-        assertEquals("capsule",LauncherSettingsStore.decode("{\"columns\":5}").visualStyle)
-        assertEquals("capsule",LauncherSettings(visualStyle="unknown").validated().visualStyle)
+    @Test fun referenceReplacesCapsuleWithoutResettingWorkspace() {
+        assertEquals("reference",LauncherSettings().visualStyle)
+        val migrated=LauncherSettingsStore.decode("{\"visualStyle\":\"capsule\",\"columns\":5,\"pinned\":[\"pkg/.A\"]}")
+        assertEquals("reference",migrated.visualStyle)
+        assertEquals(5,migrated.columns)
+        assertEquals(listOf("pkg/.A"),migrated.pinned)
     }
-    @Test fun classicSelectionPersistsAndItsLayoutIsNotOverwritten() {
-        val saved=LauncherSettings(visualStyle="classic",columns=5,cardHeight=80,iconSize=40)
-        val restored=LauncherSettingsStore.decode(LauncherSettingsStore.encode(saved))
-        assertEquals(saved,restored)
-        assertEquals(saved,saved.cardPresentation())
-        val capsule=saved.copy(visualStyle="capsule").cardPresentation()
-        assertEquals(1,capsule.columns)
-        assertEquals(48,capsule.cardHeight)
-        assertEquals(24,capsule.corner)
-        assertEquals(5,saved.copy(visualStyle="capsule").copy(visualStyle="classic").columns)
+    @Test fun classicSelectionAndWeatherRoundTrip() {
+        for(mode in weatherModes) {
+            val saved=LauncherSettings(visualStyle="classic",weather=mode,weatherAmount=.83f,gentleLightning=true,columns=5,cardHeight=80,iconSize=40)
+            assertEquals(saved,LauncherSettingsStore.decode(LauncherSettingsStore.encode(saved)))
+            assertEquals(saved,saved.cardPresentation())
+        }
+        val invalid=LauncherSettings(weather="unknown",weatherAmount=Float.NaN).validated()
+        assertEquals("rain",invalid.weather)
+        assertEquals(.6f,invalid.weatherAmount,.001f)
     }
-
 }

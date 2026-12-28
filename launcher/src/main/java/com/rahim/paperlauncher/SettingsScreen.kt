@@ -73,9 +73,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 when(section) {
                     0 -> {
                         SettingTitle("چیدمان و کارت‌ها")
-                        SettingChoices("سبک نمایش",s.visualStyle,listOf("capsule" to "کپسولی · مرجع جدید (پیش‌فرض)","classic" to "کارت‌های زرشکی · سبک قبلی")) {onChange(s.copy(visualStyle=it))}
-                        Text("سبک کپسولی: ستون سمت چپ، کپسول‌های تیره و نیمه‌شفاف، آیکون تک‌رنگ و باران ظریف‌تر. عکس دلخواه را از بخش پس‌زمینه انتخاب کنید.",style=MaterialTheme.typography.bodySmall)
-                        if(s.capsule) Text("اندازه و ستون‌بندی زیر برای سبک قبلی ذخیره می‌شود؛ سبک کپسولی اندازهٔ فشردهٔ مستقل دارد.",style=MaterialTheme.typography.bodySmall)
+                        SettingChoices("سبک نمایش",s.visualStyle,listOf("reference" to "کارت‌های مرجع فیلم (پیش‌فرض)","classic" to "کارت‌های قبلی")) {onChange(s.copy(visualStyle=it))}
+                        Text("کارت‌های رنگی، آیکون اصلی و وسط‌چین‌بودن ردیف‌های ناقص؛ سبک کپسولی جایگزین شده است.",style=MaterialTheme.typography.bodySmall)
                         SettingChoices("بستهٔ آیکون",s.iconPack,listOf("" to "آیکون اصلی برنامه")+iconPacks.map {it.key to it.value}) {onChange(s.copy(iconPack=it))}
                         Text("بسته‌های نصب‌شدهٔ دارای appfilter پشتیبانی می‌شوند. آیکون‌های بدون نگاشت از خود برنامه گرفته می‌شوند.",style=MaterialTheme.typography.bodySmall)
                         SettingSlider("تعداد ستون‌ها",s.columns.toFloat(),2f..5f) { onChange(s.copy(columns=it.roundToInt())) }
@@ -133,16 +132,25 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("عمداً از مجوز دسترس‌پذیری یا قفل‌کردن مصنوعی گوشی استفاده نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                     }
                     4 -> {
-                        Text("قطرات و چکه‌ها در همهٔ نسخه‌های پشتیبانی‌شده با رندر یکسان رسم می‌شوند؛ نیازی به اندروید ۱۳ نیست.")
+                        SettingTitle("جلوهٔ زندهٔ آب‌وهوا")
+                        Text("این حالت‌ها انتخاب دستیِ جلوه هستند، نه پیش‌بینی آب‌وهوای واقعی؛ نیازی به موقعیت مکانی یا اینترنت ندارند.")
+                        SettingChoices("حالت",s.weather,listOf("rain" to "بارانی","snow" to "برفی","sunny" to "آفتابی","lightning" to "رعد و برق","storm" to "طوفانی","fog" to "مه‌آلود")) {onChange(s.copy(weather=it))}
+                        SettingToggle("فعال‌بودن جلوهٔ آب‌وهوا",s.rainEnabled) {onChange(s.copy(rainEnabled=it))}
+                        SettingSlider("شدت برف، نور و مه (%)",s.weatherAmount*100,0f..100f) {onChange(s.copy(weatherAmount=it/100))}
+                        if(s.weather=="lightning" || s.weather=="storm") {
+                            SettingToggle("روشن‌شدن ملایم صفحه با برق",s.gentleLightning) {onChange(s.copy(gentleLightning=it))}
+                            Text("پیش‌فرض خاموش است. اگر به تغییر نور حساس هستید، خاموش نگه دارید؛ حالت بدون برق را انتخاب کنید.",style=MaterialTheme.typography.bodySmall)
+                        }
+                        Text("برف روی لبه‌ها می‌نشیند؛ طوفان باد متغیر و باران مایل دارد؛ مه لایه‌ای و نور خورشید آهسته حرکت می‌کنند.")
                         SettingTitle("آب با تغییر شکل و پاشش برخوردی")
                         Text("پاشش فقط با برخورد ایجاد می‌شود؛ قطره‌ها روی لبه آویزان می‌شوند، رد رطوبت می‌گذارند و سپس جدا می‌شوند.")
                         SettingSlider("اندازهٔ قطره (%)",s.dropScale*100,70f..180f){onChange(s.copy(dropScale=it/100))}
                         SettingSlider("قدرت پاشش (%)",s.splashStrength*100,0f..200f){onChange(s.copy(splashStrength=it/100))}
                         OutlinedButton(onClick=onPreviewRain){Text("دیدن باران روی برنامه‌های واقعی")}
                         SettingSlider("وضوح قطرات (%)",s.rainContrast*100,60f..180f) {onChange(s.copy(rainContrast=it/100))}
-                        SettingToggle("فعال‌بودن باران",s.rainEnabled) { onChange(s.copy(rainEnabled=it)) }
-                        SettingToggle("باران در خانه و روی ویجت‌ها",s.rainHome) { onChange(s.copy(rainHome=it)) }
-                        SettingToggle("باران در صفحهٔ برنامه‌ها",s.rainApps) { onChange(s.copy(rainApps=it)) }
+
+                        SettingToggle("جلوه در خانه و روی ویجت‌ها",s.rainHome) { onChange(s.copy(rainHome=it)) }
+                        SettingToggle("جلوه در صفحهٔ برنامه‌ها",s.rainApps) { onChange(s.copy(rainApps=it)) }
                         SettingToggle("توقف هنگام ذخیرهٔ باتری سیستم",s.rainPowerSaver) { onChange(s.copy(rainPowerSaver=it)) }
                         SettingSlider("شدت (%)",s.intensity*100,0f..100f) { onChange(s.copy(intensity=it/100)) }
                         SettingSlider("سرعت (%)",s.speed*100,30f..200f) { onChange(s.copy(speed=it/100)) }

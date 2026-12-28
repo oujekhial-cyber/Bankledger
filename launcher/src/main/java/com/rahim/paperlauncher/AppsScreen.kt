@@ -5,6 +5,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -15,8 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +38,12 @@ internal fun cardColors(palette:String):List<Color> = when(palette) {
 }
 internal fun accentColor(palette:String):Color = when(palette) {"ocean"->Color(0xFFB2DDF1);"forest"->Color(0xFFB5E6CC);else->Color(0xFFF1ACBE)}
 
+internal fun referenceCardColors(id:String):List<Color> = when((id.hashCode() and Int.MAX_VALUE)%3) {
+    0 -> listOf(Color(0xFFBF8996),Color(0xFFEF8770),Color(0xFFECA574))
+    1 -> listOf(Color(0xFFE9907F),Color(0xFFC28E9F),Color(0xFFB5ABC5))
+    else -> listOf(Color(0xFFC3B0CA),Color(0xFFB994AC),Color(0xFFE48680))
+}
+
 @Composable
 internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
     query:String,onQuery:(String)->Unit,searchRequest:Int,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit) {
@@ -48,11 +53,11 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     val state=rememberLazyListState()
     LaunchedEffect(searchRequest) { if(searchRequest>0) focus.requestFocus() }
     val groups=remember(apps,s.alphabet,s.sort,s.visualStyle) {
-        if(!s.capsule && s.alphabet && s.sort=="name") apps.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
+        if(s.alphabet && s.sort=="name") apps.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
         else mapOf("" to apps)
     }
     Column(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalLayoutDirection provides if(s.capsule) LayoutDirection.Ltr else LocalLayoutDirection.current) {
+        CompositionLocalProvider(LocalLayoutDirection provides if(s.reference) LayoutDirection.Ltr else LocalLayoutDirection.current) {
         LazyColumn(state=state,modifier=Modifier.weight(1f),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
             groups.forEach { (letter,entries)->
                 if(letter.isNotEmpty()) item("letter:$letter") {
@@ -60,9 +65,12 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                 }
                 entries.chunked(s.columns).forEach { row->
                     item("row:"+row.first().component.flattenToString()) {
-                        Row(if(s.capsule) Modifier.fillMaxWidth().wrapContentWidth(androidx.compose.ui.Alignment.Start,unbounded=false).widthIn(max=160.dp) else Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                            val empty=s.columns-row.size
+                            if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
                             row.forEach { app-> Box(Modifier.weight(1f)) { AppCard(app,s,surfaces,onOpen,onMenu) } }
-                            repeat(s.columns-row.size) { Spacer(Modifier.weight(1f)) }
+                            if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
+                            if(!s.reference) repeat(empty) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -88,14 +96,15 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
     BoxWithConstraints(Modifier.testTag("shortcut:"+id).fillMaxWidth().height(s.cardHeight.dp)
         .onGloballyPositioned { c-> val p=c.positionInRoot(); surfaces[id]=RainSurface(id,p.x/density,p.y/density,
             (p.x+c.size.width)/density,(p.y+c.size.height)/density,minOf(s.corner.toFloat(),c.size.width/density/2,c.size.height/density/2)) }
-        .background(Brush.linearGradient(listOf(if(s.capsule) Color(0xFF24232A).copy(alpha=.60f*s.cardOpacity) else tint.copy(alpha=s.cardOpacity*.7f),if(s.capsule) Color(0xFF35333A).copy(alpha=.46f*s.cardOpacity) else tint.copy(alpha=s.cardOpacity))),RoundedCornerShape(s.corner.dp))
+        .background(Brush.linearGradient(if(s.reference) referenceCardColors(id).map {it.copy(alpha=s.cardOpacity*.94f)} else listOf(tint.copy(alpha=s.cardOpacity*.7f),tint.copy(alpha=s.cardOpacity))),RoundedCornerShape(s.corner.dp))
+        .border(.5.dp,Color.White.copy(alpha=if(s.reference).16f else 0f),RoundedCornerShape(s.corner.dp))
         .combinedClickable(onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
         val icon=minOf(s.iconSize.dp,maxHeight,if(s.showLabels) maxWidth*.46f else maxWidth)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=if(s.showLabels) Arrangement.Start else Arrangement.Center) {
-            Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon),colorFilter=if(s.capsule) ColorFilter.colorMatrix(ColorMatrix().apply {setToSaturation(0f)}) else null)
+            Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon))
             if(s.showLabels) {
                 Spacer(Modifier.width(4.dp))
-                Text(app.label,color=if(s.capsule) Color(0xFFF4F2F5) else Color(0xFF20151E),fontSize=s.labelSize.sp,maxLines=if(s.capsule)1 else 2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+                Text(app.label,color=Color(0xFF261B23),fontSize=s.labelSize.sp,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
             }
         }
     }

@@ -72,6 +72,16 @@ internal fun DrawScope.renderWater(engine:RainEngine,surfaces:List<RainSurface>,
             }
         }
     }
+    // Young contact beads straddle the top edge before gravity turns them into surface runoff.
+    // These are the same real deposited beads, not an always-on fringe.
+    for(b in engine.beads) {
+        val s=byId[b.surface] ?: continue
+        val x=s.left+b.x*(s.right-s.left);val y=s.top+b.y*(s.bottom-s.top)
+        if(b.hanging<=0 && b.age<.65f && abs(y-s.edge(x))<b.radius*1.5f) {
+            val fade=(1-b.age/.65f).coerceIn(0f,1f)
+            water.paint(this,x,s.edge(x)-b.radius*.22f,b.radius*.72f,.75f,fade*.75f*contrast)
+        }
+    }
     for(d in engine.drops) {
         if(d.runoff) {
             // Free drops stay compact and accelerate; no fixed-length opaque tails.
@@ -79,11 +89,11 @@ internal fun DrawScope.renderWater(engine:RainEngine,surfaces:List<RainSurface>,
             water.paint(this,d.x,d.y,d.radius,stretch,.95f*contrast,
                 pinch=(1-d.age/.2f).coerceIn(0f,1f)*.65f,wobble=sin(d.age*18)*.1f)
         } else {
-            val exposure=.009f+.007f*d.depth
+            val exposure=.011f+.009f*d.depth
             val tail=Offset(d.x-d.vx*exposure,d.y-d.vy*exposure)
             val alpha=((.1f+d.depth*.27f)*contrast).coerceAtMost(.7f)
             drawLine(Brush.linearGradient(listOf(Color.Transparent,Color(0xFFE1F3FC).copy(alpha=alpha)),tail,Offset(d.x,d.y)),
-                tail,Offset(d.x,d.y),(d.radius*.6f).coerceIn(.35f,.95f),StrokeCap.Round)
+                tail,Offset(d.x,d.y),(d.radius*.42f).coerceIn(.28f,.70f),StrokeCap.Round)
         }
     }
     for(contact in engine.contacts) {

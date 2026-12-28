@@ -264,7 +264,7 @@ class MainActivity : ComponentActivity() {
                 }
                 key(home) {
                     val visibleSurfaces=surfaces.values.filter {(it.id.startsWith("widget:") || it.id.startsWith("home:"))==home}
-                    RainLayer(visibleSurfaces,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower),s.intensity*(if(s.capsule).65f else 1f),s.speed,s.slant,s.rainContrast*(if(s.capsule).8f else 1f),s.dropScale*(if(s.capsule).65f else 1f),s.splashStrength*(if(s.capsule).6f else 1f))
+                    WeatherLayer(visibleSurfaces,s,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower))
                 }
             }
         }

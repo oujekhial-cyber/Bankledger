@@ -158,7 +158,7 @@ class Android12Test {
         context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit()
             .putString("json",LauncherSettingsStore.encode(settings.copy(rainEnabled=true))).commit()
     }
-    @Test fun capsuleDefaultsGeometryAndClassicSwitchSurviveRestart() {
+    @Test fun referenceReplacesCapsulesAndClassicSwitchSurvivesRestart() {
         context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
         val query=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val pins=context.packageManager.queryIntentActivities(query,0).filter {it.activityInfo.packageName!=context.packageName}
@@ -174,13 +174,17 @@ class Android12Test {
             node.assertIsDisplayed()
             val bounds=node.fetchSemanticsNode().boundsInRoot
             val density=context.resources.displayMetrics.density
-            assertEquals(48f,bounds.height/density,1f)
-            assertTrue("Reference column must stay narrow",bounds.width/density<=161f)
-            assertTrue("Reference column belongs at the physical LEFT",bounds.left/density<25f)
-            screenshot("capsule-home.png")
+            assertEquals(60f,bounds.height/density,1f)
+            assertTrue("Reference grid must leave space for three columns",bounds.width/density<150f)
+            assertEquals("reference",LauncherSettingsStore(context).value.visualStyle)
+            if(pins.size==4) {
+                val last=compose.onNodeWithTag("shortcut:home:"+pins.last()).fetchSemanticsNode().boundsInRoot
+                assertTrue("Incomplete reference row must be centered",last.left>bounds.left+bounds.width*.8f)
+            }
+            screenshot("reference-home.png")
             compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
             compose.onNodeWithText("ظاهر برنامه‌ها").performClick()
-            compose.onNodeWithText("کارت‌های زرشکی · سبک قبلی").performScrollTo().performClick()
+            compose.onNodeWithText("کارت‌های قبلی").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals("classic",LauncherSettingsStore.decode(prefs.getString("json","{}")!!).visualStyle)
             compose.onNodeWithText("دسته‌ها").performClick()
@@ -196,6 +200,35 @@ class Android12Test {
             val bounds=compose.onNodeWithTag("shortcut:home:"+pins.first()).fetchSemanticsNode().boundsInRoot
             assertEquals(60f,bounds.height/context.resources.displayMetrics.density,1f)
         } finally {restarted.close()}
+    }
+    @Test fun allWeatherMaterialsRenderUsingProductionPainters() {
+        val card=RainSurface("weather-card",40f,130f,220f,190f,14f)
+        for(mode in weatherModes) {
+            val scene=WeatherEngine(mode,42)
+            val rain=RainEngine(42)
+            // Include the first slow lightning pulse, not an invented test-only flash.
+            var sampled=false
+            for(frame in 0..1000) {
+                scene.step(1f/60,280f,360f,listOf(card),.8f)
+                if(mode in listOf("rain","storm","lightning"))rain.step(1f/60,280f,360f,listOf(card),.8f,1f,if(mode=="storm")scene.gust() else 0f)
+                val capture=if(mode in listOf("storm","lightning"))scene.flash>.5f else frame==180
+                if(!capture)continue
+                val image=Bitmap.createBitmap(840,1080,Bitmap.Config.ARGB_8888)
+                val base=0xff170e19.toInt();image.eraseColor(base)
+                CanvasDrawScope().draw(Density(3f),LayoutDirection.Ltr,ComposeCanvas(image.asImageBitmap()),Size(840f,1080f)) {
+                    scale(3f,3f,pivot=androidx.compose.ui.geometry.Offset.Zero) {
+                        drawRoundRect(androidx.compose.ui.graphics.Brush.linearGradient(referenceCardColors("weather-card")),androidx.compose.ui.geometry.Offset(card.left,card.top),Size(180f,60f),androidx.compose.ui.geometry.CornerRadius(14f,14f))
+                        if(mode in listOf("rain","storm","lightning"))renderWater(rain,listOf(card),WaterPainter(),1.25f)
+                        renderAtmosphere(scene,listOf(card),280f,360f,.8f,true)
+                    }
+                }
+                val above=IntArray(840*360);image.getPixels(above,0,840,0,0,840,360)
+                assertTrue("$mode must be visibly rendered, not an empty control",above.count {it!=base}>20)
+                File(context.getExternalFilesDir(null),"weather-$mode-production.png").outputStream().use {image.compress(Bitmap.CompressFormat.PNG,100,it)}
+                image.recycle();sampled=true;break
+            }
+            assertTrue("$mode needs a production sample",sampled)
+        }
     }
     private fun screenshot(name:String) {
         val image=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: error("No screenshot")

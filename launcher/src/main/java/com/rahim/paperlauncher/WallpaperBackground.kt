@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -99,6 +100,15 @@ internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSet
         }
     }
     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF301323),Color(0xFF100D16),Color(0xFF230F1A))))) {
+        if(original==null && s.reference) Canvas(Modifier.fillMaxSize()) {
+            // Subdued photographic-style light falloff, behind content, never over labels.
+            val lights=listOf(Triple(.13f,.22f,.22f),Triple(.81f,.43f,.15f),Triple(.24f,.77f,.13f),Triple(.65f,.08f,.23f))
+            lights.forEachIndexed {i,(x,y,r)->
+                val center=androidx.compose.ui.geometry.Offset(size.width*x,size.height*y)
+                val color=if(i%2==0)Color(0xFFE98545) else Color(0xFFAC4C43)
+                drawCircle(Brush.radialGradient(listOf(color.copy(alpha=.19f),color.copy(alpha=.04f),Color.Transparent),center,size.width*r),size.width*r,center)
+            }
+        }
         val photo=if(radius>0) blurred ?: original else original
         if(photo!=null) Image(photo.asImageBitmap(),contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=if(home)s.homeDim else s.drawerDim)))

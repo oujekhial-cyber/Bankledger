@@ -70,10 +70,10 @@ internal class RainEngine(seed:Int=7) {
         contacts.forEach {it.age+=dt}
         trails.removeAll {it.surface !in byId || it.life<=0}
         trails.forEach {it.life-=dt}
-        spawn+=dt*rate*86f
+        spawn+=dt*rate*116f
         while(spawn>=1f && drops.size<300) {
             spawn--
-            val depth=range(.2f,1f);val vy=210f+depth*300f
+            val depth=range(.2f,1f);val vy=290f+depth*360f
             // Sample the incoming boundary by projected flux. Top inflow remains to
             // cover the upper screen; oblique rain also enters the upstream SIDE.
             val sideFlux=abs(wind)*height
@@ -90,7 +90,7 @@ internal class RainEngine(seed:Int=7) {
             var flux=(localFlux[s.id] ?: 0f)+dt*rate*(s.right-s.left)*.07f*attenuation
             while(flux>=1f && drops.size<300) {
                 flux--
-                val vy=range(230f,370f);val distance=range(10f,28f);val x=range(s.left+2f,s.right-2f)
+                val vy=range(290f,460f);val distance=range(10f,28f);val x=range(s.left+2f,s.right-2f)
                 drops+=RainDrop(x-distance*wind,s.edge(x)-distance,vy*wind,vy,range(.5f,1f)*size,depth=range(.4f,.8f))
             }
             localFlux[s.id]=flux.coerceAtMost(1f)
@@ -115,15 +115,15 @@ internal class RainEngine(seed:Int=7) {
                 val energy=((d.vy/350f).coerceIn(.4f,1.6f)*d.radius).coerceAtMost(3f)
                 wetEdges[s.id]=((wetEdges[s.id] ?: 0f)+energy*.12f).coerceAtMost(1f)
                 if(splashPower>0 && contacts.size<80)contacts+=WaterImpact(s.id,(x-s.left)/(s.right-s.left),
-                    (y-s.top)/(s.bottom-s.top),energy*splashPower,range(0f,6.28f),duration=range(.28f,.46f),normalX=collision.nx,normalY=collision.ny)
-                if(splashPower>0) repeat((4+energy*5*splashPower).toInt().coerceAtMost(16)) {index->
+                    (y-s.top)/(s.bottom-s.top),energy*splashPower,range(0f,6.28f),duration=range(.20f,.34f),normalX=collision.nx,normalY=collision.ny)
+                if(splashPower>0) repeat((5+energy*5*splashPower).toInt().coerceAtMost(16)) {index->
                     if(splashes.size<500) {
-                        val duration=range(.25f,.62f);val angle=range(.2f,2.94f)
-                        val velocity=range(35f,100f)*sqrt(energy)*sqrt(splashPower)
+                        val duration=range(.18f,.42f);val angle=range(.2f,2.94f)
+                        val velocity=range(23f,67f)*sqrt(energy)*sqrt(splashPower)
                         val tangent=cos(angle)*velocity;val outward=sin(angle)*velocity
                         splashes+=Splash(x,y,-collision.ny*tangent+collision.nx*outward,
                             collision.nx*tangent+collision.ny*outward,
-                            range(.4f,1.05f)*(if(index%3==0)1.25f else 1f),duration,duration,s.id)
+                            range(.24f,.70f)*(if(index%3==0)1.2f else 1f),duration,duration,s.id)
                     }
                 }
                 deposit(s,x,y,(.55f+d.radius*.72f).coerceAtMost(2.3f))
