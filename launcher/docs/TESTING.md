@@ -39,3 +39,10 @@ Manual (not run in workspace):
 7. On small phones/large fonts/landscape and 2–5 columns, inspect accessibility and clipping. App icon size is constrained to available card bounds. Widgets/provider compatibility still needs physical-device checks.
 
 No on-device screenshots/video, FPS, battery or thermal measurements have been produced in this environment.
+
+## Revision 0.6
+Additional unit tests: crown contacts exist only after collision; removing a surface removes its contact state; sliding leaves trails; edge suspension precedes detachment; finite memory bounds include new layers; update policy rejects equal/older versions, other package IDs, missing/different signers and accepts higher same-key versions.
+
+API-31 instrumentation uses the production `renderWater` function for controlled impact/runoff frames (4, 9, 16 and 24), checks visible water above the actual card edge and confirms trail/runoff state. These controlled frames are renderer diagnostics, not full-app screenshots or claims of photographic realism. The same workflow also records the actual populated launcher, now for 18 seconds, and tests in-place same-key reinstall retains preferences. Subjective comparison must use the recording and physical-phone review, not just passing pixel assertions.
+
+Stable release provisioning/old-debug migration and limits are documented in `UPDATES.md`. A successful test-key signing build is not a promise that the owner-configured stable signing secrets already exist.

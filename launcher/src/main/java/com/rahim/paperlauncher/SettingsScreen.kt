@@ -168,6 +168,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         val context=androidx.compose.ui.platform.LocalContext.current
                         val info=remember {context.packageManager.getPackageInfo(context.packageName,0)}
                         Text("نسخهٔ نصب‌شده: ${info.versionName}")
+                        val testBuild=(context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0
+                        if(testBuild) Text("این APK آزمایشی است؛ برای آپدیت‌های پایدار از خروجی امضاشدهٔ ثابت استفاده کنید.",style=MaterialTheme.typography.bodySmall)
                         OutlinedButton(onClick=onDownloadUpdates){Text("بازکردن صفحهٔ دریافت نسخه‌ها")}
                         OutlinedButton(onClick=onInstallUpdate){Text("انتخاب و نصب APK آپدیت")}
                         Text("فقط نسخهٔ جدیدتر با شناسه و امضای یکسان پذیرفته می‌شود. تأیید نصب با خود اندروید است. APKهای تست ممکن است امضای موقت متفاوت داشته باشند.",style=MaterialTheme.typography.bodySmall)

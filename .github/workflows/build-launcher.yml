@@ -42,6 +42,7 @@ jobs:
       - name: Validate release signing with an ephemeral test key
         run: |
           password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
           test_store="$RUNNER_TEMP/paperlauncher-test.p12"
           trap 'rm -f "$test_store"' EXIT
           keytool -genkeypair -alias paperlauncher -keyalg RSA -keysize 2048 -validity 2 -storetype PKCS12 -keystore "$test_store" -storepass "$password" -keypass "$password" -dname 'CN=CI Test Only' >/dev/null 2>&1

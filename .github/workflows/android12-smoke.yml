@@ -2,7 +2,7 @@ name: Android 12 compatibility
 on:
   push:
     branches: ['arena/e9f0cb2e-bankledger']
-    paths: ['launcher/**', '.github/workflows/android12-smoke.yml']
+    paths: ['launcher/**', '.github/workflows/android12-smoke.yml', '.github/scripts/android12-capture.sh']
   workflow_dispatch:
 jobs:
   android12:
@@ -45,23 +45,18 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: |
-            gradle :launcher:connectedDebugAndroidTest --stacktrace
-            mkdir -p android12-evidence
-            adb pull /sdcard/Android/data/com.rahim.paperlauncher/files/ android12-evidence/ || true
-            adb install -r launcher/build/outputs/apk/debug/launcher-debug.apk
-            adb shell run-as com.rahim.paperlauncher test -f shared_prefs/launcher_settings.xml
-            adb shell am force-stop com.rahim.paperlauncher
-            adb shell am start -n com.rahim.paperlauncher/.MainActivity
-            adb shell screenrecord --time-limit 18 /sdcard/launcher-android12.mp4
-            adb shell screencap -p /sdcard/launcher-android12.png
-            adb pull /sdcard/launcher-android12.mp4 android12-evidence/
-            adb pull /sdcard/launcher-android12.png android12-evidence/
+          script: bash .github/scripts/android12-capture.sh > android12-device.log 2>&1
       - name: Report device test failures
         if: failure()
         run: |
           python3 - <<'PYDIAG'
           import pathlib, xml.etree.ElementTree as ET
+          log=pathlib.Path('android12-device.log')
+          if log.exists():
+              lines=log.read_text(errors='replace').splitlines()
+              interesting=[line for line in lines if any(word in line for word in ['FAILED','Exception','FAILURE','Error','failed','preserved','passed','INSTALL_'])]
+              message='\n'.join(interesting[-20:] or lines[-30:])[-6500:]
+              print('::error::'+message.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
           for path in pathlib.Path('launcher/build/outputs/androidTest-results').rglob('*.xml'):
               try:
                   root=ET.parse(path).getroot()
@@ -69,7 +64,7 @@ jobs:
                   continue
               for test in root.iter('testcase'):
                   for failure in test.findall('failure'):
-                      message=test.attrib.get('name','test')+': '+(failure.text or '')[:3500]
+                      message=test.attrib.get('name','test')+': '+(failure.attrib.get('message','')+' '+(failure.text or ''))[:3500]
                       print('::error::'+message.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
           PYDIAG
       - uses: actions/upload-artifact@v4
@@ -77,6 +72,7 @@ jobs:
         with:
           name: Android12-tests-and-captures
           path: |
+            android12-device.log
             android12-evidence/
             launcher/build/reports/androidTests/
             launcher/build/outputs/androidTest-results/
