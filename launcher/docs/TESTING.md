@@ -56,3 +56,15 @@ CI capture hardening for 0.6: Android UTP can remove the target APK and app-spec
 - Test report, controlled production-renderer frames and actual 18-second launcher recording artifact: **18038820747**.
 - Stable-key release step was intentionally skipped: owner repository signing secrets are not configured. No promise of updating legacy debug installs in place is made.
 - Physical-device GPU performance, thermal/battery measurements and subjective visual acceptance remain unverified.
+
+## Revision 0.6.1 — diagonal boundary inflow
+Primary rain samples both the top boundary and the upstream left/right boundary, weighted by projected incoming flux. Positive slant enters from the left and travels down-right; negative enters from the right and travels down-left; zero remains vertical. Lower-plane attenuated rain remains enabled. Segment intersections now select the earliest entry into the actual rounded rectangle (straight sides and circular corners), independently of surface-list order. Contact crowns rotate to the entry normal and splash particles eject outward; existing bead/runoff rendering is retained.
+
+New JVM regressions cover both screen-side sources, both side impacts/contact normals/outward particles, rounded-corner misses and entries, rejection of exiting segments, nearest-hit ordering at high speed, and vertical mode. New API-31 instrumentation checks visible pixels OUTSIDE each struck side using the production renderer and exports `water-diagonal-from-left.png` and `water-diagonal-from-right.png`. These are controlled renderer diagnostics, not screenshots of a user's phone.
+
+### Verified code: 90e6411
+- Build/unit tests/lint/ephemeral signing: **52281385551**, success.
+- API-31 instrumentation including both diagonal splash pixel checks, same-key reinstall preservation and actual launcher capture: **52281385468**, success.
+- Debug APK artifact: **18044391804** (version `0.6.1-diagonal`).
+- Android-12 test/capture artifact: **18043712657**.
+- Owner stable signing is still not configured; the debug APK is not guaranteed to update a previously installed APK. Physical-phone visual acceptance/performance remain unverified.
