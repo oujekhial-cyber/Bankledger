@@ -88,7 +88,10 @@ internal fun DrawScope.renderWater(engine:RainEngine,surfaces:List<RainSurface>,
     }
     for(contact in engine.contacts) {
         val s=byId[contact.surface] ?: continue
-        water.impact(this,s.left+contact.u*(s.right-s.left),s.top+contact.v*(s.bottom-s.top),contact,contrast)
+        val x=s.left+contact.u*(s.right-s.left);val y=s.top+contact.v*(s.bottom-s.top)
+        rotate(atan2(contact.normalX,-contact.normalY)*180f/PI.toFloat(),Offset(x,y)) {
+            water.impact(this,x,y,contact,contrast)
+        }
     }
     for(p in engine.splashes) {
         val fade=(p.life/p.duration).coerceIn(0f,1f)

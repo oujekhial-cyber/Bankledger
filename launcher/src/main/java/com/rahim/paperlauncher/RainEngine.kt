@@ -18,7 +18,7 @@ internal data class Splash(var x:Float,var y:Float,var vx:Float,var vy:Float,val
 internal data class Bead(val surface:String,var x:Float,var y:Float,var radius:Float,var life:Float=9f,
     var velocity:Float=0f,var hanging:Float=0f,val phase:Float=0f,var age:Float=0f,var trailDistance:Float=0f,var trailX:Float=x,var trailY:Float=y)
 internal data class WaterImpact(val surface:String,val u:Float,val v:Float,val energy:Float,val phase:Float,
-    var age:Float=0f,val duration:Float=.38f)
+    var age:Float=0f,val duration:Float=.38f,val normalX:Float=0f,val normalY:Float=-1f)
 internal data class WetTrail(val surface:String,val x1:Float,val y1:Float,val x2:Float,val y2:Float,val radius:Float,
     var life:Float=1.8f,val duration:Float=1.8f)
 
@@ -74,7 +74,13 @@ internal class RainEngine(seed:Int=7) {
         while(spawn>=1f && drops.size<300) {
             spawn--
             val depth=range(.2f,1f);val vy=210f+depth*300f
-            drops+=RainDrop(range(-width*.1f,width*1.1f),-18f,vy*wind,vy,(.3f+depth*.85f)*size,depth=depth)
+            // Sample the incoming boundary by projected flux. Top inflow remains to
+            // cover the upper screen; oblique rain also enters the upstream SIDE.
+            val sideFlux=abs(wind)*height
+            val fromSide=random.nextFloat()*(width+sideFlux)<sideFlux
+            val x=if(fromSide) {if(wind>0f)-.5f else width+.5f} else range(0f,width)
+            val y=if(fromSide)range(0f,height) else -.5f
+            drops+=RainDrop(x,y,vy*wind,vy,(.3f+depth*.85f)*size,depth=depth)
         }
         spawn=spawn.coerceAtMost(1f)
         // A 2D projection of a rain volume: lower planes receive attenuated incoming flux.
@@ -97,26 +103,26 @@ internal class RainEngine(seed:Int=7) {
             val oldY=d.y;val oldX=d.x
             val multiplier=if(d.runoff)1f else speed.coerceIn(.3f,2f)
             d.x+=d.vx*dt*multiplier;d.y+=d.vy*dt*multiplier
-            var hit:RainSurface?=null;var first=2f
+            var hit:RainSurface?=null;var entry:SurfaceHit?=null
             for(s in visible) {
-                var t=(s.top-oldY)/(d.y-oldY).coerceAtLeast(.001f)
-                repeat(4) {val x=oldX+(d.x-oldX)*t.coerceIn(0f,1f);t=(s.edge(x)-oldY)/(d.y-oldY).coerceAtLeast(.001f)}
-                val x=oldX+(d.x-oldX)*t
-                if(t in 0f..1f && x in s.left..s.right && t<first) {first=t;hit=s}
+                val candidate=s.intersect(oldX,oldY,d.x,d.y) ?: continue
+                if(candidate.t<(entry?.t ?: 2f)) {entry=candidate;hit=s}
             }
-            val s=hit
-            if(s!=null) {
-                val x=oldX+(d.x-oldX)*first;val y=s.edge(x)
+            val s=hit;val collision=entry
+            if(s!=null && collision!=null) {
+                val x=collision.x;val y=collision.y
                 impacts++;impactsBySurface[s.id]=(impactsBySurface[s.id] ?: 0)+1
                 val energy=((d.vy/350f).coerceIn(.4f,1.6f)*d.radius).coerceAtMost(3f)
                 wetEdges[s.id]=((wetEdges[s.id] ?: 0f)+energy*.12f).coerceAtMost(1f)
                 if(splashPower>0 && contacts.size<80)contacts+=WaterImpact(s.id,(x-s.left)/(s.right-s.left),
-                    (y-s.top)/(s.bottom-s.top),energy*splashPower,range(0f,6.28f),duration=range(.28f,.46f))
+                    (y-s.top)/(s.bottom-s.top),energy*splashPower,range(0f,6.28f),duration=range(.28f,.46f),normalX=collision.nx,normalY=collision.ny)
                 if(splashPower>0) repeat((4+energy*5*splashPower).toInt().coerceAtMost(16)) {index->
                     if(splashes.size<500) {
                         val duration=range(.25f,.62f);val angle=range(.2f,2.94f)
                         val velocity=range(35f,100f)*sqrt(energy)*sqrt(splashPower)
-                        splashes+=Splash(x,y,cos(angle)*velocity+d.vx*.1f,-sin(angle)*velocity,
+                        val tangent=cos(angle)*velocity;val outward=sin(angle)*velocity
+                        splashes+=Splash(x,y,-collision.ny*tangent+collision.nx*outward,
+                            collision.nx*tangent+collision.ny*outward,
                             range(.4f,1.05f)*(if(index%3==0)1.25f else 1f),duration,duration,s.id)
                     }
                 }

@@ -143,7 +143,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingToggle("توقف هنگام ذخیرهٔ باتری سیستم",s.rainPowerSaver) { onChange(s.copy(rainPowerSaver=it)) }
                         SettingSlider("شدت (%)",s.intensity*100,0f..100f) { onChange(s.copy(intensity=it/100)) }
                         SettingSlider("سرعت (%)",s.speed*100,30f..200f) { onChange(s.copy(speed=it/100)) }
-                        SettingSlider("زاویه؛ منفی چپ / مثبت راست",s.slant*100,-35f..35f) { onChange(s.copy(slant=it/100)) }
+                        SettingSlider("جهت مورب؛ منفی از راست / مثبت از چپ",s.slant*100,-35f..35f) { onChange(s.copy(slant=it/100)) }
                         TextButton(onClick={onChange(s.copy(slant=0f))}) { Text("بارش کاملاً عمودی") }
                     }
                     5 -> {

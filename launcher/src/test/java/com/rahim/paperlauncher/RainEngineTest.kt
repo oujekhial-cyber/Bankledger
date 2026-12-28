@@ -109,4 +109,55 @@ class RainEngineTest {
         assertTrue("Runoff at a corner must detach at the curved boundary",engine.drops.single().y<card.bottom)
     }
 
+    @Test fun diagonalRainEntersBothUpstreamScreenEdges() {
+        for(wind in listOf(-.35f,.35f)) {
+            val engine=RainEngine(42)
+            repeat(180) { engine.step(1f/60,300f,700f,emptyList(),1f,1f,wind) }
+            assertTrue("Must enter the side well below the top",engine.drops.any {
+                it.y>100f && if(wind>0)it.x<12f else it.x>288f
+            })
+            assertTrue(engine.drops.all {if(wind>0)it.vx>0f else it.vx<0f})
+        }
+    }
+    @Test fun diagonalSideHitsUseActualContactAndOutwardSplash() {
+        val surface=RainSurface("side",100f,100f,200f,220f,15f)
+        for(wind in listOf(-.35f,.35f)) {
+            val engine=RainEngine()
+            engine.drops+=RainDrop(if(wind>0)98f else 202f,150f,0f,400f,1f)
+            engine.step(.03f,300f,700f,listOf(surface),0f,1f,wind)
+            assertEquals(1,engine.impacts)
+            val contact=engine.contacts.single()
+            assertEquals(if(wind>0)0f else 1f,contact.u,.0001f)
+            assertTrue(contact.v>.4f && contact.v<.6f)
+            assertEquals(if(wind>0)-1f else 1f,contact.normalX,.0001f)
+            assertTrue(engine.splashes.all {if(wind>0)it.vx<0f else it.vx>0f})
+        }
+    }
+    @Test fun roundedCornerIntersectionRejectsBoundingBoxMissAndExits() {
+        val s=RainSurface("rounded",100f,100f,200f,200f,20f)
+        assertNull(s.intersect(95f,101f,105f,103f))
+        val hit=s.intersect(95f,105f,130f,130f)!!
+        assertTrue(hit.nx<0f && hit.ny<0f)
+        val dx=hit.x-120f;val dy=hit.y-120f
+        assertEquals(400f,dx*dx+dy*dy,.01f)
+        assertNull(s.intersect(130f,150f,230f,180f))
+    }
+    @Test fun earliestDiagonalHitWinsRegardlessOfSurfaceOrder() {
+        val first=RainSurface("first",100f,100f,110f,230f,0f)
+        val second=RainSurface("second",116f,100f,150f,230f,0f)
+        for(surfaces in listOf(listOf(first,second),listOf(second,first))) {
+            val engine=RainEngine()
+            engine.drops+=RainDrop(90f,150f,0f,3000f,1f)
+            engine.step(.03f,300f,700f,surfaces,0f,1f,.35f)
+            assertEquals(1,engine.impacts)
+            assertEquals("first",engine.contacts.single().surface)
+        }
+    }
+    @Test fun verticalInflowHasNoSideSource() {
+        val engine=RainEngine(42)
+        repeat(180) {engine.step(1f/60,300f,700f,emptyList(),1f,1f,0f)}
+        assertTrue(engine.drops.isNotEmpty())
+        assertTrue(engine.drops.all {it.x in 0f..300f && it.vx==0f})
+    }
+
 }
