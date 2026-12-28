@@ -14,8 +14,19 @@ adb shell cmd package query-activities --brief --components -a android.intent.ac
 python3 - <<'PY'
 import json, pathlib, re, xml.etree.ElementTree as ET
 lines=pathlib.Path('android12-components.txt').read_text().splitlines()
-pins=list(dict.fromkeys(line.strip() for line in lines if re.fullmatch(r'[a-zA-Z0-9_.$]+/[a-zA-Z0-9_.$]+',line.strip()) and not line.startswith('com.rahim.paperlauncher')))
-assert pins, 'No real installed apps found for the capture fixture'
+pins=[]
+for line in lines:
+    component=line.strip()
+    if not re.fullmatch(r'[a-zA-Z0-9_.$]+/[a-zA-Z0-9_.$]+',component):
+        continue
+    package,activity=component.split('/',1)
+    if package.startswith('com.rahim.paperlauncher'):
+        continue
+    if activity.startswith('.'):
+        activity=package+activity
+    pins.append(package+'/'+activity)
+pins=list(dict.fromkeys(pins))
+assert len(pins)>=4, 'Not enough real installed apps found for a populated capture'
 settings={'version':1,'pinned':pins[:12],'rainEnabled':True,'intensity':.75,'showClock':False}
 root=ET.Element('map');ET.SubElement(root,'string',name='json').text=json.dumps(settings)
 ET.ElementTree(root).write('android12-settings-before.xml',encoding='utf-8',xml_declaration=True)
