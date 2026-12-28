@@ -13,6 +13,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -22,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,17 +40,19 @@ internal fun cardColors(palette:String):List<Color> = when(palette) {
 internal fun accentColor(palette:String):Color = when(palette) {"ocean"->Color(0xFFB2DDF1);"forest"->Color(0xFFB5E6CC);else->Color(0xFFF1ACBE)}
 
 @Composable
-internal fun AppsScreen(apps:List<AppEntry>,s:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
+internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
     query:String,onQuery:(String)->Unit,searchRequest:Int,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit) {
+    val s=settings.cardPresentation()
     val focus=remember { FocusRequester() }
     val showSearch=s.searchBar || searchRequest>0 || query.isNotEmpty()
     val state=rememberLazyListState()
     LaunchedEffect(searchRequest) { if(searchRequest>0) focus.requestFocus() }
-    val groups=remember(apps,s.alphabet,s.sort) {
-        if(s.alphabet && s.sort=="name") apps.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
+    val groups=remember(apps,s.alphabet,s.sort,s.visualStyle) {
+        if(!s.capsule && s.alphabet && s.sort=="name") apps.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
         else mapOf("" to apps)
     }
     Column(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalLayoutDirection provides if(s.capsule) LayoutDirection.Ltr else LocalLayoutDirection.current) {
         LazyColumn(state=state,modifier=Modifier.weight(1f),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
             groups.forEach { (letter,entries)->
                 if(letter.isNotEmpty()) item("letter:$letter") {
@@ -53,7 +60,7 @@ internal fun AppsScreen(apps:List<AppEntry>,s:LauncherSettings,surfaces:MutableM
                 }
                 entries.chunked(s.columns).forEach { row->
                     item("row:"+row.first().component.flattenToString()) {
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+                        Row(if(s.capsule) Modifier.fillMaxWidth().wrapContentWidth(androidx.compose.ui.Alignment.Start,unbounded=false).widthIn(max=160.dp) else Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
                             row.forEach { app-> Box(Modifier.weight(1f)) { AppCard(app,s,surfaces,onOpen,onMenu) } }
                             repeat(s.columns-row.size) { Spacer(Modifier.weight(1f)) }
                         }
@@ -62,6 +69,7 @@ internal fun AppsScreen(apps:List<AppEntry>,s:LauncherSettings,surfaces:MutableM
             }
             if(apps.isEmpty()) item("empty") { Text("برنامه‌ای پیدا نشد",modifier=Modifier.padding(20.dp)) }
         }
+        }
         if(showSearch) OutlinedTextField(value=query,onValueChange=onQuery,singleLine=true,
             placeholder={Text("جستجوی برنامه‌ها")},modifier=Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus),shape=RoundedCornerShape(24.dp))
     }
@@ -69,24 +77,25 @@ internal fun AppsScreen(apps:List<AppEntry>,s:LauncherSettings,surfaces:MutableM
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun AppCard(app:AppEntry,s:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
+internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
     onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false,allowMenu:Boolean=true) {
+    val s=settings.cardPresentation()
     val id=(if(home)"home:" else "")+app.component.flattenToString()
     val density=LocalDensity.current.density
     DisposableEffect(id) { onDispose { surfaces.remove(id) } }
     val colors=cardColors(s.palette)
     val tint=colors[(id.hashCode() and Int.MAX_VALUE)%colors.size]
-    BoxWithConstraints(Modifier.fillMaxWidth().height(s.cardHeight.dp)
+    BoxWithConstraints(Modifier.testTag("shortcut:"+id).fillMaxWidth().height(s.cardHeight.dp)
         .onGloballyPositioned { c-> val p=c.positionInRoot(); surfaces[id]=RainSurface(id,p.x/density,p.y/density,
             (p.x+c.size.width)/density,(p.y+c.size.height)/density,minOf(s.corner.toFloat(),c.size.width/density/2,c.size.height/density/2)) }
-        .background(Brush.linearGradient(listOf(tint.copy(alpha=s.cardOpacity*.7f),tint.copy(alpha=s.cardOpacity))),RoundedCornerShape(s.corner.dp))
+        .background(Brush.linearGradient(listOf(if(s.capsule) Color(0xFF24232A).copy(alpha=.60f*s.cardOpacity) else tint.copy(alpha=s.cardOpacity*.7f),if(s.capsule) Color(0xFF35333A).copy(alpha=.46f*s.cardOpacity) else tint.copy(alpha=s.cardOpacity))),RoundedCornerShape(s.corner.dp))
         .combinedClickable(onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
         val icon=minOf(s.iconSize.dp,maxHeight,if(s.showLabels) maxWidth*.46f else maxWidth)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=if(s.showLabels) Arrangement.Start else Arrangement.Center) {
-            Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon))
+            Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon),colorFilter=if(s.capsule) ColorFilter.colorMatrix(ColorMatrix().apply {setToSaturation(0f)}) else null)
             if(s.showLabels) {
                 Spacer(Modifier.width(4.dp))
-                Text(app.label,color=Color(0xFF20151E),fontSize=s.labelSize.sp,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+                Text(app.label,color=if(s.capsule) Color(0xFFF4F2F5) else Color(0xFF20151E),fontSize=s.labelSize.sp,maxLines=if(s.capsule)1 else 2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
             }
         }
     }

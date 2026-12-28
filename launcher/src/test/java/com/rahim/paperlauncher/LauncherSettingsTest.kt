@@ -43,4 +43,21 @@ class LauncherSettingsTest {
         assertEquals("",settings.iconPack)
     }
 
+    @Test fun capsuleIsDefaultForNewAndExistingSettings() {
+        assertEquals("capsule",LauncherSettings().visualStyle)
+        assertEquals("capsule",LauncherSettingsStore.decode("{\"columns\":5}").visualStyle)
+        assertEquals("capsule",LauncherSettings(visualStyle="unknown").validated().visualStyle)
+    }
+    @Test fun classicSelectionPersistsAndItsLayoutIsNotOverwritten() {
+        val saved=LauncherSettings(visualStyle="classic",columns=5,cardHeight=80,iconSize=40)
+        val restored=LauncherSettingsStore.decode(LauncherSettingsStore.encode(saved))
+        assertEquals(saved,restored)
+        assertEquals(saved,saved.cardPresentation())
+        val capsule=saved.copy(visualStyle="capsule").cardPresentation()
+        assertEquals(1,capsule.columns)
+        assertEquals(48,capsule.cardHeight)
+        assertEquals(24,capsule.corner)
+        assertEquals(5,saved.copy(visualStyle="capsule").copy(visualStyle="classic").columns)
+    }
+
 }

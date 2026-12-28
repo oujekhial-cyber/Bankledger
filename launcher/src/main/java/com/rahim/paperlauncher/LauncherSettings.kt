@@ -9,6 +9,7 @@ import org.json.JSONObject
 
 internal val gestureActions = listOf("none", "apps", "search", "settings", "wallpaper")
 internal data class LauncherSettings(
+    val visualStyle: String = "capsule",
     val columns: Int = 3, val cardHeight: Int = 60, val iconSize: Int = 34,
     val labelSize: Int = 10, val corner: Int = 14, val gap: Int = 8,
     val showLabels: Boolean = true, val alphabet: Boolean = true, val searchBar: Boolean = true,
@@ -24,7 +25,10 @@ internal data class LauncherSettings(
     val doubleTap: String = "none", val longPress: String = "settings",
     val hidden: Set<String> = emptySet(), val pinned: List<String> = emptyList()
 ) {
-    fun validated() = copy(columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
+    val capsule: Boolean get() = visualStyle == "capsule"
+    /** Presentation-only values: switching styles never overwrites the saved classic layout. */
+    fun cardPresentation() = if(capsule) copy(columns=1,cardHeight=48,iconSize=24,labelSize=11,corner=24,gap=6) else this
+    fun validated() = copy(visualStyle=visualStyle.takeIf {it in listOf("capsule","classic")} ?: "capsule",columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
         iconSize=iconSize.coerceIn(24,56), labelSize=labelSize.coerceIn(9,18), corner=corner.coerceIn(0,28),
         gap=gap.coerceIn(4,20), cardOpacity=cardOpacity.finite(1f,.15f,1f),
         drawerBlur=drawerBlur.coerceIn(0,25), drawerDim=drawerDim.finite(.4f,0f,.9f), homeDim=homeDim.finite(.15f,0f,.9f),
@@ -55,7 +59,7 @@ internal class LauncherSettingsStore(context: Context) {
         fun encode(s: LauncherSettings): String {
             val j=JSONObject().put("version",1)
             // Explicit public schema. No reflection and no permissions, widget tokens or filesystem paths.
-            j.put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
+            j.put("visualStyle",s.visualStyle).put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
                 .put("corner",s.corner).put("gap",s.gap).put("showLabels",s.showLabels).put("alphabet",s.alphabet)
                 .put("iconPack",s.iconPack).put("searchBar",s.searchBar).put("sort",s.sort).put("cardOpacity",s.cardOpacity).put("palette",s.palette)
                 .put("drawerBlur",s.drawerBlur).put("drawerDim",s.drawerDim).put("homeDim",s.homeDim)
@@ -75,7 +79,7 @@ internal class LauncherSettingsStore(context: Context) {
                 (0 until a.length().coerceAtMost(1000)).mapNotNull { a.opt(it) as? String }.filter { it.length in 1..300 }
             } ?: emptyList()
             val d=LauncherSettings()
-            return d.copy(columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
+            return d.copy(visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
                 iconSize=j.optInt("iconSize",d.iconSize),labelSize=j.optInt("labelSize",d.labelSize),corner=j.optInt("corner",d.corner),gap=j.optInt("gap",d.gap),
                 showLabels=j.optBoolean("showLabels",d.showLabels),alphabet=j.optBoolean("alphabet",d.alphabet),searchBar=j.optBoolean("searchBar",d.searchBar),
                 iconPack=j.optString("iconPack",""),sort=j.optString("sort",d.sort),palette=j.optString("palette",d.palette),cardOpacity=j.optDouble("cardOpacity",1.0).toFloat(),

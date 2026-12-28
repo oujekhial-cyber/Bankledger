@@ -26,15 +26,18 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun HomeShortcuts(apps:List<AppEntry>,s:LauncherSettings,workspace:WorkspaceStore,editing:Boolean,
+internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,editing:Boolean,
     surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit) {
+    val s=settings.cardPresentation()
     var openFolder by remember {mutableStateOf<String?>(null)}
     val appMap=remember(apps){apps.associateBy {it.component.flattenToString()}}
     val memberIds=workspace.folders.flatMap {it.members}.toSet()
     val pinned=s.pinned.filter {it !in memberIds && workspace.pageOf(it)==workspace.page && it in appMap}
     val folders=workspace.folders.filter {it.page==workspace.page}
     val density=LocalDensity.current.density
-    Column(verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(s.capsule) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.platform.LocalLayoutDirection.current) {
+    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.CenterStart) {
+    Column(if(s.capsule) Modifier.widthIn(max=160.dp) else Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
         if(folders.isNotEmpty()) folders.chunked(s.columns).forEach {row->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
                 row.forEach {folder->
@@ -68,7 +71,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,s:LauncherSettings,workspace:Work
                                 val targetColumn=(column+(dx/width).roundToInt()).coerceIn(0,s.columns-1)
                                 val targetRow=(rowIndex+(dy/((s.cardHeight+s.gap)*density)).roundToInt()).coerceIn(0,(pinned.size-1)/s.columns)
                                 val target=pinned[(targetRow*s.columns+targetColumn).coerceAtMost(pinned.lastIndex)]
-                                val all=s.pinned.toMutableList();java.util.Collections.swap(all,all.indexOf(id),all.indexOf(target));onChange(s.copy(pinned=all))
+                                val all=s.pinned.toMutableList();java.util.Collections.swap(all,all.indexOf(id),all.indexOf(target));onChange(settings.copy(pinned=all))
                                 dx=0f;dy=0f
                             })
                         }) {
@@ -79,6 +82,8 @@ internal fun HomeShortcuts(apps:List<AppEntry>,s:LauncherSettings,workspace:Work
             }
         }
         if(editing && pinned.isNotEmpty())Text("برای مرتب‌سازی، میان‌بر را نگه دارید و بکشید. برای انتقال به صفحه یا پوشه، از حالت ویرایش خارج شده و روی آن نگه دارید.",style=MaterialTheme.typography.bodySmall)
+    }
+    }
     }
     workspace.folders.firstOrNull {it.id==openFolder}?.let {folder->
         var name by remember(folder.id){mutableStateOf(folder.name)}

@@ -73,6 +73,9 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 when(section) {
                     0 -> {
                         SettingTitle("چیدمان و کارت‌ها")
+                        SettingChoices("سبک نمایش",s.visualStyle,listOf("capsule" to "کپسولی · مرجع جدید (پیش‌فرض)","classic" to "کارت‌های زرشکی · سبک قبلی")) {onChange(s.copy(visualStyle=it))}
+                        Text("سبک کپسولی: ستون سمت چپ، کپسول‌های تیره و نیمه‌شفاف، آیکون تک‌رنگ و باران ظریف‌تر. عکس دلخواه را از بخش پس‌زمینه انتخاب کنید.",style=MaterialTheme.typography.bodySmall)
+                        if(s.capsule) Text("اندازه و ستون‌بندی زیر برای سبک قبلی ذخیره می‌شود؛ سبک کپسولی اندازهٔ فشردهٔ مستقل دارد.",style=MaterialTheme.typography.bodySmall)
                         SettingChoices("بستهٔ آیکون",s.iconPack,listOf("" to "آیکون اصلی برنامه")+iconPacks.map {it.key to it.value}) {onChange(s.copy(iconPack=it))}
                         Text("بسته‌های نصب‌شدهٔ دارای appfilter پشتیبانی می‌شوند. آیکون‌های بدون نگاشت از خود برنامه گرفته می‌شوند.",style=MaterialTheme.typography.bodySmall)
                         SettingSlider("تعداد ستون‌ها",s.columns.toFloat(),2f..5f) { onChange(s.copy(columns=it.roundToInt())) }

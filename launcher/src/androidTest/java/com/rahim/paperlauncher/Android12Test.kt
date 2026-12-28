@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ActivityScenario
@@ -154,6 +156,41 @@ class Android12Test {
         // Leave a real populated Home with rain for the CI screen recording after instrumentation.
         context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit()
             .putString("json",LauncherSettingsStore.encode(settings.copy(rainEnabled=true))).commit()
+    }
+    @Test fun capsuleDefaultsGeometryAndClassicSwitchSurviveRestart() {
+        context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
+        val query=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val pins=context.packageManager.queryIntentActivities(query,0).filter {it.activityInfo.packageName!=context.packageName}
+            .map {android.content.ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString()}.distinct().take(4)
+        assertTrue(pins.isNotEmpty())
+        val prefs=context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE)
+        prefs.edit().putString("json",LauncherSettingsStore.encode(LauncherSettings(pinned=pins,rainEnabled=false,showClock=false))).commit()
+        val intent=Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val scenario=ActivityScenario.launch<MainActivity>(intent)
+        try {
+            val node=compose.onNodeWithTag("shortcut:home:"+pins.first())
+            node.assertIsDisplayed()
+            val bounds=node.fetchSemanticsNode().boundsInRoot
+            val density=context.resources.displayMetrics.density
+            assertEquals(48f,bounds.height/density,1f)
+            assertTrue("Reference column must stay narrow",bounds.width/density<=161f)
+            assertTrue("Reference column belongs at the physical LEFT",bounds.left/density<25f)
+            screenshot("capsule-home.png")
+            compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
+            compose.onNodeWithText("ظاهر برنامه‌ها").performClick()
+            compose.onNodeWithText("کارت‌های زرشکی · سبک قبلی").performScrollTo().performClick()
+            compose.waitForIdle()
+            assertEquals("classic",LauncherSettingsStore.decode(prefs.getString("json","{}")!!).visualStyle)
+            compose.onNodeWithText("بستن").performClick()
+            screenshot("classic-home.png")
+        } finally {scenario.close()}
+        val restarted=ActivityScenario.launch<MainActivity>(intent)
+        try {
+            compose.waitForIdle()
+            assertEquals("classic",LauncherSettingsStore(context).value.visualStyle)
+            val bounds=compose.onNodeWithTag("shortcut:home:"+pins.first()).fetchSemanticsNode().boundsInRoot
+            assertEquals(60f,bounds.height/context.resources.displayMetrics.density,1f)
+        } finally {restarted.close()}
     }
     private fun screenshot(name:String) {
         val image=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: error("No screenshot")
