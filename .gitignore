@@ -9,3 +9,5 @@ deliverables/PaperLauncher-signing-setup.zip
 *.p12
 .cache/
 .venv/
+deliverables/*signing-setup.zip
+__pycache__/

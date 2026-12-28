@@ -1,23 +1,88 @@
-# Updates and signing — 0.6
+# امضای ثابت و به‌روزرسانی FasaLauncher — مرحلهٔ صفر
 
-## What works
-Settings → System and backup → Install APK update opens the Android document picker. The app makes a bounded private-cache copy, checks package name, a strictly higher versionCode and equality of the installed/candidate signing-certificate sets. Android's own installer then validates the APK signature and asks the user to approve installation. On Android 8+, the explicit unknown-source grant is requested if required. No silent installation, signature bypass, automatic web download or background update-checking is implemented.
+## وضعیت فعلی؛ تکمیل‌شده با فعال‌شده فرق دارد
 
-Application ID stays `com.rahim.paperlauncher`. The build workflow uses `1000 + GITHUB_RUN_NUMBER` for increasing version codes. Keep that workflow's run-number sequence; a different version-numbering scheme must not regress below installed versions. Re-running the same run does not create a newer version.
+مالک اعلام کرد کلید نسخهٔ ۰.۹ را ندارد و ساخت یک کلید تازه و ثابت را تأیید کرد. کلید جدید ساخته و اثر انگشت **عمومی** آن در `launcher/signing/release-certificate.sha256` ثابت شده است. فایل کلید و رمز در Git نیستند.
 
-## Stable-key setup is required once
-Earlier debug APKs were signed with ephemeral CI debug keys. This checkout contains no recoverable copy of those old keys and the Actions cache lookup returned no signing-key cache. A new release key cannot update an APK signed by a different lost debug key. Before a one-time migration, export launcher settings; uninstalling also removes widget allocations, so widgets must be re-added. We do not circumvent Android's signature enforcement.
+**ثبت Secrets در GitHub هنوز انجام نشده است.** دسترسی Arena به مدیریت آن‌ها با HTTP 403 رد شد. تا اقدام امن مالک، ساخت release و آزمون ارتقای هم‌کلید کامل نشده‌اند. این وضعیت نباید «امضای فعال و آپدیت تضمین‌شده» گزارش شود.
 
-The Arena integration returned HTTP 403 for Actions-secret administration. No GitHub credentials were requested, no secret was placed in Git, and stable release signing is NOT active until the owner configures the following repository secrets:
+## ۱. همین حالا بستهٔ خصوصی را دریافت و پشتیبان بگیرید
 
-1. `LAUNCHER_KEYSTORE_BASE64`
-2. `LAUNCHER_KEYSTORE_PASSWORD`
+فایل خصوصی ارائه‌شده به مالک:
 
-A private setup bundle is available to the owner in the workspace at `deliverables/PaperLauncher-signing-setup.zip`. It contains a fresh PKCS12 release key (alias `paperlauncher`), its base64 encoding, password and instructions. Treat the WHOLE ZIP as a private signing credential; do not publish, commit or paste it into chat. Store an offline backup. The generating script refuses to overwrite an existing bundle or partial key material.
+`deliverables/FasaLauncher-signing-setup.zip`
 
-In GitHub → repository Settings → Secrets and variables → Actions, set the two secrets from the corresponding text files INSIDE the ZIP. Re-run **Build Paper Launcher APK** on this branch. A separate **PaperLauncher-updateable-apk** artifact is created ONLY when both secrets exist and the stable-key release passes `apksigner verify`. Keep exactly the same key for future versions. The debug artifact remains test-only and is never advertised as stable-key updateable.
+محتویات:
+- `paperlauncher.p12` — کلید انتشار؛ نام فنی alias برابر `paperlauncher` است.
+- `LAUNCHER_KEYSTORE_BASE64.txt` — همان keystore در قالب متنی برای GitHub Secret.
+- `LAUNCHER_KEYSTORE_PASSWORD.txt` — رمز keystore.
+- `PUBLIC-CERTIFICATE-SHA256.txt` — فقط اثر انگشت عمومی برای تطبیق.
+- `READ-ME-FIRST-FA.txt` — راهنمای فارسی.
 
-## CI checks and boundaries
-Every build validates the release-signing configuration with an ephemeral test key, verifies that APK, and deletes it rather than distributing it. That test does not prove the owner's unconfigured stable key is installed or that an old debug APK can migrate in place. API-31 CI also repeats installation of the SAME locally signed debug APK with `adb install -r` and verifies launcher settings survive. This is separate from cross-run stable-release signing.
+**کل ZIP یک اعتبار محرمانه است.** خود ZIP رمزگذاری اضافه ندارد و کلید و رمز را با هم حمل می‌کند؛ آن را در محل امنِ ترجیحاً رمزگذاری‌شده و یک پشتیبان آفلاین نگه دارید. آن را در چت، Issue، کانال عمومی یا مخزن بارگذاری نکنید. ماندگاری همین محیط را جای پشتیبان مالک حساب نکنید. کلیدهای تازه برای نسخه‌های بعد نسازید؛ گم‌شدن این کلید دوباره مسیر ارتقا را مختل می‌کند.
 
-The fixed-key installer rejects certificate changes, including unsupported key-rotation lineages. Android is the final authority on package verification. For production distribution or Google Play, keep signing custody and store-specific policies under owner control; REQUEST_INSTALL_PACKAGES is intended here for explicitly user-initiated sideload updates.
+اسکریپت `scripts/create-signing-bundle.py` با وجود بستهٔ قبلی کلید را حفظ می‌کند؛ با مواد نیمه‌کاره یا وجود pin قبلی بدون کلید، از ایجاد جایگزین خودکار خودداری می‌کند. کلید جدید برای کاربر فعلی در مرحلهٔ صفر ساخته شده، نه در هر CI.
+
+## ۲. ثبت دو Secret توسط مالک — هیچ رمزی برای دستیار ارسال نشود
+
+در مخزن `oujekhial-cyber/Bankledger`:
+
+**Settings → Secrets and variables → Actions → New repository secret**
+
+دو Repository Secret بسازید:
+
+| Name دقیق | Value |
+|---|---|
+| `LAUNCHER_KEYSTORE_BASE64` | تمام محتوای فایل متنی هم‌نام داخل ZIP، نه خود فایل ZIP |
+| `LAUNCHER_KEYSTORE_PASSWORD` | تمام محتوای فایل رمز داخل ZIP |
+
+صفحهٔ مربوط: https://github.com/oujekhial-cyber/Bankledger/settings/secrets/actions
+
+این‌ها رمز GitHub یا Personal Access Token نیستند؛ فقط اطلاعات امضای همین برنامه‌اند. مقدارشان نباید در گفتگو یا commit کپی شود.
+
+## ۳. یک اجرای تازه و خروجی release هم‌کلید
+
+**Actions → Build FasaLauncher APK → Run workflow**
+
+شاخه: `arena/e9f0cb2e-bankledger`.
+
+- یک اجرای تازه شروع کنید؛ Re-run همان run شماره نسخهٔ تازه ایجاد نمی‌کند.
+- خروجی نصب مالک فقط **FasaLauncher-updateable-apk** است، شامل `launcher-release.apk` و گزارش عمومی گواهی.
+- انتشار با Secret ناقص/نبود Secret متوقف می‌شود؛ خروجی debug به‌عنوان جایگزین انتشار توزیع نمی‌شود.
+- بعد از موفقیت واقعی `apksigner verify --verbose --print-certs`، اسکریپت `.github/scripts/verify-launcher-signing.py` گواهی را با pin عمومی مقایسه می‌کند. کلید متفاوت یا چند امضاکنندهٔ غیرمنتظره، انتشار را متوقف می‌کند.
+- کلید موقتِ آزمون CI بعد از اعتبارسنجی حذف می‌شود و هرگز به‌عنوان release مالک منتشر نمی‌شود.
+- شناسهٔ نصب همچنان `com.rahim.paperlauncher` است. `versionCode` همچنان از توالی همان workflow، یعنی `1000 + GITHUB_RUN_NUMBER` می‌آید. تغییر منبع شماره‌گذاری نباید بدون مهاجرت به شماره‌ای پایین‌تر برگردد.
+
+## ۴. ورود یک‌باره از نصب ۰.۹ debug به کلید تازه
+
+کلید تازه نمی‌تواند از حفاظت امضای اندروید عبور کند. اگر گواهی ۰.۹ نصب‌شده متفاوت باشد، Android نصب مستقیم به‌صورت Update را رد می‌کند؛ بالابردن شماره نسخه این تفاوت را برطرف نمی‌کند.
+
+**فعلاً نسخهٔ نصب‌شده را حذف نکنید.** ابتدا:
+1. در لانچر، خروجی تنظیمات و چیدمان بگیرید و فایل را بیرون از فضای خصوصی اپ نگه دارید.
+2. APK release جدید آماده و امضای pin آن تأیید شود.
+3. تصاویر پس‌زمینهٔ اصلی را جدا نگه دارید. پشتیبان فعلی JSON شامل عکس و اتصال خود ویجت‌ها نیست.
+4. فقط اگر اندروید تفاوت امضا را تأیید کرد، با اطلاع از محدودیت‌ها مهاجرت یک‌باره انجام شود. بعد از حذف، ویجت‌ها باید دوباره با رضایت سیستم اضافه شوند؛ دادهٔ اپِ ارائه‌دهندهٔ ویجت حذف نمی‌شود.
+
+از کلید تازه برای تمام ساخت‌های بعدی استفاده می‌کنیم، نه برای بازنویسی امضای نصب قدیمی. هیچ دورزدن بررسی امضا/نصب ساکت پیاده نشده است.
+
+## ۵. شرط قبولی مرحلهٔ صفر
+
+مرحلهٔ صفر فقط پس از این آزمون کامل محسوب می‌شود:
+
+1. ساخت A: release با کلید pin‌شده؛ نصب و ایجاد یک تغییر ظاهر، پوشه/میان‌بر و یک ویجت واقعی.
+2. اجرای تازهٔ workflow و ساخت B: همان گواهی و شماره نسخهٔ بالاتر.
+3. نصب B روی A با Update، بدون حذف؛ بررسی بقای تنظیمات، چیدمان و اتصال/نمایش ویجت.
+4. بررسی بقای داده‌ها پس از بستن/بازکردن و راه‌اندازی مجدد گوشی.
+
+نصب دوبارهٔ همان APK debug، یا پاس‌شدن تست واحد گواهی، جای این آزمون را نمی‌گیرد. تا ثبت Secrets، APK واقعیِ این کلید ساخته نشده و این آزمون باز است. قابلیت‌های فهرست توسعه بعد از تثبیت این مرحله پیش می‌روند.
+
+## بازار، مایکت و Google Play در آینده
+
+فعلاً انتشار شخصی APK مبناست؛ همان هویت امضا باید برای مسیرهای بازار/مایکت حفظ شود. هنگام ورود به Google Play باید تفاوت app-signing key و upload key و مسیر امن ورود کلید فعلی طبق سیاست روز فروشگاه بررسی شود. اگر فروشگاه با گواهی توزیع متفاوت امضا کند، ارتقای مستقیم بین کانال‌ها را نمی‌توان بدون مسیر مجاز سیستم وعده داد. کلید انتشار را بی‌اطلاع مالک تعویض یا برای هر مارکت جدا تولید نکنید.
+
+## بررسی‌های انجام‌شده در این مرحله
+
+- ۹ تست محلی ابزار امضا موفق: تولید خصوصی، یکسان‌ماندن کلید در اجرای دوباره، جلوگیری از بازنویسی مواد نیمه‌کاره/کلید گم‌شدهٔ pin‌شده، تطبیق/عدم تطبیق گواهی، گزارش ناقص و امضاکنندهٔ اضافی.
+- keystore واقعی با رمز خودش باز شد و فقط گواهی عمومی استخراج و با pin تطبیق داده شد؛ هیچ کلید یا رمزی چاپ نشد.
+- فایل‌های خصوصی و ZIP در `.gitignore` هستند. فقط pin عمومی قابل ثبت در Git است.
+- بررسی APK release، نصب A→B، حفظ ویجت روی گوشی و فعال‌شدن Secrets هنوز نیازمند اقدام مالک و ادامهٔ مرحلهٔ صفرند.
