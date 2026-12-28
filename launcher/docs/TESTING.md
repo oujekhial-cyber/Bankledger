@@ -48,3 +48,11 @@ API-31 instrumentation uses the production `renderWater` function for controlled
 Stable release provisioning/old-debug migration and limits are documented in `UPDATES.md`. A successful test-key signing build is not a promise that the owner-configured stable signing secrets already exist.
 
 CI capture hardening for 0.6: Android UTP can remove the target APK and app-specific external files after instrumentation. The API-31 suite exports diagnostic PNGs into the emulator's Download test-evidence directory BEFORE cleanup. The capture script explicitly installs the tested debug APK, seeds a documented emulator-only fixture with real installed app components, verifies same-key reinstall preserves that fixture byte-for-byte, and asserts Paper Launcher is the resumed activity before recording. This prevents a recording of the emulator's stock Home from being mislabeled as launcher output. Instrumentation fixture tests are skipped on physical phones to avoid replacing personal launcher settings.
+
+### Verified 0.6 code: 571042b
+- Build/JVM tests/lint and ephemeral-key release-signing verification: run **52266045932**, success.
+- API-31 instrumentation, production-renderer contact/runoff frames, same-key reinstall preservation and resumed-Paper-Launcher recording: run **52266045989**, success.
+- Debug preview APK artifact: **18037529209**. It is not a stable-key release.
+- Test report, controlled production-renderer frames and actual 18-second launcher recording artifact: **18038820747**.
+- Stable-key release step was intentionally skipped: owner repository signing secrets are not configured. No promise of updating legacy debug installs in place is made.
+- Physical-device GPU performance, thermal/battery measurements and subjective visual acceptance remain unverified.
