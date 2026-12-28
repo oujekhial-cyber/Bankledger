@@ -48,7 +48,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     val currentAction by rememberUpdatedState(onAction)
     LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 60000-System.currentTimeMillis()%60000) } }
     Column(Modifier.fillMaxSize()) {
-        if(editing) AssistChip(onClick={editing=false;selectedWidget=null},label={Text("پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
+        if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text("پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
         LazyColumn(Modifier.weight(1f).testTag("home-surface")
             .pointerInput(s.homeTouchMenu) {detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onLongPress={homeMenu=true})},contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             item("clock") {
@@ -79,7 +79,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     if(s.showDate) Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=accentColor(s.palette))
                 }
             }
-            item("workspace:${workspace.page}") {HomeShortcuts(apps,s,workspace,editing,surfaces,onChange,onOpen,onMenu)}
+            item("workspace:${workspace.page}") {HomeShortcuts(apps,s,workspace,editing && selectedWidget==null,surfaces,onChange,onOpen,onMenu)}
             items(widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page},key={ it }) { id ->
                 EditableWidget(id,widgets,workspace,selectedWidget==id,{selectedWidget=id;editing=true},{selectedWidget=null},surfaces)
             }

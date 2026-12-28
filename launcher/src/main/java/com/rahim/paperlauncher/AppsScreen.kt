@@ -35,6 +35,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
+internal fun appSection(label:String):String {
+    val first=label.trimStart().firstOrNull() ?: return "#"
+    if(!first.isLetter())return "#"
+    return when(first) {'ي','ى'->"ی";'ك'->"ک";else->first.uppercaseChar().toString()}
+}
+
 internal fun cardColors(palette:String):List<Color> = when(palette) {
     "ocean"->listOf(Color(0xFF568EAB),Color(0xFF8D9DB8),Color(0xFF456A9C))
     "forest"->listOf(Color(0xFF6B9E8D),Color(0xFF98AAA0),Color(0xFF558C7F))
@@ -57,7 +63,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     val state=rememberLazyListState()
     LaunchedEffect(searchRequest) { if(searchRequest>0) focus.requestFocus() }
     val groups=remember(apps,s.alphabet,s.sort,s.visualStyle) {
-        if(s.alphabet && s.sort=="name") apps.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
+        if(s.alphabet && s.sort=="name") apps.groupBy { appSection(it.label) }
         else mapOf("" to apps)
     }
     val scope=rememberCoroutineScope()

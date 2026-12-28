@@ -2,6 +2,9 @@ package com.rahim.paperlauncher
 import org.junit.Assert.*
 import org.junit.Test
 class InteractionTest {
+    @Test fun sectionNormalizationHandlesPersianAndSymbols() {
+        assertEquals("ی",appSection("يادداشت"));assertEquals("ک",appSection("كتاب"));assertEquals("#",appSection("123"));assertEquals("F",appSection(" fasa"))
+    }
     @Test fun alphabetMappingAndHeaderOffsetsStayWithinSections() {
         assertEquals(0,alphabetIndex(-30f,500f,26))
         assertEquals(25,alphabetIndex(600f,500f,26))

@@ -35,18 +35,20 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
     val minH=max(80,((info?.minResizeHeight?.takeIf {it>0} ?: info?.minHeight ?: 80)/density).roundToInt()).coerceAtMost(480)
     val minW=max(40,((info?.minResizeWidth?.takeIf {it>0} ?: info?.minWidth ?: 40)/density).roundToInt())
     val maxH=if(android.os.Build.VERSION.SDK_INT>=31 && (info?.maxResizeHeight ?: 0)>0)min(480,(info!!.maxResizeHeight/density).roundToInt()).coerceAtLeast(minH) else 480
+    val finishMove:()->Unit = {
+        if(abs(dx)+abs(dy)>4*density) {
+            if(abs(dx)>100*density)workspace.moveWidget(id,workspace.page+if(dx>0)1 else -1)
+                                else {
+                                    val visible=widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page}
+                                    val target=widgetReorderTarget(visible.indexOf(id),dy/density,height,visible.size)
+                                    visible.getOrNull(target)?.let {widgets.moveTo(id,widgets.ids.indexOf(it))}
+                                }
+        }
+        dx=0f;dy=0f
+    }
     val currentSelect by rememberUpdatedState(onSelect)
     DisposableEffect(key){onDispose{surfaces.remove(key)}}
     Column(Modifier.fillMaxWidth().testTag("widget-editor:$id")) {
-        if(selected) {
-            Row(Modifier.fillMaxWidth().background(Color(0xE6222D43),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
-                TextButton(onClick=onDone){Text("تمام")}
-                if(info?.configure!=null)TextButton(onClick={widgets.edit(id)}){Text("تنظیم")}
-                TextButton(onClick={remove=true}){Text("حذف")}
-                Spacer(Modifier.weight(1f))
-                Text("نگه‌دار و جابه‌جا کن",style=MaterialTheme.typography.labelSmall,modifier=Modifier.padding(6.dp))
-            }
-        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val available=maxWidth.value
             val minFraction=(minW/available.coerceAtLeast(1f)).coerceIn(.35f,1f)
@@ -56,7 +58,12 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                 .border(if(selected)2.dp else 0.dp,if(selected)Color(0xFF88BCFF) else Color.Transparent,RoundedCornerShape(12.dp))
                 .onGloballyPositioned {c->val p=c.positionInRoot();surfaces[key]=RainSurface(key,p.x/density,p.y/density,(p.x+c.size.width)/density,(p.y+c.size.height)/density,12f)}) {
                 if(info!=null)AndroidView(factory={widgets.createView(id)},modifier=Modifier.fillMaxSize(),update={view->
-                    (view as? TouchWidgetView)?.onEdit={currentSelect()}
+                    (view as? TouchWidgetView)?.let {host->
+                        host.onEdit={currentSelect()}
+                        host.onEditDrag={x,y->dx=(dx+x).coerceIn(-300*density,300*density);dy=(dy+y).coerceIn(-800*density,800*density)}
+                        host.onEditDrop=finishMove
+                        host.onEditCancel={dx=0f;dy=0f}
+                    }
                     view.post {
                         val width=(view.width/density).toInt()
                         if(width>0 && view.tag!=Pair(width,height)) {widgets.setSize(view,width,height);view.tag=Pair(width,height)}
@@ -66,13 +73,7 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                     .pointerInput(id,selected,workspace.page) {
                         detectDragGestures(onDrag={change,drag->change.consume();dx=(dx+drag.x).coerceIn(-300*density,300*density);dy=(dy+drag.y).coerceIn(-800*density,800*density)},
                             onDragCancel={dx=0f;dy=0f},onDragEnd={
-                                if(abs(dx)>100*density)workspace.moveWidget(id,workspace.page+if(dx>0)1 else -1)
-                                else {
-                                    val visible=widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page}
-                                    val target=widgetReorderTarget(visible.indexOf(id),dy/density,height,visible.size)
-                                    visible.getOrNull(target)?.let {widgets.moveTo(id,widgets.ids.indexOf(it))}
-                                }
-                                dx=0f;dy=0f
+                                finishMove()
                             })
                     })
                 if(selected && (canX || canY))Box(Modifier.align(Alignment.BottomEnd).size(48.dp).testTag("widget-resize:$id")
@@ -85,6 +86,15 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                                 if(canX) {resizeW=(resizeW+drag.x/density/available).coerceIn(minFraction,maxFraction);fraction=resizeW}
                             },onDragEnd={widgets.resize(id,height);widgets.resizeWidth(id,fraction)})
                     },contentAlignment=Alignment.Center) {Text("↘",color=Color(0xFF102039))}
+            }
+        }
+        if(selected) {
+            Row(Modifier.fillMaxWidth().background(Color(0xE6222D43),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
+                TextButton(onClick=onDone){Text("تمام")}
+                if(info?.configure!=null)TextButton(onClick={widgets.edit(id)}){Text("تنظیم")}
+                TextButton(onClick={remove=true}){Text("حذف")}
+                Spacer(Modifier.weight(1f))
+                Text("نگه‌دار و جابه‌جا کن",style=MaterialTheme.typography.labelSmall,modifier=Modifier.padding(6.dp))
             }
         }
         if(selected) {
