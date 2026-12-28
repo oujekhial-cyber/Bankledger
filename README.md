@@ -67,6 +67,6 @@
 
 هر بار که بعداً کدی رو توی GitHub Desktop تغییر بدی و Commit و Push بزنی، این بیلد دوباره خودکار اجرا می‌شه و APK جدید می‌سازه.
 
-## لانچر مستقل Paper Launcher
+## لانچر مستقل FasaLauncher
 
-لانچر جدید در ماژول `launcher/` اضافه شده و از اپ دفتر حساب جداست. راهنمای نصب و محدودیت‌های نسخهٔ اولیه: [launcher/README.md](launcher/README.md). گردش‌کار **Build Paper Launcher APK** فایل نصب مستقل می‌سازد.
+لانچر جدید در ماژول `launcher/` اضافه شده و از اپ دفتر حساب جداست. راهنمای نصب و محدودیت‌های نسخهٔ اولیه: [launcher/README.md](launcher/README.md). گردش‌کار **Build FasaLauncher APK** فایل نصب مستقل می‌سازد.
