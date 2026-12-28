@@ -1,4 +1,4 @@
-name: Build Paper Launcher APK
+name: Build FasaLauncher APK
 on:
   push:
     branches: ['main', 'arena/e9f0cb2e-bankledger']
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.signing.outputs.ready == 'true'
         with:
-          name: PaperLauncher-updateable-apk
+          name: FasaLauncher-updateable-apk
           path: |
             launcher/build/outputs/apk/release/launcher-release.apk
             launcher/build/outputs/apk/release/signing-certificate.txt
@@ -87,6 +87,6 @@ jobs:
         run: rm -f "$RUNNER_TEMP/paperlauncher-release.p12"
       - uses: actions/upload-artifact@v4
         with:
-          name: PaperLauncher-debug-apk
+          name: FasaLauncher-debug-apk
           path: launcher/build/outputs/apk/debug/launcher-debug.apk
           if-no-files-found: error

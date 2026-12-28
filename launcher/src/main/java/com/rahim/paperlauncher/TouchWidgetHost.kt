@@ -13,6 +13,9 @@ internal class TouchWidgetHost(context:Context,id:Int):AppWidgetHost(context,id)
     override fun onCreateView(context:Context,appWidgetId:Int,appWidget:AppWidgetProviderInfo):AppWidgetHostView = TouchWidgetView(context)
 }
 internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
+    // Own an otherwise unhandled DOWN so the home blank-area recognizer cannot
+    // mistake a non-clickable RemoteViews surface for empty wallpaper.
+    init {isClickable=true}
     var onEdit:()->Unit = {}
     private var downX=0f;private var downY=0f
     private var editing=false
