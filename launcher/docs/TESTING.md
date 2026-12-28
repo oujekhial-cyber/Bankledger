@@ -68,3 +68,14 @@ New JVM regressions cover both screen-side sources, both side impacts/contact no
 - Debug APK artifact: **18044391804** (version `0.6.1-diagonal`).
 - Android-12 test/capture artifact: **18043712657**.
 - Owner stable signing is still not configured; the debug APK is not guaranteed to update a previously installed APK. Physical-phone visual acceptance/performance remain unverified.
+
+## Revision 0.7 — default capsule style
+New JVM regressions verify capsule defaults for fresh/missing-field JSON, invalid-style fallback, explicit classic round-trip, compact presentation values and preservation of saved classic dimensions. API-31 instrumentation verifies live home shortcuts are 48dp high, no wider than 161dp and physically left-aligned; switches to classic through the actual settings UI; restarts the activity; verifies the selected style and restored 60dp card height. It exports `capsule-home.png` and `classic-home.png`. The test explicitly waits for asynchronous installed-app loading after restart rather than assuming Compose idleness implies IO completion.
+
+### Verified code: fcaf8c0
+- Build/JVM tests/lint/ephemeral-key signing verification: **52295062539**, success.
+- API-31 instrumentation, style switch/restart/geometry, existing water pixel checks, same-key reinstall preservation and actual launcher recording: **52295062553**, success.
+- Debug APK artifact: **18049847082**, version `0.7.0-capsule`.
+- Android-12 report/captures artifact: **18051120470**.
+- Two earlier attempts exposed test-navigation and asynchronous-load assumptions in the new test; both were corrected before the successful final run.
+- The workspace network could not download the evidence ZIP from GitHub's redirected blob host (EOF). No manual screenshot comparison or physical-phone performance/visual acceptance is claimed. Owner stable signing remains unconfigured; the debug artifact is not guaranteed to update older debug installs in place.
