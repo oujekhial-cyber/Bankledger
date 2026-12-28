@@ -181,6 +181,7 @@ class Android12Test {
             compose.onNodeWithText("کارت‌های زرشکی · سبک قبلی").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals("classic",LauncherSettingsStore.decode(prefs.getString("json","{}")!!).visualStyle)
+            compose.onNodeWithText("دسته‌ها").performClick()
             compose.onNodeWithText("بستن").performClick()
             screenshot("classic-home.png")
         } finally {scenario.close()}
