@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
@@ -333,6 +334,7 @@ class Android12Test {
     }
     private fun openHomeAction(title:String) {
         compose.onNodeWithTag("home-clock").performTouchInput {click()}
+        compose.waitUntil(5000) {compose.onAllNodesWithText(title,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText(title,useUnmergedTree=true).performScrollTo().performClick()
     }
     private fun screenshot(name:String) {

@@ -68,7 +68,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                             onDragEnd={if(horizontal < -48*density)workspace.select(workspace.page+1) else if(horizontal>48*density)workspace.select(workspace.page-1);horizontal=0f},onDragCancel={horizontal=0f})
                     }
                     .pointerInput(s.doubleTap,s.homeTouchMenu) {
-                        detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onDoubleTap={currentAction(s.doubleTap)},onLongPress={homeMenu=true})
+                        detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onDoubleTap=if(s.doubleTap=="none")null else ({currentAction(s.doubleTap)}),onLongPress={homeMenu=true})
                     },horizontalAlignment=Alignment.End) {
                     if(s.showClock) {
                         val hours=if(s.clock24) "HH" else "hh"
