@@ -3,6 +3,7 @@ package com.rahim.paperlauncher
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.geometry.Size
@@ -37,7 +38,7 @@ class Android12Test {
         val rendered=Bitmap.createBitmap(180,180,Bitmap.Config.ARGB_8888)
         val base=0xffb85068.toInt()
         rendered.eraseColor(base)
-        CanvasDrawScope().draw(Density(3f),LayoutDirection.Ltr,ComposeCanvas(rendered),Size(180f,180f)) {
+        CanvasDrawScope().draw(Density(3f),LayoutDirection.Ltr,ComposeCanvas(rendered.asImageBitmap()),Size(180f,180f)) {
             scale(3f,3f,pivot=androidx.compose.ui.geometry.Offset.Zero) {WaterPainter().paint(this,30f,30f,1.2f,1.4f,.8f)}
         }
         val actual=IntArray(180*180)
