@@ -58,7 +58,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     Surface(onClick={section=index},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.fillMaxWidth()) {
                         ListItem(headlineContent={Text(sections[index],fontWeight=FontWeight.Medium)},supportingContent={Text(descriptions[index],style=MaterialTheme.typography.bodySmall)},
                             leadingContent={Surface(color=accentColor(s.palette).copy(alpha=.13f),shape=RoundedCornerShape(10.dp)) {
-                                Text(listOf("◈","▧","◷","☝","☀","▦","⚙")[index],modifier=Modifier.padding(12.dp),color=accentColor(s.palette))
+                                SettingsGlyph(index,accentColor(s.palette),Modifier.padding(12.dp))
                             }},trailingContent={Text("‹",style=MaterialTheme.typography.headlineSmall)},colors=ListItemDefaults.colors(containerColor=Color.Transparent))
                     }
                 }

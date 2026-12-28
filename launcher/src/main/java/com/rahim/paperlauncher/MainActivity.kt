@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
         for (destination in destinations) {
             try {
                 startActivity(destination)
-                Toast.makeText(this, "در بخش برنامهٔ صفحهٔ اصلی، Paper Launcher را انتخاب کنید", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "در بخش برنامهٔ صفحهٔ اصلی، FasaLauncher را انتخاب کنید", Toast.LENGTH_LONG).show()
                 return
             } catch (_: android.content.ActivityNotFoundException) {
                 // Some manufacturers omit the dedicated Home settings screen.

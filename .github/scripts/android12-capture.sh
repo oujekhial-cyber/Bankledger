@@ -54,7 +54,7 @@ import json, pathlib, sys, xml.etree.ElementTree as ET
 root=ET.parse('android12-settings-before.xml').getroot()
 entry=root.find("string[@name='json']")
 s=json.loads(entry.text)
-s.update(weather=sys.argv[1],visualStyle='reference',weatherAmount=.75,gentleLightning=False)
+s.update(weather=sys.argv[1],visualStyle='reference',weatherAmount=.75,gentleLightning=True)
 entry.text=json.dumps(s)
 ET.ElementTree(root).write('android12-weather-settings.xml',encoding='utf-8',xml_declaration=True)
 PYWEATHER
