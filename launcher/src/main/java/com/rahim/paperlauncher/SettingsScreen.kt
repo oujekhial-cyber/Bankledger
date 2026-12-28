@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
             TextButton(onClick={if(section>=0)section=-1 else onClose()}) {Text(if(section>=0)"دسته‌ها" else "بستن")}
         }
         if(section<0) {
-            LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)) {
+            LazyColumn(Modifier.testTag("settings-categories").weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)) {
                 item("overview") {
                     Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accentColor(s.palette).copy(alpha=.22f),Color(0xFF202333))),RoundedCornerShape(26.dp)).padding(22.dp)) {
                         Text("خانه، به سبک شما",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)

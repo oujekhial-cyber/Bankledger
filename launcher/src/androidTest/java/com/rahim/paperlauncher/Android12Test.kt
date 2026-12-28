@@ -14,6 +14,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
@@ -192,7 +194,8 @@ class Android12Test {
             compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             screenshot("classic-home.png")
             compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
-            compose.onNodeWithText("باران و سازگاری").performScrollTo().performClick()
+            compose.onNodeWithTag("settings-categories").performScrollToNode(hasText("باران و سازگاری"))
+            compose.onNodeWithText("باران و سازگاری").performClick()
             for((mode,label) in listOf("rain" to "بارانی","snow" to "برفی","sunny" to "آفتابی","lightning" to "رعد و برق","storm" to "طوفانی","fog" to "مه‌آلود")) {
                 compose.onNodeWithText(label).performScrollTo().performClick()
                 compose.waitForIdle()
