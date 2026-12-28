@@ -12,7 +12,7 @@ import kotlin.math.*
 
 @Composable
 internal fun WeatherLayer(surfaces:List<RainSurface>,s:LauncherSettings,running:Boolean) {
-    val scene=remember(s.weather){WeatherEngine(s.weather)}
+    val scene=remember(s.weather){WeatherEngine(s.weather,System.nanoTime().toInt())}
     val currentSurfaces by rememberUpdatedState(surfaces)
     val currentAmount by rememberUpdatedState(s.weatherAmount)
     val density=LocalDensity.current.density
@@ -86,17 +86,30 @@ internal fun DrawScope.renderAtmosphere(scene:WeatherEngine,surfaces:List<RainSu
             }
         }
         "sunny" -> {
-            val source=Offset(width*.82f,-height*.06f)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58D).copy(alpha=.19f*power),Color.Transparent),source,width*.95f),width*.95f,source)
-            repeat(5) {i->
-                val angle=1.65f+i*.19f+sin(t*.08f)*.025f
-                val length=height*1.4f
-                val path=Path().apply {
-                    moveTo(source.x,source.y)
-                    lineTo(source.x+cos(angle-.022f)*length,source.y+sin(angle-.022f)*length)
-                    lineTo(source.x+cos(angle+.022f)*length,source.y+sin(angle+.022f)*length);close()
+            val source=Offset(width*(.84f+.025f*sin(t*.035f)),-height*.045f)
+            val breathing=.86f+.14f*sin(t*.23f)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF1CE).copy(alpha=.28f*power*breathing),Color(0xFFFFC173).copy(alpha=.10f*power),Color.Transparent),source,width*1.25f),width*1.25f,source)
+            // Layered feathered shafts: softly varying beam width/intensity, not hard triangles.
+            repeat(11) {i->
+                val angle=1.61f+i*.103f+sin(t*.09f+i*.7f)*.026f
+                val length=height*1.45f
+                val spread=.009f+(i%3)*.008f
+                repeat(4) {layer->
+                    val feather=spread*(1f+layer*.72f)
+                    val path=Path().apply {
+                        moveTo(source.x,source.y)
+                        lineTo(source.x+cos(angle-feather)*length,source.y+sin(angle-feather)*length)
+                        quadraticBezierTo(source.x+cos(angle)*length*1.04f,source.y+sin(angle)*length*1.04f,source.x+cos(angle+feather)*length,source.y+sin(angle+feather)*length);close()
+                    }
+                    val shimmer=.68f+.32f*sin(t*.32f+i*1.27f)
+                    drawPath(path,Brush.radialGradient(listOf(Color(0xFFFFE6AE).copy(alpha=.028f*power*shimmer/(1+layer*.5f)),Color(0xFFFFECCC).copy(alpha=.008f*power),Color.Transparent),source,length))
                 }
-                drawPath(path,Brush.radialGradient(listOf(Color(0xFFFFECC1).copy(alpha=.085f*power),Color.Transparent),source,length))
+            }
+            // Broad, very low contrast lens scatter follows the source, not the touch target.
+            repeat(3) {i->
+                val center=Offset(width*(.68f-i*.19f),height*(.19f+i*.23f))
+                val radius=width*(.04f+i*.025f)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD99C).copy(alpha=.025f*power),Color.Transparent),center,radius),radius,center)
             }
             repeat(24) {i->
                 val x=((i*.618034f+t*.0015f)%1f)*width
@@ -124,15 +137,19 @@ internal fun DrawScope.renderAtmosphere(scene:WeatherEngine,surfaces:List<RainSu
                 drawLine(Color(0xFFC5BCA6).copy(alpha=.24f*power),Offset(x,y),Offset(x+3f,y+1.5f),.6f,StrokeCap.Round)
             }
             if(scene.mode!="fog" && scene.flash>0 && power>0) {
-                val path=Path()
-                scene.bolt.forEachIndexed {i,p-> if(i==0)path.moveTo(p.x*width,p.y*height) else path.lineTo(p.x*width,p.y*height)}
-                drawPath(path,Color(0xFFC8D9F2).copy(alpha=scene.flash*.16f*power),style=Stroke(3f,cap=StrokeCap.Round))
-                drawPath(path,Color(0xFFF1F4FF).copy(alpha=scene.flash*.46f*power),style=Stroke(.65f,cap=StrokeCap.Round))
-                if(scene.bolt.size>7) {
-                    val p=scene.bolt[5];val q=scene.bolt[7]
-                    drawLine(Color(0xFFD5E5F8).copy(alpha=scene.flash*.22f*power),Offset(p.x*width,p.y*height),Offset((q.x+.12f)*width,q.y*height),.65f)
+                for(branch in scene.branches) {
+                    val path=Path()
+                    branch.points.forEachIndexed {i,p-> if(i==0)path.moveTo(p.x*width,p.y*height) else path.lineTo(p.x*width,p.y*height)}
+                    val energy=(scene.flash*branch.strength*power).coerceIn(0f,1f)
+                    drawPath(path,Color(0xFF658EEC).copy(alpha=energy*.10f),style=Stroke(10f*branch.strength,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                    drawPath(path,Color(0xFFAACDFF).copy(alpha=energy*.28f),style=Stroke(3.3f*branch.strength,cap=StrokeCap.Round,join=StrokeJoin.Round))
+                    drawPath(path,Color(0xFFF3F8FF).copy(alpha=energy*.94f),style=Stroke((1.05f*branch.strength).coerceAtLeast(.2f),cap=StrokeCap.Round,join=StrokeJoin.Round))
                 }
-                if(light)drawRect(Color(0xFFD3DEFF).copy(alpha=scene.flash*.045f*power),size=androidx.compose.ui.geometry.Size(width,height))
+                if(light) {
+                    drawRect(Color(0xFFD5E3FF).copy(alpha=scene.flash*.19f*power),size=androidx.compose.ui.geometry.Size(width,height))
+                    val origin=scene.bolt.firstOrNull()?.let {Offset(it.x*width,0f)} ?: Offset(width/2,0f)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFE8F1FF).copy(alpha=scene.flash*.20f*power),Color.Transparent),origin,height*.9f),height*.9f,origin)
+                }
             }
         }
     }

@@ -37,33 +37,29 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if(section<0) "تنظیمات لانچر" else sections[section],style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                Text("PAPER / PERSONAL SPACE",style=MaterialTheme.typography.labelSmall,color=accentColor(s.palette))
+                Text("FasaLauncher / PERSONAL SPACE",style=MaterialTheme.typography.labelSmall,color=accentColor(s.palette))
             }
             TextButton(onClick={if(section>=0)section=-1 else onClose()}) {Text(if(section>=0)"دسته‌ها" else "بستن")}
         }
         if(section<0) {
             LazyColumn(Modifier.testTag("settings-categories").weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)) {
                 item("overview") {
-                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accentColor(s.palette).copy(alpha=.22f),Color(0xFF202333))),RoundedCornerShape(26.dp)).padding(22.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accentColor(s.palette).copy(alpha=.22f),Color(0xFF202333))),RoundedCornerShape(16.dp)).padding(18.dp)) {
                         Text("خانه، به سبک شما",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         Text("${s.columns} ستون · ${s.pinned.size} میان‌بر · Android ${android.os.Build.VERSION.RELEASE}")
-                        Text("رندر آب مشترک و سازگار با اندروید ۱۲",color=accentColor(s.palette),style=MaterialTheme.typography.bodySmall)
+                        Text("FasaLauncher · شخصی‌سازی خانه، برنامه‌ها و حرکات",color=accentColor(s.palette),style=MaterialTheme.typography.bodySmall)
                     }
                 }
                 item("search") {OutlinedTextField(value=search,onValueChange={search=it},singleLine=true,label={Text("پیداکردن دستهٔ تنظیمات")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp))}
                 val matches=sections.indices.filter {sections[it].contains(search,true) || descriptions[it].contains(search,true)}
                 if(matches.isEmpty()) item("empty") {Text("دسته‌ای پیدا نشد")}
                 itemsIndexed(matches,key={_,index->index}) {_,index->
-                    Card(onClick={section=index},shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Surface(color=accentColor(s.palette).copy(alpha=.12f),shape=RoundedCornerShape(14.dp)) {
-                                Text("0${index+1}",modifier=Modifier.padding(14.dp),color=accentColor(s.palette))
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {Text(sections[index],fontWeight=FontWeight.Bold);Text(descriptions[index],style=MaterialTheme.typography.bodySmall)}
-                            Text("‹",style=MaterialTheme.typography.headlineSmall)
-                        }
+                    Surface(onClick={section=index},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.fillMaxWidth()) {
+                        ListItem(headlineContent={Text(sections[index],fontWeight=FontWeight.Medium)},supportingContent={Text(descriptions[index],style=MaterialTheme.typography.bodySmall)},
+                            leadingContent={Surface(color=accentColor(s.palette).copy(alpha=.13f),shape=RoundedCornerShape(10.dp)) {
+                                Text(listOf("◈","▧","◷","☝","☀","▦","⚙")[index],modifier=Modifier.padding(12.dp),color=accentColor(s.palette))
+                            }},trailingContent={Text("‹",style=MaterialTheme.typography.headlineSmall)},colors=ListItemDefaults.colors(containerColor=Color.Transparent))
                     }
                 }
             }
@@ -84,6 +80,9 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingSlider("اندازهٔ نوشته (sp)",s.labelSize.toFloat(),9f..18f) { onChange(s.copy(labelSize=it.roundToInt())) }
                         SettingSlider("گردی گوشه‌ها (dp)",s.corner.toFloat(),0f..28f) { onChange(s.copy(corner=it.roundToInt())) }
                         SettingSlider("فاصلهٔ کارت‌ها (dp)",s.gap.toFloat(),4f..20f) { onChange(s.copy(gap=it.roundToInt())) }
+                        SettingSlider("میزان شیشه‌ای‌بودن آیکون و کارت (%)",s.iconGlass*100,0f..100f) {onChange(s.copy(iconGlass=it/100))}
+                        Text("شفافیت لایه، بازتاب روشن و شفافیت ملایم خود آیکون؛ متن خوانا می‌ماند. این افکت شکست نور سه‌بعدی نیست.",style=MaterialTheme.typography.bodySmall)
+                        SettingToggle("نوار حروف و بزرگ‌نمایی هنگام لمس",s.alphabetRail) {onChange(s.copy(alphabetRail=it))}
                         SettingSlider("شفافیت کارت (%)",s.cardOpacity*100,15f..100f) { onChange(s.copy(cardOpacity=it/100)) }
                         SettingToggle("نمایش نام برنامه‌ها",s.showLabels) { onChange(s.copy(showLabels=it)) }
                         SettingToggle("گروه‌بندی الفبایی",s.alphabet) { onChange(s.copy(alphabet=it)) }
@@ -123,13 +122,15 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("افزودن، حذف، تغییر ارتفاع و ترتیب ویجت‌ها از صفحهٔ خانه انجام می‌شود.")
                     }
                     3 -> {
-                        SettingTitle("حرکات روی محدودهٔ ساعت و فضای مخصوص هوم")
-                        Text("برای جلوگیری از تداخل با ویجت‌ها و پیمایش، این حرکات روی خود ویجت‌ها اجرا نمی‌شوند. نگه‌داشتن روی برنامه منوی برنامه را باز می‌کند.")
+                        SettingTitle("خانه و حرکات لمسی")
+                        SettingToggle("بازشدن منوی خانه با یک لمس فضای خالی",s.homeTouchMenu) {onChange(s.copy(homeTouchMenu=it))}
+                        Text("نگه‌داشتن فضای خالی همیشه منوی خانه را باز می‌کند. نگه‌داشتن خود ویجت: قاب ویرایش؛ کشیدن قاب: جابه‌جایی؛ کشیدن دستگیرهٔ گوشه: تغییر اندازه در محدودهٔ مجاز سازنده.")
+                        Text("حرکات ساعت و فضای خالی با لمس عادی و پیمایش داخل ویجت‌ها تداخل ندارند. نگه‌داشتن برنامه منوی همان برنامه را باز می‌کند.")
                         val actions=gestureActions.map { it to actionLabels.getValue(it) }
                         SettingChoices("کشیدن به بالا",s.swipeUp,actions) { onChange(s.copy(swipeUp=it)) }
                         SettingChoices("کشیدن به پایین",s.swipeDown,actions) { onChange(s.copy(swipeDown=it)) }
                         SettingChoices("دو ضربه",s.doubleTap,actions) { onChange(s.copy(doubleTap=it)) }
-                        SettingChoices("نگه‌داشتن",s.longPress,actions) { onChange(s.copy(longPress=it)) }
+                        Text("نگه‌داشتن فضای خالی: منوی خانه (ثابت برای دسترسی همیشگی به تنظیمات)")
                         Text("عمداً از مجوز دسترس‌پذیری یا قفل‌کردن مصنوعی گوشی استفاده نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                     }
                     4 -> {
@@ -140,14 +141,14 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingSlider("شدت برف، نور و مه (%)",s.weatherAmount*100,0f..100f) {onChange(s.copy(weatherAmount=it/100))}
                         if(s.weather=="lightning" || s.weather=="storm") {
                             SettingToggle("روشن‌شدن ملایم صفحه با برق",s.gentleLightning) {onChange(s.copy(gentleLightning=it))}
-                            Text("پیش‌فرض خاموش است. اگر به تغییر نور حساس هستید، خاموش نگه دارید؛ حالت بدون برق را انتخاب کنید.",style=MaterialTheme.typography.bodySmall)
+                            Text("روشنایی صفحه با برق هماهنگ است. اگر به تغییر نور حساس هستید، خاموش کنید یا حالت بدون برق را انتخاب کنید.",style=MaterialTheme.typography.bodySmall)
                         }
                         Text("برف روی لبه‌ها می‌نشیند؛ طوفان باد متغیر و باران مایل دارد؛ مه لایه‌ای و نور خورشید آهسته حرکت می‌کنند.")
                         SettingTitle("آب با تغییر شکل و پاشش برخوردی")
                         Text("پاشش فقط با برخورد ایجاد می‌شود؛ قطره‌ها روی لبه آویزان می‌شوند، رد رطوبت می‌گذارند و سپس جدا می‌شوند.")
                         SettingSlider("اندازهٔ قطره (%)",s.dropScale*100,70f..180f){onChange(s.copy(dropScale=it/100))}
                         SettingSlider("قدرت پاشش (%)",s.splashStrength*100,0f..200f){onChange(s.copy(splashStrength=it/100))}
-                        OutlinedButton(onClick=onPreviewRain){Text("دیدن باران روی برنامه‌های واقعی")}
+                        OutlinedButton(onClick=onPreviewRain){Text("دیدن جلوه روی برنامه‌های واقعی")}
                         SettingSlider("وضوح قطرات (%)",s.rainContrast*100,60f..180f) {onChange(s.copy(rainContrast=it/100))}
 
                         SettingToggle("جلوه در خانه و روی ویجت‌ها",s.rainHome) { onChange(s.copy(rainHome=it)) }

@@ -202,6 +202,7 @@ class MainActivity : ComponentActivity() {
                 "apps" -> { home=false;query="" }
                 "search" -> { home=false;searchRequest++ }
                 "settings" -> settings=true
+                "default" -> chooseHome()
                 "wallpaper" -> wallpaperPicker.launch(arrayOf("image/*"))
             }
         }
@@ -242,7 +243,7 @@ class MainActivity : ComponentActivity() {
                 SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
                     iconPacks=remember(refresh){IconPacks.installed(this)},onClose={settings=false},onWallpaper={wallpaperPicker.launch(arrayOf("image/*"))},
                     onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
-                    onDefaultHome=::chooseHome,onExport={exportSettings.launch("PaperLauncher-settings.json")},
+                    onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset)
             }
@@ -250,7 +251,7 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize()) {
                 WallpaperBackground(wallpaperStore,home,s)
                 Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
+                    if(!home) Row(Modifier.fillMaxWidth().padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
                         TextButton(onClick=::chooseHome) {Text(if(isDefaultHome)"Home ✓" else "انتخاب لانچر",color=accentColor(s.palette))}
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick={home=!home;query="";searchRequest=0}) {Text(if(home)"برنامه‌ها" else "خانه",color=accentColor(s.palette))}

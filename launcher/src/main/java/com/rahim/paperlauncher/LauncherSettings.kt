@@ -11,6 +11,7 @@ internal val weatherModes = listOf("rain","snow","sunny","lightning","storm","fo
 internal val gestureActions = listOf("none", "apps", "search", "settings", "wallpaper")
 internal data class LauncherSettings(
     val visualStyle: String = "reference",
+    val iconGlass:Float=.25f,val alphabetRail:Boolean=true,val homeTouchMenu:Boolean=true,
     val columns: Int = 3, val cardHeight: Int = 60, val iconSize: Int = 34,
     val labelSize: Int = 10, val corner: Int = 14, val gap: Int = 8,
     val showLabels: Boolean = true, val alphabet: Boolean = true, val searchBar: Boolean = true,
@@ -20,7 +21,7 @@ internal data class LauncherSettings(
     val stackedClock: Boolean = true, val showDate: Boolean = true, val clockSeconds: Boolean = false,
     val showStatusBar: Boolean = true, val animations: Boolean = true, val haptics: Boolean = true,
     val portrait: Boolean = false, val rainEnabled: Boolean = true, val rainHome: Boolean = true,
-    val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=false,
+    val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=true,
     val rainApps: Boolean = true, val rainPowerSaver: Boolean = true,
     val dropScale:Float=1.15f, val splashStrength:Float=1.25f, val rainContrast: Float = 1.25f, val intensity: Float = .6f, val speed: Float = 1f, val slant: Float = 0f,
     val swipeUp: String = "apps", val swipeDown: String = "search",
@@ -30,7 +31,7 @@ internal data class LauncherSettings(
     val reference: Boolean get() = visualStyle == "reference"
     fun cardPresentation() = this
     fun validated() = copy(visualStyle=visualStyle.takeIf {it in listOf("reference","classic")} ?: "reference",
-        weather=weather.takeIf {it in weatherModes} ?: "rain",weatherAmount=weatherAmount.finite(.6f,0f,1f),
+        iconGlass=iconGlass.finite(.25f,0f,1f),weather=weather.takeIf {it in weatherModes} ?: "rain",weatherAmount=weatherAmount.finite(.6f,0f,1f),
         columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
         iconSize=iconSize.coerceIn(24,56), labelSize=labelSize.coerceIn(9,18), corner=corner.coerceIn(0,28),
         gap=gap.coerceIn(4,20), cardOpacity=cardOpacity.finite(1f,.15f,1f),
@@ -62,7 +63,7 @@ internal class LauncherSettingsStore(context: Context) {
         fun encode(s: LauncherSettings): String {
             val j=JSONObject().put("version",1)
             // Explicit public schema. No reflection and no permissions, widget tokens or filesystem paths.
-            j.put("visualStyle",s.visualStyle).put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
+            j.put("iconGlass",s.iconGlass).put("alphabetRail",s.alphabetRail).put("homeTouchMenu",s.homeTouchMenu).put("visualStyle",s.visualStyle).put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
                 .put("corner",s.corner).put("gap",s.gap).put("showLabels",s.showLabels).put("alphabet",s.alphabet)
                 .put("iconPack",s.iconPack).put("searchBar",s.searchBar).put("sort",s.sort).put("cardOpacity",s.cardOpacity).put("palette",s.palette)
                 .put("drawerBlur",s.drawerBlur).put("drawerDim",s.drawerDim).put("homeDim",s.homeDim)
@@ -83,7 +84,7 @@ internal class LauncherSettingsStore(context: Context) {
                 (0 until a.length().coerceAtMost(1000)).mapNotNull { a.opt(it) as? String }.filter { it.length in 1..300 }
             } ?: emptyList()
             val d=LauncherSettings()
-            return d.copy(visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
+            return d.copy(iconGlass=j.optDouble("iconGlass",.25).toFloat(),alphabetRail=j.optBoolean("alphabetRail",true),homeTouchMenu=j.optBoolean("homeTouchMenu",true),visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
                 iconSize=j.optInt("iconSize",d.iconSize),labelSize=j.optInt("labelSize",d.labelSize),corner=j.optInt("corner",d.corner),gap=j.optInt("gap",d.gap),
                 showLabels=j.optBoolean("showLabels",d.showLabels),alphabet=j.optBoolean("alphabet",d.alphabet),searchBar=j.optBoolean("searchBar",d.searchBar),
                 iconPack=j.optString("iconPack",""),sort=j.optString("sort",d.sort),palette=j.optString("palette",d.palette),cardOpacity=j.optDouble("cardOpacity",1.0).toFloat(),
@@ -91,7 +92,7 @@ internal class LauncherSettingsStore(context: Context) {
                 showClock=j.optBoolean("showClock",d.showClock),clockSize=j.optInt("clockSize",d.clockSize),clock24=j.optBoolean("clock24",d.clock24),
                 stackedClock=j.optBoolean("stackedClock",d.stackedClock),showDate=j.optBoolean("showDate",d.showDate),clockSeconds=j.optBoolean("clockSeconds",d.clockSeconds),
                 showStatusBar=j.optBoolean("showStatusBar",d.showStatusBar),animations=j.optBoolean("animations",d.animations),haptics=j.optBoolean("haptics",d.haptics),portrait=j.optBoolean("portrait",d.portrait),
-                weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",false),
+                weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",true),
                 rainEnabled=j.optBoolean("rainEnabled",d.rainEnabled),rainHome=j.optBoolean("rainHome",d.rainHome),rainApps=j.optBoolean("rainApps",d.rainApps),rainPowerSaver=j.optBoolean("rainPowerSaver",d.rainPowerSaver),
                 dropScale=j.optDouble("dropScale",1.15).toFloat(),splashStrength=j.optDouble("splashStrength",1.25).toFloat(),rainContrast=j.optDouble("rainContrast",1.25).toFloat(),intensity=j.optDouble("intensity",.6).toFloat(),speed=j.optDouble("speed",1.0).toFloat(),slant=j.optDouble("slant",0.0).toFloat(),
                 swipeUp=j.optString("swipeUp",d.swipeUp),swipeDown=j.optString("swipeDown",d.swipeDown),doubleTap=j.optString("doubleTap",d.doubleTap),longPress=j.optString("longPress",d.longPress),

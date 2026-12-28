@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ActivityScenario
@@ -145,14 +147,14 @@ class Android12Test {
         context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit().putString("json",LauncherSettingsStore.encode(settings)).commit()
         val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
+            openHomeAction("تنظیمات")
             compose.onNodeWithText("خانه، به سبک شما").assertIsDisplayed()
             screenshot("settings-dashboard.png")
             compose.onNodeWithText("ظاهر برنامه‌ها").performClick()
             compose.onNodeWithText("چیدمان و کارت‌ها").assertIsDisplayed()
             compose.onNodeWithText("دسته‌ها").performClick()
             compose.onNodeWithText("بستن").performClick()
-            compose.onNodeWithText("برنامه‌ها",useUnmergedTree=true).performClick()
+            openHomeAction("برنامه‌ها")
             compose.onNodeWithText("جستجوی برنامه‌ها").assertIsDisplayed()
             screenshot("apps-android12.png")
         } finally {scenario.close()}
@@ -184,7 +186,7 @@ class Android12Test {
                 assertTrue("Incomplete reference row must be centered",last.left>bounds.left+bounds.width*.8f)
             }
             screenshot("reference-home.png")
-            compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
+            openHomeAction("تنظیمات")
             compose.onNodeWithText("ظاهر برنامه‌ها").performClick()
             compose.onNodeWithText("کارت‌های قبلی").performScrollTo().performClick()
             compose.waitForIdle()
@@ -193,7 +195,7 @@ class Android12Test {
             compose.onNodeWithText("بستن").performClick()
             compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             screenshot("classic-home.png")
-            compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performClick()
+            openHomeAction("تنظیمات")
             compose.onNodeWithTag("settings-categories").performScrollToNode(hasText("باران و سازگاری"))
             compose.onNodeWithText("باران و سازگاری").performClick()
             for((mode,label) in listOf("rain" to "بارانی","snow" to "برفی","sunny" to "آفتابی","lightning" to "رعد و برق","storm" to "طوفانی","fog" to "مه‌آلود")) {
@@ -241,6 +243,10 @@ class Android12Test {
             }
             assertTrue("$mode needs a production sample",sampled)
         }
+    }
+    private fun openHomeAction(title:String) {
+        compose.onNodeWithTag("home-clock").performTouchInput {click()}
+        compose.onNodeWithText(title,useUnmergedTree=true).performScrollTo().performClick()
     }
     private fun screenshot(name:String) {
         val image=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: error("No screenshot")

@@ -19,7 +19,7 @@ internal class WidgetController(private val activity: ComponentActivity) {
     var onAdded:(Int)->Unit = {}
     private val prefs = activity.getSharedPreferences("widgets", Activity.MODE_PRIVATE)
     private val manager = AppWidgetManager.getInstance(activity)
-    private val host = AppWidgetHost(activity, 4301)
+    private val host = TouchWidgetHost(activity, 4301)
     var ids by mutableStateOf(prefs.getString("ids", "")!!.split(',').mapNotNull { it.toIntOrNull() })
         private set
     private var pending: Int
@@ -31,6 +31,7 @@ internal class WidgetController(private val activity: ComponentActivity) {
     private val bindResult = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && manager.getAppWidgetInfo(pending) != null) configure() else cancel()
     }
+    private val editResult = activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     fun start() { try { host.startListening() } catch (_: RuntimeException) { message("ارتباط با سرویس ویجت برقرار نشد") } }
     fun stop() { try { host.stopListening() } catch (_: RuntimeException) { } }
     fun providers(): List<AppWidgetProviderInfo> = manager.installedProviders.sortedBy { it.loadLabel(activity.packageManager).toString() }
@@ -70,13 +71,21 @@ internal class WidgetController(private val activity: ComponentActivity) {
     fun createView(id: Int): AppWidgetHostView = host.createView(activity,id,manager.getAppWidgetInfo(id))
     fun remove(id: Int) {
         host.deleteAppWidgetId(id); ids = ids-id; persist()
-        prefs.edit().remove("height:$id").apply()
+        prefs.edit().remove("height:$id").remove("width:$id").apply()
     }
-    fun height(id: Int): Int = prefs.getInt("height:$id", maxOf(120, info(id)?.minHeight ?: 120)).coerceIn(80,480)
+    fun height(id: Int): Int = prefs.getInt("height:$id", maxOf(120, ((info(id)?.minHeight ?: 120)/activity.resources.displayMetrics.density).toInt())).coerceIn(80,480)
     fun resize(id: Int, height: Int) { prefs.edit().putInt("height:$id",height.coerceIn(80,480)).apply() }
-    fun moveUp(id: Int) {
-        val list = ids.toMutableList(); val i = list.indexOf(id)
-        if (i > 0) { java.util.Collections.swap(list,i,i-1); ids = list; persist() }
+    fun width(id:Int):Float=widgetWidth(prefs.getFloat("width:$id",1f))
+    fun resizeWidth(id:Int,fraction:Float) {prefs.edit().putFloat("width:$id",widgetWidth(fraction)).apply()}
+    fun moveUp(id:Int)=moveTo(id,ids.indexOf(id)-1)
+    fun moveTo(id:Int,index:Int) {
+        if(id !in ids)return
+        val list=ids.toMutableList();list.remove(id);list.add(index.coerceIn(0,list.size),id);ids=list;persist()
+    }
+    fun edit(id:Int) {
+        val configure=info(id)?.configure ?: return message("این ویجت تنظیمات جداگانه ندارد")
+        try {editResult.launch(Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).setComponent(configure).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))}
+        catch(_:RuntimeException) {message("تنظیمات این ویجت در دسترس نیست")}
     }
     fun setSize(view: AppWidgetHostView, width: Int, height: Int) {
         view.updateAppWidgetSize(Bundle(),width,height,width,height)

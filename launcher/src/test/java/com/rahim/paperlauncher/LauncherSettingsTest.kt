@@ -52,7 +52,7 @@ class LauncherSettingsTest {
     }
     @Test fun classicSelectionAndWeatherRoundTrip() {
         for(mode in weatherModes) {
-            val saved=LauncherSettings(visualStyle="classic",weather=mode,weatherAmount=.83f,gentleLightning=true,columns=5,cardHeight=80,iconSize=40)
+            val saved=LauncherSettings(visualStyle="classic",iconGlass=.72f,alphabetRail=false,homeTouchMenu=false,weather=mode,weatherAmount=.83f,gentleLightning=true,columns=5,cardHeight=80,iconSize=40)
             assertEquals(saved,LauncherSettingsStore.decode(LauncherSettingsStore.encode(saved)))
             assertEquals(saved,saved.cardPresentation())
         }
@@ -60,4 +60,11 @@ class LauncherSettingsTest {
         assertEquals("rain",invalid.weather)
         assertEquals(.6f,invalid.weatherAmount,.001f)
     }
+    @Test fun glassAndLightningDefaultsAreSafeToPersist() {
+        assertEquals(.25f,LauncherSettings(iconGlass=Float.NaN).validated().iconGlass,.001f)
+        assertEquals(1f,LauncherSettings(iconGlass=2f).validated().iconGlass,.001f)
+        assertTrue(LauncherSettingsStore.decode("{}").gentleLightning)
+        assertFalse(LauncherSettingsStore.decode("{\"gentleLightning\":false}").gentleLightning)
+    }
+
 }

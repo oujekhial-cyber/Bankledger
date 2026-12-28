@@ -5,6 +5,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -30,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 internal fun cardColors(palette:String):List<Color> = when(palette) {
     "ocean"->listOf(Color(0xFF568EAB),Color(0xFF8D9DB8),Color(0xFF456A9C))
@@ -56,9 +60,14 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
         if(s.alphabet && s.sort=="name") apps.groupBy { it.label.firstOrNull()?.uppercaseChar()?.toString() ?: "#" }
         else mapOf("" to apps)
     }
+    val scope=rememberCoroutineScope()
+    val rail=s.alphabetRail && s.alphabet && s.sort=="name" && groups.size>1
+    val letters=groups.keys.toList()
+    val offsets=sectionOffsets(groups.values.map {it.size},s.columns)
     Column(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalLayoutDirection provides if(s.reference) LayoutDirection.Ltr else LocalLayoutDirection.current) {
-        LazyColumn(state=state,modifier=Modifier.weight(1f),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+        LazyColumn(state=state,modifier=Modifier.fillMaxSize().testTag("apps-list").absolutePadding(right=if(rail)40.dp else 0.dp),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
             groups.forEach { (letter,entries)->
                 if(letter.isNotEmpty()) item("letter:$letter") {
                     Text(letter,color=accentColor(s.palette),modifier=Modifier.fillMaxWidth().padding(top=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
@@ -76,6 +85,10 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                 }
             }
             if(apps.isEmpty()) item("empty") { Text("برنامه‌ای پیدا نشد",modifier=Modifier.padding(20.dp)) }
+        }
+        if(rail) Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight)) {
+            AlphabetRail(letters) {index->scope.launch {state.scrollToItem(offsets[index])}}
+        }
         }
         }
         if(showSearch) OutlinedTextField(value=query,onValueChange=onQuery,singleLine=true,
@@ -96,15 +109,19 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
     BoxWithConstraints(Modifier.testTag("shortcut:"+id).fillMaxWidth().height(s.cardHeight.dp)
         .onGloballyPositioned { c-> val p=c.positionInRoot(); surfaces[id]=RainSurface(id,p.x/density,p.y/density,
             (p.x+c.size.width)/density,(p.y+c.size.height)/density,minOf(s.corner.toFloat(),c.size.width/density/2,c.size.height/density/2)) }
-        .background(Brush.linearGradient(if(s.reference) referenceCardColors(id).map {it.copy(alpha=s.cardOpacity*.94f)} else listOf(tint.copy(alpha=s.cardOpacity*.7f),tint.copy(alpha=s.cardOpacity))),RoundedCornerShape(s.corner.dp))
-        .border(.5.dp,Color.White.copy(alpha=if(s.reference).16f else 0f),RoundedCornerShape(s.corner.dp))
+        .background(Brush.linearGradient(if(s.reference) referenceCardColors(id).map {it.copy(alpha=s.cardOpacity*.94f*(1f-s.iconGlass*.65f))} else listOf(tint.copy(alpha=s.cardOpacity*.7f*(1f-s.iconGlass*.65f)),tint.copy(alpha=s.cardOpacity*(1f-s.iconGlass*.65f)))),RoundedCornerShape(s.corner.dp))
+        .border(.5.dp,Color.White.copy(alpha=.08f+s.iconGlass*.45f),RoundedCornerShape(s.corner.dp))
+        .drawWithContent {
+            drawContent()
+            if(s.iconGlass>0f) drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha=.18f*s.iconGlass),Color.Transparent,Color.White.copy(alpha=.025f*s.iconGlass))),cornerRadius=CornerRadius(s.corner.toFloat()))
+        }
         .combinedClickable(onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
         val icon=minOf(s.iconSize.dp,maxHeight,if(s.showLabels) maxWidth*.46f else maxWidth)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=if(s.showLabels) Arrangement.Start else Arrangement.Center) {
-            Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon))
+            Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon).graphicsLayer {alpha=1f-s.iconGlass*.25f})
             if(s.showLabels) {
                 Spacer(Modifier.width(4.dp))
-                Text(app.label,color=Color(0xFF261B23),fontSize=s.labelSize.sp,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
+                Text(app.label,color=if(s.iconGlass>.6f)Color(0xFFF2EAF2) else Color(0xFF261B23),fontSize=s.labelSize.sp,maxLines=2,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
             }
         }
     }

@@ -35,7 +35,7 @@ class WeatherEngineTest {
             if(scene.flash>0 && !lit)pulses++
             lit=scene.flash>0
             assertTrue(scene.flash in 0f..1f)
-            assertTrue(scene.bolt.size<=13)
+            assertTrue(scene.bolt.size<=65 && scene.branches.size<=19)
             gusts+=scene.gust()
         }
         assertTrue(pulses in 2..6)
@@ -59,4 +59,13 @@ class WeatherEngineTest {
         assertEquals(first.snow,second.snow)
         assertEquals(first.snowHits,second.snowHits)
     }
+    @Test fun lightningHasConnectedMultipleBranchLevels() {
+        val branches=lightningGeometry(kotlin.random.Random(42))
+        assertEquals(19,branches.size)
+        assertEquals(65,branches.first().points.size)
+        assertTrue(branches.drop(1).all {branch->branches.any {parent->parent!==branch && branch.points.first() in parent.points}})
+        assertTrue(branches.sumOf {it.points.size}<=240)
+        assertTrue(branches.all {it.strength>0f && it.strength<=1f})
+    }
+
 }

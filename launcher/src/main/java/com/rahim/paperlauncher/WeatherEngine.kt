@@ -11,6 +11,7 @@ internal class WeatherEngine(val mode:String,seed:Int=91) {
     private val random=Random(seed)
     val snow=mutableListOf<SnowCrystal>()
     val snowBanks=mutableMapOf<String,FloatArray>()
+    val branches=mutableListOf<BoltBranch>()
     val bolt=mutableListOf<WeatherPoint>()
     var time=0f;private set
     var flash=0f;private set
@@ -21,7 +22,7 @@ internal class WeatherEngine(val mode:String,seed:Int=91) {
     private var boltAge=10f
     fun gust():Float = .22f+.13f*sin(time*.61f)+.045f*sin(time*1.73f)
     fun clear() {
-        snow.clear();snowBanks.clear();bolt.clear();time=0f;flash=0f;snowHits=0
+        snow.clear();snowBanks.clear();bolt.clear();branches.clear();time=0f;flash=0f;snowHits=0
         emission=0f;started=false;nextBolt=8f;boltAge=10f
     }
     fun step(seconds:Float,width:Float,height:Float,surfaces:List<RainSurface>,amount:Float) {
@@ -33,12 +34,16 @@ internal class WeatherEngine(val mode:String,seed:Int=91) {
             boltAge+=dt
             if(time>=nextBolt) {
                 boltAge=0f;nextBolt=time+9f+random.nextFloat()*9f
-                bolt.clear()
-                var x=.25f+random.nextFloat()*.5f
-                for(i in 0..12) {x=(x+(random.nextFloat()-.5f)*.10f).coerceIn(.08f,.92f);bolt+=WeatherPoint(x,i/12f*.48f)}
+                branches.clear();branches.addAll(lightningGeometry(random))
+                bolt.clear();bolt.addAll(branches.first().points)
             }
-            // One slow, low-contrast pulse, never rapid full-white strobing.
-            flash=if(boltAge<.8f)sin(PI.toFloat()*boltAge/.8f).coerceAtLeast(0f) else 0f
+            // Fast leader/return stroke then a long afterglow. No repeating strobe pulses.
+            flash=when {
+                boltAge<.09f -> (boltAge/.09f).coerceIn(0f,1f)
+                boltAge<.45f -> exp(-(boltAge-.09f)*5f)
+                boltAge<1.35f -> .165f*(1f-(boltAge-.45f)/.9f).coerceAtLeast(0f)
+                else -> 0f
+            }
         }
         if(mode!="snow")return
         val visible=surfaces.filter {it.right>it.left+4f && it.bottom>it.top && it.bottom>0 && it.top<height}
