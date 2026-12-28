@@ -58,14 +58,18 @@ internal fun DrawScope.renderAtmosphere(scene:WeatherEngine,surfaces:List<RainSu
             val byId=surfaces.associateBy {it.id}
             for((id,bank) in scene.snowBanks) {
                 val s=byId[id] ?: continue
-                val powder=Path()
-                val margin=minOf(s.radius,(s.right-s.left)*.2f)
-                for(i in bank.indices) {
-                    val x=s.left+margin+(s.right-s.left-2*margin)*i/bank.lastIndex
-                    val y=s.edge(x)-bank[i]
-                    if(i==0)powder.moveTo(x,y) else powder.lineTo(x,y)
+                for(i in 0 until bank.lastIndex) {
+                    if(bank[i]+bank[i+1]<.025f)continue
+                    val x1=s.left+(s.right-s.left)*i/bank.lastIndex
+                    val x2=s.left+(s.right-s.left)*(i+1)/bank.lastIndex
+                    val powder=Path().apply {
+                        moveTo(x1,s.edge(x1)+.4f)
+                        lineTo(x1,s.edge(x1)-bank[i])
+                        quadraticBezierTo((x1+x2)/2,minOf(s.edge(x1)-bank[i],s.edge(x2)-bank[i+1])-.25f,x2,s.edge(x2)-bank[i+1])
+                        lineTo(x2,s.edge(x2)+.4f);close()
+                    }
+                    drawPath(powder,Brush.verticalGradient(listOf(Color(0xFFF3F7FF).copy(alpha=.86f),Color(0xFFC2D2E6).copy(alpha=.55f)),s.top-4f,s.top+3f))
                 }
-                drawPath(powder,Color(0xFFF0F5FF).copy(alpha=.82f),style=Stroke(1.6f,cap=StrokeCap.Round))
             }
             for(flake in scene.snow) {
                 val r=.45f+flake.depth*1.5f
