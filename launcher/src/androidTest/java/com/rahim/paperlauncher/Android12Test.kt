@@ -89,6 +89,31 @@ class Android12Test {
         assertTrue("Edge bead must detach into real runoff",engine.drops.any {it.runoff})
         assertTrue("Sliding surface water must leave a fading wet trail",engine.trails.isNotEmpty())
     }
+    @Test fun diagonalSideSplashesRenderOutwardInBothDirections() {
+        val card=RainSurface("side",100f,90f,200f,220f,15f)
+        for(wind in listOf(-.35f,.35f)) {
+            val engine=RainEngine(42)
+            engine.drops+=RainDrop(if(wind>0)98f else 202f,145f,0f,430f,1.8f)
+            repeat(3) {engine.step(1f/60,300f,300f,listOf(card),0f,1f,wind)}
+            assertEquals(1,engine.impacts)
+            val image=Bitmap.createBitmap(900,900,Bitmap.Config.ARGB_8888)
+            val background=0xff100d16.toInt()
+            image.eraseColor(background)
+            CanvasDrawScope().draw(Density(3f),LayoutDirection.Ltr,ComposeCanvas(image.asImageBitmap()),Size(900f,900f)) {
+                scale(3f,3f,pivot=androidx.compose.ui.geometry.Offset.Zero) {
+                    drawRoundRect(androidx.compose.ui.graphics.Color(0xFFB85068),androidx.compose.ui.geometry.Offset(card.left,card.top),
+                        Size(card.right-card.left,card.bottom-card.top),androidx.compose.ui.geometry.CornerRadius(15f,15f))
+                    renderWater(engine,listOf(card),WaterPainter(),1.25f)
+                }
+            }
+            val outside=IntArray(45*180)
+            image.getPixels(outside,0,45,if(wind>0)255 else 601,360,45,180)
+            assertTrue("Side impact must visibly splash OUTSIDE the icon",outside.count {it!=background}>20)
+            val direction=if(wind>0)"from-left" else "from-right"
+            File(context.getExternalFilesDir(null),"water-diagonal-$direction.png").outputStream().use {image.compress(Bitmap.CompressFormat.PNG,100,it)}
+            image.recycle()
+        }
+    }
     @Test fun unavailableIconPackFallsBack() {assertNull(IconPacks.load(context,"not.installed.package"))}
     @Test fun pagesFoldersAndMigrationRemainConsistent() {
         context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
