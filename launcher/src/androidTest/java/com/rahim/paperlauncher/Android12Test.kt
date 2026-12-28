@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -168,6 +169,7 @@ class Android12Test {
         val intent=Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val scenario=ActivityScenario.launch<MainActivity>(intent)
         try {
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             val node=compose.onNodeWithTag("shortcut:home:"+pins.first())
             node.assertIsDisplayed()
             val bounds=node.fetchSemanticsNode().boundsInRoot
@@ -183,12 +185,14 @@ class Android12Test {
             assertEquals("classic",LauncherSettingsStore.decode(prefs.getString("json","{}")!!).visualStyle)
             compose.onNodeWithText("دسته‌ها").performClick()
             compose.onNodeWithText("بستن").performClick()
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             screenshot("classic-home.png")
         } finally {scenario.close()}
         val restarted=ActivityScenario.launch<MainActivity>(intent)
         try {
             compose.waitForIdle()
             assertEquals("classic",LauncherSettingsStore(context).value.visualStyle)
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("shortcut:home:"+pins.first()).fetchSemanticsNodes().isNotEmpty()}
             val bounds=compose.onNodeWithTag("shortcut:home:"+pins.first()).fetchSemanticsNode().boundsInRoot
             assertEquals(60f,bounds.height/context.resources.displayMetrics.density,1f)
         } finally {restarted.close()}
