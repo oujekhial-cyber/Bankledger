@@ -85,7 +85,7 @@ internal fun DrawScope.renderAtmosphere(scene:WeatherEngine,surfaces:List<RainSu
             val source=Offset(width*.82f,-height*.06f)
             drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58D).copy(alpha=.19f*power),Color.Transparent),source,width*.95f),width*.95f,source)
             repeat(5) {i->
-                val angle=.7f+i*.21f+sin(t*.08f)*.025f
+                val angle=1.65f+i*.19f+sin(t*.08f)*.025f
                 val length=height*1.4f
                 val path=Path().apply {
                     moveTo(source.x,source.y)
