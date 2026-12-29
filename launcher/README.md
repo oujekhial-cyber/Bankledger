@@ -37,3 +37,8 @@ See [Dock guide, acceptance evidence and limits](docs/DOCK.md). This release add
 ## FasaLauncher 0.11.1 — integrated drawer and folder interaction
 
 See [Drawer guide, architecture, acceptance evidence and limits](docs/DRAWER.md). Independent grid/list settings, normalized Persian/English search, metadata categories, install/local recent/frequent sorting and folders now include real drag grouping/reordering/extraction, viewport edge scrolling and button alternatives. Build/JVM/lint/stable-signing checks and all **26 API-31 tests** passed. Physical-device upgrade, TalkBack, visual-motion and hardware-performance acceptance remain open; this is not full MASTER completion.
+
+
+## FasaLauncher 0.12.0 — paired Icon + UI Motion delivery
+
+[Paired guide, architecture and exact acceptance limits](docs/ICONS-MOTION.md). Adds per-app launcher-local names and portable custom pictures, global icon shapes/cache controls, and shared configurable UI-motion scenes, folder-entry, card-press and Dock policy. Build/JVM/lint/stable-signing checks and all **30 API-31 tests** passed. JSON backups include selected icon pictures and are not encrypted. Live weather controls remain independent. Physical-device upgrade, active-motion visual quality and hardware profiling remain open; this is not full MASTER completion.

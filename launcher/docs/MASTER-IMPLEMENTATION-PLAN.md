@@ -170,3 +170,12 @@ Source85214b7: Build52471735480 SUCCESS; API3152471735413 SUCCESS, 21 tests with
 Source `bfa06b0` completes the prior picker-only limitation with real app→folder and app→app grouping, folder/member drag ordering, dialog extraction to the drawer, root-owned edge-scroll gestures and button alternatives. Hidden/missing members and full/stale destinations have non-destructive handling; folder order persists in existing settings backup. See [DRAWER.md](DRAWER.md) for use, architecture, intermediate failure/fix and exact limits.
 
 Build `52476104650` SUCCESS; API31 `52476104626` SUCCESS with **26 tests, zero failures/errors**, all capture/reinstall phases complete. This supersedes the earlier statement that drawer folder management is picker-only. It does not establish physical-device acceptance or complete all remaining MASTER sections. Financial `app/`, permanent signing identity and application ID remain unchanged.
+
+
+## Paired delivery rule and 0.12.0 — Icon + UI Motion
+
+Owner now requests **two scoped modules per user-facing delivery**, internally tested together and delivered in one APK. This does not redefine the multi-week MASTER phases as completed merely because two modules ship. Continue to state implemented/tested/owner-accepted separately and avoid one APK per tiny control.
+
+This pair adds portable per-app icon/name overrides, original-name search, global raster masks and bounded bitmap cache; plus persisted shared UI-motion policy, scene/press/folder-entry/Dock integrations and preview/reset. Pre-code architecture review, exact scope, use, backup privacy, budgets and limitations are in [ICONS-MOTION.md](ICONS-MOTION.md).
+
+Source `2debb42`: Build `52478758826` SUCCESS, API31 `52478758906` SUCCESS with **30 tests, zero failures/errors**, all capture/reinstall phases complete. Both modules share release `0.12.0-fasa`; financial module/signing identity remain unchanged. Active-motion visuals, OS app/Recents control, broader weather motion policy, full adaptive-icon layers, physical-device upgrade and performance acceptance are not established. Full MASTER remains incomplete.
