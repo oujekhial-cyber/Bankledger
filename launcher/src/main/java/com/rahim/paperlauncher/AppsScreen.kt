@@ -105,9 +105,9 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
-    onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false,allowMenu:Boolean=true) {
+    onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false,allowMenu:Boolean=true,surfacePrefix:String?=null) {
     val s=settings.cardPresentation()
-    val id=(if(home)"home:" else "")+app.component.flattenToString()
+    val id=(surfacePrefix ?: if(home)"home:" else "")+app.component.flattenToString()
     val density=LocalDensity.current.density
     DisposableEffect(id) { onDispose { surfaces.remove(id) } }
     val colors=cardColors(s.palette)
@@ -155,6 +155,17 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 else {pin();workspace.moveApp(id,workspace.page)}
                 onClose()
             }) {Text(if(pinned)"حذف میان‌بر خانه" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
+            val inDock=id in workspace.dock
+            TextButton(enabled=inDock || workspace.dock.size<DockLayout.CAPACITY,onClick={
+                if(inDock) workspace.removeFromDock(id) else workspace.addToDock(id)
+                onClose()
+            }) {Text(if(inDock)"برداشتن از داک" else if(workspace.dock.size>=DockLayout.CAPACITY)"داک پر است (۱۲ میان‌بر)" else "افزودن میان‌بر به داک")}
+            if(inDock) {
+                Row {
+                    TextButton(enabled=workspace.dock.indexOf(id)>0,onClick={workspace.moveInDock(id,-1)}){Text("قبلی در داک")}
+                    TextButton(enabled=workspace.dock.indexOf(id)<workspace.dock.lastIndex,onClick={workspace.moveInDock(id,1)}){Text("بعدی در داک")}
+                }
+            }
             TextButton(enabled=canPin,onClick={folderMode=true}){Text("افزودن به پوشه / ساخت پوشه")}
             if(pinned) {
                 Text("انتقال به صفحه")
@@ -163,7 +174,7 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 }
                 TextButton(onClick={workspace.removeFromFolder(id);onClose()}) {Text("بیرون آوردن از پوشه")}
             }
-            TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);onClose()}){Text("مخفی‌کردن از این لانچر")}
+            TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);workspace.removeFromDock(id);onClose()}){Text("مخفی‌کردن از این لانچر")}
             TextButton(onClick={onClose();onInfo()}){Text("اطلاعات و مدیریت برنامه در سیستم")}
         }
     }},confirmButton={TextButton(onClick=onClose){Text("بستن")}})

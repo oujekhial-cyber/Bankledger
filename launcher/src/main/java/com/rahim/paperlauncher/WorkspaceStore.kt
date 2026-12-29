@@ -15,6 +15,13 @@ internal class WorkspaceStore(context:Context) {
     var page by mutableStateOf(0); private set
     var folders by mutableStateOf(readFolders()); private set
     private var assignments by mutableStateOf(readAssignments())
+    var dock by mutableStateOf(readDock()); private set
+    fun addToDock(id:String) {dock=DockLayout.add(dock,id);persist()}
+    fun removeFromDock(id:String) {dock=dock-id;persist()}
+    fun moveInDock(id:String,offset:Int) {dock=DockLayout.move(dock,id,offset);persist()}
+    private fun readDock()=runCatching {
+        WorkspaceCodec.decode(JSONObject().put("dock",JSONArray(prefs.getString("dock","[]")!!))).dock
+    }.getOrDefault(emptyList())
     fun select(index:Int) {page=index.coerceIn(0,pages-1)}
     fun addPage() {if(pages<5) {pages++;page=pages-1;persist()}}
     fun removeLastPage() {
@@ -56,13 +63,13 @@ internal class WorkspaceStore(context:Context) {
         if(updated!=folders) {folders=updated;persist()}
     }
     fun exportJson(includeWidgets:Boolean=true):JSONObject =
-        WorkspaceCodec.encode(WorkspaceSnapshot(pages,assignments,folders),includeWidgets)
+        WorkspaceCodec.encode(WorkspaceSnapshot(pages,assignments,folders,dock),includeWidgets)
     fun importJson(json:JSONObject) {
         // Decode the entire document first: unknown versions must not partially mutate live state.
         val snapshot=WorkspaceCodec.decode(json)
         pages=snapshot.pages;page=0
         assignments=snapshot.assignments
-        folders=snapshot.folders;persist()
+        folders=snapshot.folders;dock=snapshot.dock;persist()
     }
     private fun readAssignments()=runCatching {
         WorkspaceCodec.decode(JSONObject().put("pages",pages)
@@ -74,6 +81,7 @@ internal class WorkspaceStore(context:Context) {
     }.getOrDefault(emptyList())
     private fun persist() {
         prefs.edit().putInt("pages",pages).putString("assignments",JSONObject(assignments).toString())
-            .putString("folders",exportJson().getJSONArray("folders").toString()).apply()
+            .putString("folders",exportJson().getJSONArray("folders").toString())
+            .putString("dock",JSONArray(dock).toString()).apply()
     }
 }

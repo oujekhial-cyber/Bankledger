@@ -332,6 +332,40 @@ class Android12Test {
         File(context.getExternalFilesDir(null),"fasa-lightning-screen-illumination.png").outputStream().use {on.compress(Bitmap.CompressFormat.PNG,100,it)}
         off.recycle();on.recycle()
     }
+    @Test fun dockPersistsReordersAndCanBeRemovedWithoutDeletingHomeShortcut() {
+        context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
+        val query=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val ids=context.packageManager.queryIntentActivities(query,0)
+            .filter {it.activityInfo.packageName!=context.packageName}
+            .map {android.content.ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString()}.distinct().take(2)
+        assertTrue(ids.isNotEmpty())
+        val store=WorkspaceStore(context)
+        ids.forEach(store::addToDock)
+        if(ids.size>1) store.moveInDock(ids.last(),-1)
+        val expected=store.dock
+        assertEquals(expected,WorkspaceStore(context).dock)
+        assertEquals(expected,WorkspaceCodec.decode(store.exportJson(false)).dock)
+        val settings=LauncherSettings(pinned=listOf(ids.first()),rainEnabled=false,animations=false)
+        context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit()
+            .putString("json",LauncherSettingsStore.encode(settings)).commit()
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val tag="shortcut:home:dock:"+ids.first()
+        try {
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("home-dock").assertIsDisplayed()
+            scenario.recreate()
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag(tag).performTouchInput {longClick()}
+            compose.onNodeWithText("برداشتن از داک").performScrollTo().performClick()
+            compose.waitUntil(5000) {compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()}
+            assertFalse(ids.first() in WorkspaceStore(context).dock)
+            assertTrue(ids.first() in LauncherSettingsStore(context).value.pinned)
+            screenshot("fasa-dock-base.png")
+        } finally {
+            scenario.close()
+            context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().remove("dock").commit()
+        }
+    }
     private fun chooseSetting(title:String,id:String) {
         compose.onNodeWithTag("choice:$title").performScrollTo().performClick()
         compose.onNodeWithTag("option:$title:$id").performScrollTo().performClick()

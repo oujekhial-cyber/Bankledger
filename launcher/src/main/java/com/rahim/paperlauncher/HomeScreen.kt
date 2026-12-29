@@ -98,6 +98,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 TextButton(enabled=workspace.pages>1,onClick={removePage=true}){Text("− صفحه")}
             }
         }
+        DockBar(apps,s,workspace,surfaces,onOpen,onMenu)
         if(editing) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
 
     }
