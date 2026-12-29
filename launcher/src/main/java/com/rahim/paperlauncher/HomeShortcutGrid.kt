@@ -38,7 +38,7 @@ internal fun HomeShortcutGrid(ids:List<String>,apps:Map<String,AppEntry>,s:Launc
                     val free=id in s.homeGrid.freePositions
                     key(slot) {
                         DisposableEffect(slot,drag) {onDispose {drag?.homeSlots?.remove(slot)}}
-                        DisposableEffect(id,drag) {onDispose {if(id!=null)drag?.homeCells?.remove(id)}}
+                        DisposableEffect(id,drag,free) {onDispose {if(id!=null && !free)drag?.homeCells?.remove(id)}}
                         SideEffect {if(id!=null && !free && drag!=null)drag.homeSlots[slot]?.let {drag.homeCells[id]=it}}
                         Box(Modifier.weight(1f).height(s.cardHeight.dp).testTag("home-grid-slot-$slot")
                             .onGloballyPositioned {

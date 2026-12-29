@@ -73,7 +73,8 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                 val empty=s.columns-row.size
                 if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
                 row.forEachIndexed {column,id->
-                    DisposableEffect(id,drag) {onDispose {drag?.homeCells?.remove(id)}}
+                    val free=id in s.homeGrid.freePositions
+                    DisposableEffect(id,drag,free) {onDispose {if(!free)drag?.homeCells?.remove(id)}}
                     var dx by remember(id){mutableFloatStateOf(0f)}
                     var dy by remember(id){mutableFloatStateOf(0f)}
                     var width by remember(id){mutableFloatStateOf(1f)}

@@ -37,17 +37,17 @@ import kotlin.math.roundToInt
 internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,
     surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean=false,
     editing:Boolean=false,onEditingChange:(Boolean)->Unit={},drag:DockDragController?=null,
-    onToHome:((String)->Unit)?=null,onSettings:()->Unit={}) {
+    onToHome:((String)->Unit)?=null,onSettings:()->Unit={},acceptExternalDrop:Boolean=false) {
     CompositionLocalProvider(LocalDockLanguage provides settings.dock.language,
         LocalLayoutDirection provides if(settings.dock.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
-        DockBarContent(apps,settings,workspace,surfaces,onOpen,onMenu,preview,editing,onEditingChange,drag,onToHome,onSettings)
+        DockBarContent(apps,settings,workspace,surfaces,onOpen,onMenu,preview,editing,onEditingChange,drag,onToHome,onSettings,acceptExternalDrop)
     }
 }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,
     surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean,
-    editing:Boolean,onEditingChange:(Boolean)->Unit,drag:DockDragController?,onToHome:((String)->Unit)?,onSettings:()->Unit) {
+    editing:Boolean,onEditingChange:(Boolean)->Unit,drag:DockDragController?,onToHome:((String)->Unit)?,onSettings:()->Unit,acceptExternalDrop:Boolean) {
     val config=settings.dock.validated()
     val renderedHeight=maxOf(config.cellHeight,config.iconSize+12+(if(config.showLabels)(16*LocalDensity.current.fontScale).roundToInt() else 0))
     val effectiveRows=minOf(config.rows,((LocalConfiguration.current.screenHeightDp*.4f)/(renderedHeight+config.gap)).toInt().coerceAtLeast(1))
@@ -101,13 +101,14 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
             }
         }
     }
-    SideEffect {if(!preview && (!config.enabled || collapsed || entries.isEmpty()))drag?.dockBounds=Rect.Zero}
+    SideEffect {if(!preview && (!config.enabled || collapsed || entries.isEmpty() && !editing && !acceptExternalDrop))drag?.dockBounds=Rect.Zero}
     if(!config.enabled || entries.isEmpty()) {
         if(preview) Text(dockText(if(!config.enabled)"داک مخفی است؛ میان‌برها محفوظ‌اند." else "داک هنوز میان‌بر قابل‌نمایش ندارد."),
             style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("dock-preview-empty"))
-        if(!preview && config.enabled && editing)Box(Modifier.fillMaxWidth().height(72.dp).testTag("dock-empty-drop")
+        if(!preview && config.enabled && (editing || acceptExternalDrop))Box(Modifier.fillMaxWidth().height(72.dp).testTag("dock-empty-drop")
             .onGloballyPositioned {drag?.dockBounds=it.boundsInRoot()},contentAlignment=Alignment.Center) {
-            TextButton(onClick={manager=true}){Text(dockText("میان‌بر را اینجا رها کنید / مدیریت داک خالی"))}
+            if(acceptExternalDrop)Text(dockText(if(config.locked)"داک قفل است" else "داک خالی — آیکون را اینجا رها کنید"))
+            else TextButton(onClick={manager=true}){Text(dockText("میان‌بر را اینجا رها کنید / مدیریت داک خالی"))}
         }
         if(manager)DockManager(apps,settings,workspace,editing,{onEditingChange(!editing)},onSettings,{folderKey=it},{manager=false})
         folderKey?.let {DockFolderDialog(it,apps,settings,workspace,onOpen,onToHome,{folderKey=null})}

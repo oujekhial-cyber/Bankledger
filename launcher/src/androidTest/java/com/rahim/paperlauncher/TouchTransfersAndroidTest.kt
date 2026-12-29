@@ -45,7 +45,7 @@ class TouchTransfersAndroidTest {
     }
     private fun handoff(sourceTag:String,targetTag:String) {
         compose.onNodeWithTag("drawer-drop-home").assertDoesNotExist()
-        compose.onNodeWithTag(sourceTag).performTouchInput {down(center);advanceEventTime(800);moveBy(Offset(40f,0f),100)}
+        compose.onNodeWithTag(sourceTag).performTouchInput {down(center);advanceEventTime(800);moveBy(Offset(100f,0f),100)}
         compose.waitUntil(5000) {compose.onAllNodesWithTag(targetTag).fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithTag("drawer-handoff-preview").assertExists()
         val root=compose.onNodeWithTag("transfer-root").fetchSemanticsNode().boundsInRoot

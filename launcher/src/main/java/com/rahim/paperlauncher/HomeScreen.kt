@@ -233,7 +233,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         }
         if(editing && !s.homeLocked) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
         DockBar(apps,s,workspace,surfaces,onOpen,onMenu,editing=editing,onEditingChange={editing=it},drag=drag,
-            onToHome=::transferToHome,onSettings={onAction("dockSettings")})
+            onToHome=::transferToHome,onSettings={onAction("dockSettings")},acceptExternalDrop=externalDrag?.transferring==true)
 
     }
     HomeDragPreview(drag,apps,s,workspace,surfaces,rootOrigin)
