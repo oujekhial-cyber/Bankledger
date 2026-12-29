@@ -14,7 +14,8 @@ internal data class DockEnvironment(val motion:Boolean,val touchExploration:Bool
 internal fun rememberDockEnvironment():DockEnvironment {
     val context=LocalContext.current
     val accessibility=remember(context) {context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager}
-    fun motionEnabled()=Settings.Global.getFloat(context.contentResolver,Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0f
+    val scales=listOf(Settings.Global.ANIMATOR_DURATION_SCALE,Settings.Global.TRANSITION_ANIMATION_SCALE,Settings.Global.WINDOW_ANIMATION_SCALE)
+    fun motionEnabled()=scales.all {Settings.Global.getFloat(context.contentResolver,it,1f)>0f}
     var motion by remember {mutableStateOf(motionEnabled())}
     var exploration by remember {mutableStateOf(accessibility.isTouchExplorationEnabled)}
     DisposableEffect(context) {
@@ -22,7 +23,7 @@ internal fun rememberDockEnvironment():DockEnvironment {
             override fun onChange(selfChange:Boolean) {motion=motionEnabled()}
         }
         val listener=AccessibilityManager.TouchExplorationStateChangeListener {exploration=it}
-        context.contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),false,observer)
+        scales.forEach {context.contentResolver.registerContentObserver(Settings.Global.getUriFor(it),false,observer)}
         accessibility.addTouchExplorationStateChangeListener(listener)
         onDispose {context.contentResolver.unregisterContentObserver(observer);accessibility.removeTouchExplorationStateChangeListener(listener)}
     }

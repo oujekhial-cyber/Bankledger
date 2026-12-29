@@ -67,7 +67,11 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
     val density=LocalDensity.current.density
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
     val environment=rememberDockEnvironment()
-    val duration=if(settings.animations && environment.motion)config.animationMs else 0
+    val policy=LocalLauncherMotion.current
+    val duration=if(settings.animations && environment.motion)policy.duration(config.animationMs) else 0
+    LaunchedEffect(duration,policy.settings.placement) {
+        if(duration==0 || !policy.settings.placement)placements.values.forEach {it.job?.cancel();it.offset.snapTo(androidx.compose.ui.geometry.Offset.Zero)}
+    }
     val dockDescription=dockText(if(preview)"پیش‌نمایش داک" else "داک برنامه‌ها")
     val autoHide=config.autoHide && !preview && !environment.touchExploration
     LaunchedEffect(autoHide,config.hideSeconds,interaction,editing,manager,folderKey,drag?.item) {
@@ -144,7 +148,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                                     DisposableEffect(id,drag) {onDispose {if(!preview)drag?.cells?.remove(id)}}
                                     val hovered=drag?.item!=null && drag.cells[id]?.contains(drag.position)==true
                                     Box(Modifier.width(config.cellWidth.dp)
-                                        .dockPlacement(placements.getOrPut(id){DockPlacementState()},workspace.dock,duration,placementScope)
+                                        .dockPlacement(placements.getOrPut(id){DockPlacementState()},workspace.dock,if(policy.settings.placement)duration else 0,placementScope)
                                         .then(if(hovered)Modifier.border(2.dp,accentColor(settings.palette),RoundedCornerShape(config.corner.dp)) else Modifier)
                                         .onGloballyPositioned {if(!preview)drag?.cells?.set(id,it.boundsInRoot())}
                                         .graphicsLayer {alpha=if(drag?.item?.id==id && drag.item?.fromDock==true).35f else 1f}

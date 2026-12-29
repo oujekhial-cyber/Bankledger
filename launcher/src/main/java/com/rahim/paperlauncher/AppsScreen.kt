@@ -3,6 +3,8 @@ package com.rahim.paperlauncher
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.geometry.Offset
 import java.util.UUID
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -102,7 +104,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     val scope=rememberCoroutineScope()
     DrawerDragLifecycle(drag,organizing && openFolder==null && organizeApp==null,state)
     val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
-    val catalog=remember(apps) {apps.map {DrawerItem(it.component.flattenToString(),it.label,it.installedAt,it.category)}}
+    val catalog=remember(apps) {apps.map {DrawerItem(it.component.flattenToString(),it.label,it.installedAt,it.category,it.originalLabel)}}
     val activeCategory=if(d.categories && !organizing)category else "all"
     val selected=remember(catalog,settings.hidden,query,d,usage,activeCategory,quick) {
         DrawerCatalog.select(catalog,settings.hidden,query,d,usage,activeCategory,quick)
@@ -222,9 +224,11 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
     val id=(surfacePrefix ?: if(home)"home:" else "")+app.component.flattenToString()
     val density=LocalDensity.current.density
     DisposableEffect(id) { onDispose { surfaces.remove(id) } }
+    val interaction=remember {MutableInteractionSource()}
+    val pressScale=launcherPressScale(interaction)
     val colors=cardColors(s.palette)
     val tint=colors[(id.hashCode() and Int.MAX_VALUE)%colors.size]
-    BoxWithConstraints(Modifier.testTag("shortcut:"+id).fillMaxWidth().height(s.cardHeight.dp)
+    BoxWithConstraints(Modifier.graphicsLayer {scaleX=pressScale;scaleY=pressScale}.testTag("shortcut:"+id).fillMaxWidth().height(s.cardHeight.dp)
         .onGloballyPositioned { c->
             val b=c.boundsInRoot()
             if(b.width>0f && b.height>0f)surfaces[id]=RainSurface(id,b.left/density,b.top/density,b.right/density,b.bottom/density,
@@ -237,7 +241,7 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
             drawContent()
             if(s.iconGlass>0f) drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha=.18f*s.iconGlass),Color.Transparent,Color.White.copy(alpha=.025f*s.iconGlass))),cornerRadius=CornerRadius(s.corner.toFloat()))
         }
-        .combinedClickable(onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
+        .combinedClickable(interactionSource=interaction,indication=LocalIndication.current,onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
         val icon=minOf(s.iconSize.dp,maxHeight,if(s.showLabels) maxWidth*.46f else maxWidth)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=if(s.showLabels) Arrangement.Start else Arrangement.Center) {
             Image(app.icon.asImageBitmap(),contentDescription=if(s.showLabels)null else app.label,modifier=Modifier.size(icon).graphicsLayer {alpha=1f-s.iconGlass*.25f})
@@ -250,7 +254,7 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
 }
 
 @Composable
-internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onClose:()->Unit,onTransfer:((String)->Unit)?=null,onInfo:()->Unit) {
+internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onClose:()->Unit,onTransfer:((String)->Unit)?=null,onCustomize:(()->Unit)?=null,onInfo:()->Unit) {
     val id=app.component.flattenToString()
     var folderMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -271,6 +275,7 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 else {pin();workspace.moveApp(id,workspace.page)}
                 onClose()
             }) {Text(if(pinned)"حذف میان‌بر خانه" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
+            if(onCustomize!=null)TextButton(onClick={onClose();onCustomize()}){Text("نام و آیکون اختصاصی")}
             val inDock=id in workspace.dock
             TextButton(enabled=!s.dock.locked && (inDock || workspace.dock.size<DockLayout.CAPACITY),onClick={
                 if(inDock) workspace.removeFromDock(id) else workspace.addToDock(id)

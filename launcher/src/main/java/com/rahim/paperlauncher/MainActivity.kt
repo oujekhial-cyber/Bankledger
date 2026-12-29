@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 private val Ink = androidx.compose.ui.graphics.Color(0xFF101216)
-internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap, val installedAt:Long=0, val category:Int=-1)
+internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap, val installedAt:Long=0, val category:Int=-1, val originalLabel:String=label)
 
 class MainActivity : ComponentActivity() {
     private lateinit var updates:UpdateInstaller
@@ -75,6 +75,27 @@ class MainActivity : ComponentActivity() {
             result.onSuccess {pendingImport=it.first;pendingWorkspace=it.second}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست",Toast.LENGTH_LONG).show()}
         }
     }
+    private var iconTarget:String?=null
+    private var iconBusy by mutableStateOf(false)
+    private var iconRevision by mutableIntStateOf(0)
+    private val iconPicker=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
+        val id=iconTarget;iconTarget=null
+        if(uri!=null && id!=null)lifecycleScope.launch {
+            iconBusy=true
+            try {
+                val image=withContext(Dispatchers.IO) {LauncherIcons.importImage(this@MainActivity,uri)}
+                val current=settingsStore.value
+                val previous=current.icons.overrides.firstOrNull {it.component==id} ?: AppIconOverride(id)
+                val next=current.icons.replacing(previous.copy(image=image))
+                requireNotNull(next)
+                settingsStore.update(current.copy(icons=next))
+            } catch(e:kotlinx.coroutines.CancellationException) {throw e}
+            catch(_:Exception) {Toast.makeText(this@MainActivity,"عکس معتبر نیست، بیش از ۲ مگابایت است یا فضای آیکون‌ها پر است",Toast.LENGTH_LONG).show()}
+            finally {iconBusy=false}
+        }
+    }
+    private fun pickIcon(id:String) {iconTarget=id;iconPicker.launch(arrayOf("image/*"))}
+    override fun onSaveInstanceState(outState:Bundle) {outState.putString("icon-target",iconTarget);super.onSaveInstanceState(outState)}
     private lateinit var widgets: WidgetController
     override fun onStart() { super.onStart(); widgets.start() }
     override fun onStop() { widgets.stop(); super.onStop() }
@@ -121,6 +142,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        iconTarget=savedInstanceState?.getString("icon-target")
         if(!WorkspaceTransferJournal.recover(this))Toast.makeText(this,"بازیابی انتقال قبلی کامل نشد؛ پشتیبان را نگه دارید",Toast.LENGTH_LONG).show()
         updates = UpdateInstaller(this)
         workspace = WorkspaceStore(this)
@@ -166,20 +188,23 @@ class MainActivity : ComponentActivity() {
         try { startActivity(intent) }
         catch (_: Exception) { Toast.makeText(this, "امکان باز کردن این برنامه نیست", Toast.LENGTH_SHORT).show() }
     }
-    private fun loadApps(iconPack:String): List<AppEntry> {
+    private fun loadApps(iconPack:String,icons:IconSettings): List<AppEntry> {
         val pack=IconPacks.load(this,iconPack)
         val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(query, PackageManager.MATCH_ALL)
             .filter { it.activityInfo.packageName != packageName }
             .mapNotNull { info ->
                 try {
-                    val drawable = pack?.icon(ComponentName(info.activityInfo.packageName,info.activityInfo.name)) ?: info.loadIcon(packageManager)
-                    val bitmap = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
-                    drawable.setBounds(0, 0, 120, 120)
-                    drawable.draw(AndroidCanvas(bitmap))
-                    AppEntry(info.loadLabel(packageManager).toString(), ComponentName(info.activityInfo.packageName, info.activityInfo.name), bitmap,
+                    val component=ComponentName(info.activityInfo.packageName,info.activityInfo.name)
+                    val bitmap=LauncherIcons.render(component.flattenToString(),iconPack,icons) {
+                        val drawable=pack?.icon(component) ?: info.loadIcon(packageManager)
+                        Bitmap.createBitmap(120,120,Bitmap.Config.ARGB_8888).also {drawable.setBounds(0,0,120,120);drawable.draw(AndroidCanvas(it))}
+                    }
+                    val original=info.loadLabel(packageManager).toString()
+                    val label=icons.overrides.firstOrNull {it.component==component.flattenToString()}?.label?.takeIf {it.isNotBlank()} ?: original
+                    AppEntry(label,component,bitmap,
                         runCatching {packageManager.getPackageInfo(info.activityInfo.packageName,0).firstInstallTime}.getOrDefault(0L),
-                        if(Build.VERSION.SDK_INT>=26)info.activityInfo.applicationInfo.category else -1)
+                        if(Build.VERSION.SDK_INT>=26)info.activityInfo.applicationInfo.category else -1,original)
                 } catch (_: Exception) { null }
             }.distinctBy { it.component }.sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
@@ -194,6 +219,7 @@ class MainActivity : ComponentActivity() {
         var settingsSection by remember {mutableIntStateOf(-1)}
         var searchRequest by rememberSaveable { mutableIntStateOf(0) }
         var selected by remember { mutableStateOf<AppEntry?>(null) }
+        var customizing by rememberSaveable {mutableStateOf<String?>(null)}
         var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
         val power = remember { getSystemService(android.os.PowerManager::class.java) }
         var savingPower by remember { mutableStateOf(power.isPowerSaveMode) }
@@ -242,7 +268,8 @@ class MainActivity : ComponentActivity() {
             val orientation=if(s.portrait) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             if(requestedOrientation!=orientation) requestedOrientation=orientation
         }
-        LaunchedEffect(refresh,s.iconPack) { apps=withContext(Dispatchers.IO) {loadApps(s.iconPack)} }
+        LaunchedEffect(refresh,s.iconPack,iconRevision) {LauncherIcons.clearCache()}
+        LaunchedEffect(refresh,s.iconPack,s.icons,iconRevision) { apps=withContext(Dispatchers.IO) {loadApps(s.iconPack,s.icons)} }
         LaunchedEffect(signal) {settings=false;query="";home=true;selected=null;searchRequest=0;workspace.select(0)}
         BackHandler {
             when { selected!=null -> selected=null; settings -> settings=false; query.isNotEmpty() -> query=""; else -> {home=true;searchRequest=0} }
@@ -253,6 +280,8 @@ class MainActivity : ComponentActivity() {
             id to DrawerUsage(recent.getLong(id,0L),recent.getLong("count:$id",0L))
         }}
         val motion=rememberDockEnvironment()
+        val policy=LauncherMotion(s.motion,s.animations,motion.motion,active,savingPower)
+        CompositionLocalProvider(LocalLauncherMotion provides policy) {
         if(settings) {
             Surface(Modifier.fillMaxSize(),color=Ink) {
                 SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
@@ -261,7 +290,7 @@ class MainActivity : ComponentActivity() {
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset,
-                    initialSection=settingsSection,dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
+                    initialSection=settingsSection,onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
             }
         } else {
             Box(Modifier.fillMaxSize()) {
@@ -273,8 +302,7 @@ class MainActivity : ComponentActivity() {
                         TextButton(onClick={home=!home;query="";searchRequest=0}) {Text(if(home)"برنامه‌ها" else "خانه",color=accentColor(s.palette))}
                         TextButton(onClick={settings=true}) {Text("تنظیمات",color=accentColor(s.palette))}
                     }
-                    androidx.compose.animation.Crossfade(targetState=home,animationSpec=androidx.compose.animation.core.tween(if(s.animations && motion.motion)s.drawer.animationMs else 0),
-                        modifier=Modifier.weight(1f),label="launcher pages") { showHome ->
+                    LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
                             {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)}) {home=false;searchRequest=0}
                         else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
@@ -286,7 +314,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        selected?.let { app -> AppActions(app,s,workspace,settingsStore::update,{selected=null},onTransfer={id ->
+        customizing?.let {id -> apps.firstOrNull {it.component.flattenToString()==id}?.let {app ->
+            IconEditor(app,s,settingsStore::update,{pickIcon(id)},{customizing=null})
+        }}
+        selected?.let { app -> AppActions(app,s,workspace,settingsStore::update,{selected=null},onCustomize={customizing=app.component.flattenToString()},onTransfer={id ->
             val plan=DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page)
             if(plan==null || !WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan))
                 Toast.makeText(this@MainActivity,"انتقال انجام نشد یا ذخیره کامل نیست؛ پشتیبان را نگه دارید",Toast.LENGTH_LONG).show()
@@ -303,13 +334,14 @@ class MainActivity : ComponentActivity() {
             }){Text("بازیابی")}},
             dismissButton={TextButton(onClick={pendingImport=null}){Text("انصراف")}}) }
         updates.message?.let {message->AlertDialog(onDismissRequest={updates.message=null},title={Text("آپدیت لانچر")},text={Text(message)},confirmButton={TextButton(onClick={updates.message=null}){Text("بستن")}})}
-        if(wallpaperBusy || updates.busy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
+        if(wallpaperBusy || updates.busy || iconBusy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
             Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(28.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                     CircularProgressIndicator();Spacer(Modifier.height(16.dp));Text("در حال آماده‌سازی فایل…")
                 }
             }
         }
+    }
     }
     private fun openApp(app: AppEntry):Boolean = try {
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))

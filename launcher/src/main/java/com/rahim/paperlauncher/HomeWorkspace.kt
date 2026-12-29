@@ -28,13 +28,13 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,editing:Boolean,
-    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null) {
+    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null,page:Int=workspace.page) {
     val s=settings.cardPresentation()
     var openFolder by remember {mutableStateOf<String?>(null)}
     val appMap=remember(apps){apps.associateBy {it.component.flattenToString()}}
     val memberIds=workspace.folders.flatMap {it.members}.toSet()
-    val pinned=s.pinned.filter {it !in memberIds && workspace.pageOf(it)==workspace.page && it in appMap}
-    val folders=workspace.folders.filter {it.page==workspace.page}
+    val pinned=s.pinned.filter {it !in memberIds && workspace.pageOf(it)==page && it in appMap}
+    val folders=workspace.folders.filter {it.page==page}
     val density=LocalDensity.current.density
     CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(s.reference) androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.platform.LocalLayoutDirection.current) {
     Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.CenterStart) {
@@ -98,7 +98,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
         var name by remember(folder.id){mutableStateOf(folder.name)}
         var deleting by remember(folder.id){mutableStateOf(false)}
         AlertDialog(onDismissRequest={openFolder=null},title={Text(folder.name)},text={
-            Column(Modifier.heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.launcherFolderEntry(folder.id).heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(value=name,onValueChange={name=it.take(30)},label={Text("نام پوشه")},singleLine=true)
                 TextButton(onClick={workspace.renameFolder(folder.id,name)}){Text("ذخیرهٔ نام")}
                 val members=folder.members.filter {it in s.pinned}.mapNotNull {appMap[it]}

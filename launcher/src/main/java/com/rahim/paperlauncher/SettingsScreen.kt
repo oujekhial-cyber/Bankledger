@@ -32,13 +32,13 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,dockPreview:@Composable ()->Unit = {}) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {}) {
     var section by rememberSaveable { mutableIntStateOf(initialSection) }
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled=section>=0) {section=-1}
-    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک","فهرست برنامه‌ها")
-    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک","شبکه/فهرست، جستجو، دسته‌بندی و پوشه‌ها")
+    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک","فهرست برنامه‌ها","آیکون‌های اختصاصی","حرکت و انیمیشن")
+    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک","شبکه/فهرست، جستجو، دسته‌بندی و پوشه‌ها","نام، تصویر، شکل و حافظهٔ آیکون‌ها","سرعت، نوع گذار و کاهش حرکت")
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -80,6 +80,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         TextButton(onClick={section=8}){Text("تنظیمات مستقل فهرست برنامه‌ها")}
                         SettingChoices("سبک نمایش",s.visualStyle,listOf("reference" to "کارت‌های مرجع فیلم (پیش‌فرض)","classic" to "کارت‌های قبلی")) {onChange(s.copy(visualStyle=it))}
                         Text("کارت‌های رنگی، آیکون اصلی و وسط‌چین‌بودن ردیف‌های ناقص؛ سبک کپسولی جایگزین شده است.",style=MaterialTheme.typography.bodySmall)
+                        TextButton(onClick={section=9}){Text("نام، تصویر و شکل اختصاصی آیکون‌ها")}
                         SettingChoices("بستهٔ آیکون",s.iconPack,listOf("" to "آیکون اصلی برنامه")+iconPacks.map {it.key to it.value}) {onChange(s.copy(iconPack=it))}
                         Text("بسته‌های نصب‌شدهٔ دارای appfilter پشتیبانی می‌شوند. آیکون‌های بدون نگاشت از خود برنامه گرفته می‌شوند.",style=MaterialTheme.typography.bodySmall)
                         SettingSlider("تعداد ستون‌ها",s.columns.toFloat(),2f..5f) { onChange(s.copy(columns=it.roundToInt())) }
@@ -174,6 +175,38 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                             }
                         }
                         Text("برای افزودن به خانه، مخفی‌کردن یا اطلاعات سیستم، روی برنامه نگه دارید.")
+                    }
+                    9 -> {
+                        SettingTitle("آیکون‌های اختصاصی")
+                        Text("نام و تصویر دلخواه در خانه، داک، فهرست و پوشه‌ها مشترک است؛ برنامهٔ نصب‌شده تغییر نمی‌کند.")
+                        SettingChoices("شکل آیکون",s.icons.shape,listOf("system" to "اصلی/بسته","circle" to "دایره","rounded" to "مربع گرد","square" to "مربع")) {onChange(s.copy(icons=s.icons.copy(shape=it)))}
+                        Text("شکل روی تصویر رندرشده اعمال می‌شود؛ بازسازی لایه‌های داخلی تمام آیکون‌های تطبیقی نیست.",style=MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick=onClearIconCache,modifier=Modifier.testTag("icon-cache-clear")){Text("پاک‌سازی حافظهٔ موقت آیکون و بارگذاری دوباره")}
+                        Text("حداکثر ۶۴ برنامهٔ شخصی‌سازی‌شده؛ مجموع دادهٔ تصاویر در تنظیمات حداکثر ۳۶۰ هزار نویسه. پاک‌سازی حافظهٔ موقت تصاویر ذخیره‌شده را حذف نمی‌کند.",style=MaterialTheme.typography.bodySmall)
+                        var filter by rememberSaveable {mutableStateOf("")}
+                        OutlinedTextField(filter,{filter=it.take(60)},singleLine=true,label={Text("پیداکردن برنامه برای ویرایش")},modifier=Modifier.fillMaxWidth().testTag("icon-app-search"))
+                        appNames.filter {(id,name)->DrawerCatalog.matches(DrawerItem(id,name),filter)}.entries.sortedBy {it.value}.forEach {(id,name)->
+                            TextButton(onClick={onCustomizeIcon(id)},modifier=Modifier.testTag("icon-edit:"+id)){Text(name)}
+                        }
+                    }
+                    10 -> {
+                        SettingTitle("حرکت و انیمیشن")
+                        SettingToggle("انیمیشن‌های لانچر",s.animations) {onChange(s.copy(animations=it))}
+                        SettingChoices("نوع گذار",s.motion.style,listOf("fade" to "محو ملایم","slide" to "حرکت کوتاه و محو","none" to "بدون حرکت")) {onChange(s.copy(motion=s.motion.copy(style=it)))}
+                        SettingSlider("سرعت حرکت (%)",s.motion.speedPercent.toFloat(),50f..200f) {onChange(s.copy(motion=s.motion.copy(speedPercent=it.roundToInt())))}
+                        SettingToggle("ورود محتوای پوشه",s.motion.folders) {onChange(s.copy(motion=s.motion.copy(folders=it)))}
+                        SettingToggle("بازخورد فشردن کارت برنامه",s.motion.press) {onChange(s.copy(motion=s.motion.copy(press=it)))}
+                        SettingToggle("حرکت مرتب‌سازی داک",s.motion.placement) {onChange(s.copy(motion=s.motion.copy(placement=it)))}
+                        SettingToggle("کاهش حرکت در ذخیرهٔ نیرو",s.motion.reduceOnPowerSave) {onChange(s.copy(motion=s.motion.copy(reduceOnPowerSave=it)))}
+                        Text("خاموشی هر مقیاس انیمیشن سیستم و توقف Activity، حرکت لانچر را غیرفعال می‌کند. سرعت روی مدت‌های مستقل داک و فهرست اعمال می‌شود. حرکت Recents، بازشدن برنامه‌های دیگر و پنجره‌های سیستمی در اختیار لانچر نیست.",style=MaterialTheme.typography.bodySmall)
+                        var preview by remember {mutableIntStateOf(0)}
+                        TextButton(onClick={preview++},modifier=Modifier.testTag("motion-preview-button")){Text("اجرای پیش‌نمایش حرکت")}
+                        LauncherScene(preview,Modifier.fillMaxWidth().height(72.dp)) {value ->
+                            Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surfaceContainerHighest,shape=RoundedCornerShape(14.dp)) {
+                                Box(contentAlignment=Alignment.Center){Text("FasaLauncher · ${value+1}")}
+                            }
+                        }
+                        OutlinedButton(onClick={onChange(s.copy(animations=true,motion=MotionSettings()))}){Text("بازنشانی تنظیمات حرکت")}
                     }
                     8 -> {
                         val d=s.drawer

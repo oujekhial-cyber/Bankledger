@@ -4,7 +4,7 @@ import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
 
-internal data class DrawerItem(val id:String,val label:String,val installedAt:Long=0,val category:Int=-1)
+internal data class DrawerItem(val id:String,val label:String,val installedAt:Long=0,val category:Int=-1,val alias:String="")
 internal data class DrawerUsage(val lastLaunch:Long=0,val launches:Long=0)
 internal object DrawerCatalog {
     val categories=listOf("all","games","audio","video","photos","social","news","maps","productivity","accessibility","other")
@@ -16,7 +16,7 @@ internal object DrawerCatalog {
         }}.joinToString("").lowercase(Locale.ROOT).trim().replace(Regex("\\s+")," ")
     fun matches(item:DrawerItem,query:String):Boolean {
         val tokens=normalize(query).split(' ').filter {it.isNotEmpty()}
-        val label=normalize(item.label).replace(" ","")
+        val label=normalize(item.label+" "+item.alias).replace(" ","")
         val id=normalize(item.id).replace(" ","")
         return tokens.all {it in label || it in id}
     }

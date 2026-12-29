@@ -115,7 +115,9 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     if(s.showDate) Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=accentColor(s.palette))
                 }
             }
-            item("workspace:${workspace.page}") {HomeShortcuts(apps,s,workspace,editing && selectedWidget==null,surfaces,onChange,onOpen,onMenu,drag)}
+            item("workspace") {LauncherScene(workspace.page) {page ->
+                HomeShortcuts(apps,s,workspace,editing && selectedWidget==null && page==workspace.page,surfaces,onChange,onOpen,onMenu,if(page==workspace.page)drag else null,page)
+            }}
             items(widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page},key={ it }) { id ->
                 EditableWidget(id,widgets,workspace,selectedWidget==id,{selectedWidget=id;editing=true},{selectedWidget=null},surfaces)
             }

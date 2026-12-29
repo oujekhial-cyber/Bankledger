@@ -52,7 +52,7 @@ internal fun DrawerFolderDialog(id:String,apps:List<AppEntry>,s:LauncherSettings
     }}
     DrawerDragLifecycle(drag,!picker && !rename && !deleting && selected==null && error==null,state)
     Dialog(onDismissRequest=onClose) {
-        Surface(Modifier.fillMaxWidth().fillMaxHeight(.94f),shape=MaterialTheme.shapes.large) {
+        Surface(Modifier.launcherFolderEntry(id).fillMaxWidth().fillMaxHeight(.94f),shape=MaterialTheme.shapes.large) {
             Box(Modifier.fillMaxSize().onGloballyPositioned {origin=it.positionInRoot()}) {
                 Column(Modifier.fillMaxSize().padding(12.dp)) {
                     Text(folder.name,style=MaterialTheme.typography.titleLarge,maxLines=2)

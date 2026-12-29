@@ -98,7 +98,7 @@ internal fun DockFolderDialog(key:String,apps:List<AppEntry>,s:LauncherSettings,
     var deleting by remember {mutableStateOf(false)}
     val byId=apps.associateBy {it.component.flattenToString()}
     AlertDialog(onDismissRequest=onClose,title={Text(folder.name)},text={
-        Column(Modifier.heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.launcherFolderEntry(key).heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
             if(!s.dock.locked) {
                 OutlinedTextField(name,{name=it.take(30)},label={Text(dockText("نام پوشهٔ داک"))},singleLine=true,modifier=Modifier.testTag("dock-folder-name"))
                 TextButton(onClick={workspace.editDockFolder(key,name,folder.cover)}){Text(dockText("ذخیرهٔ نام پوشه"))}
