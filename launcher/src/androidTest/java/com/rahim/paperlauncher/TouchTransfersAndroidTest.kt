@@ -96,6 +96,11 @@ class TouchTransfersAndroidTest {
             compose.runOnIdle {assertEquals(listOf(ids[1],ids[2],ids[0]),WorkspaceStore(context).dock)}
             compose.onNodeWithTag(source).performTouchInput {down(center);advanceEventTime(800);moveTo(Offset(-1000f,-1000f),400);up()}
             compose.runOnIdle {assertEquals(listOf(ids[1],ids[2],ids[0]),WorkspaceStore(context).dock)}
+            compose.onNodeWithTag(source).performTouchInput {
+                down(0,center);advanceEventTime(800);down(1,center+Offset(5f,5f));advanceEventTime(50);up(1);up(0)
+            }
+            compose.runOnIdle {assertEquals(listOf(ids[1],ids[2],ids[0]),WorkspaceStore(context).dock)}
+            compose.onNodeWithText("اطلاعات و مدیریت برنامه در سیستم").assertDoesNotExist()
         } finally {scenario.close()}
     }
     @Test fun dockReordersDirectlyWithoutEditModeLtr() {dock("en")}
