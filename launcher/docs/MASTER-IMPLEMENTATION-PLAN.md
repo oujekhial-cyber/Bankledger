@@ -163,3 +163,10 @@ Release/JVM/lint: `52458163927` موفق؛ Android 12: `52461603883` موفق ب
 Drawer now has independent migrated/persisted settings, responsive grid/list, normalized Persian/English search, metadata categories, name/install/local recent/frequent sorts, explicit folder management, fa/en body localization and motion-respecting page duration. Existing AppCard/rail/Home/Dock infrastructure is retained. Exact scope, evidence and limitations: [DRAWER.md](DRAWER.md).
 
 Source85214b7: Build52471735480 SUCCESS; API3152471735413 SUCCESS, 21 tests with zero failures/errors and all capture/reinstall phases completed. This is not full phase1/MASTER acceptance. Physical-device upgrade, active-motion/TalkBack/OEM/performance acceptance remains open; picker folder management is not drag/drop folder management. No financial app changes.
+
+
+## Drawer folder completion 0.11.1 — latest status
+
+Source `bfa06b0` completes the prior picker-only limitation with real app→folder and app→app grouping, folder/member drag ordering, dialog extraction to the drawer, root-owned edge-scroll gestures and button alternatives. Hidden/missing members and full/stale destinations have non-destructive handling; folder order persists in existing settings backup. See [DRAWER.md](DRAWER.md) for use, architecture, intermediate failure/fix and exact limits.
+
+Build `52476104650` SUCCESS; API31 `52476104626` SUCCESS with **26 tests, zero failures/errors**, all capture/reinstall phases complete. This supersedes the earlier statement that drawer folder management is picker-only. It does not establish physical-device acceptance or complete all remaining MASTER sections. Financial `app/`, permanent signing identity and application ID remain unchanged.

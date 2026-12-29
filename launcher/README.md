@@ -32,3 +32,8 @@ gradle :launcher:assembleDebug :launcher:testDebugUnitTest :launcher:lintDebug
 ## FasaLauncher 0.10 — integrated dock
 
 See [Dock guide, acceptance evidence and limits](docs/DOCK.md). This release adds dock folders and app-icon covers, edit-mode drag/reorder and Home transfers, session undo/redo, independent glass/color presentation, auto-hide, reduced-motion handling, Persian/English dock UI, and replayable cross-store transfers/backups. The financial `app` module is unchanged. Release build and 19 API-31 device tests passed; owner-device upgrade, visual acceptance and hardware power/frame profiling remain open.
+
+
+## FasaLauncher 0.11.1 — integrated drawer and folder interaction
+
+See [Drawer guide, architecture, acceptance evidence and limits](docs/DRAWER.md). Independent grid/list settings, normalized Persian/English search, metadata categories, install/local recent/frequent sorting and folders now include real drag grouping/reordering/extraction, viewport edge scrolling and button alternatives. Build/JVM/lint/stable-signing checks and all **26 API-31 tests** passed. Physical-device upgrade, TalkBack, visual-motion and hardware-performance acceptance remain open; this is not full MASTER completion.
