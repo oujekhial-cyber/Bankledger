@@ -2,7 +2,10 @@ package com.rahim.paperlauncher
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,7 +43,7 @@ internal class DrawerDragController {
     var onDrop:(DrawerDragItem,DrawerTarget)->Unit={_,_->}
     fun targetAt(point:Offset):DrawerTarget?=targets.entries.firstOrNull {it.value.width>0f && it.value.height>0f && it.value.contains(point)}?.key
     fun begin(item:DrawerDragItem,point:Offset) {this.item=item;position=point}
-    fun move(delta:Offset) {position+=delta}
+    fun moveTo(point:Offset) {position=point}
     fun cancel() {item=null}
     fun finish() {
         val payload=item ?: return
@@ -57,14 +60,26 @@ internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boo
     var origin by remember {mutableStateOf(Offset.Zero)}
     val currentPayload by rememberUpdatedState(payload)
     onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,enabled) {
-        if(enabled)detectDragGesturesAfterLongPress(
-            onDragStart={local ->
-                val point=origin+local
-                val item=controller.targetAt(point)?.let(currentPayload)
-                if(item!=null)controller.begin(item,point)
-            },
-            onDrag={change,amount->if(controller.item!=null) {change.consume();controller.move(amount)}},
-            onDragEnd=controller::finish,onDragCancel=controller::cancel)
+        if(enabled)awaitEachGesture {
+            val down=awaitFirstDown(requireUnconsumed=false)
+            val held=awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            val point=origin+held.position
+            val item=controller.targetAt(point)?.let(currentPayload) ?: return@awaitEachGesture
+            controller.begin(item,point)
+            try {
+                while(true) {
+                    // Consume BEFORE the nested LazyColumn's scrollable sees vertical moves.
+                    // A Main-pass detector on an ancestor loses upward/downward drags to it.
+                    val event=awaitPointerEvent(PointerEventPass.Initial)
+                    val change=event.changes.firstOrNull {it.id==held.id} ?: break
+                    if(event.changes.count {it.pressed}>1)break
+                    if(change.isConsumed)break
+                    controller.moveTo(origin+change.position)
+                    change.consume()
+                    if(!change.pressed) {controller.finish();break}
+                }
+            } finally {controller.cancel()}
+        }
     }
 }
 internal fun Modifier.drawerDragFeedback(controller:DrawerDragController,target:DrawerTarget,enabled:Boolean):Modifier=composed {

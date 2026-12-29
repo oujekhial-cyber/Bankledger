@@ -57,7 +57,7 @@ internal fun DrawerFolderDialog(id:String,apps:List<AppEntry>,s:LauncherSettings
                 Column(Modifier.fillMaxSize().padding(12.dp)) {
                     Text(folder.name,style=MaterialTheme.typography.titleLarge,maxLines=2)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
-                        TextButton(onClick={rename=true}){Text(drawerText("تغییر نام پوشه"))}
+                        TextButton(onClick={name=folder.name;rename=true}){Text(drawerText("تغییر نام پوشه"))}
                         TextButton(onClick={picker=true}){Text(drawerText("انتخاب برنامه‌های پوشه"))}
                     }
                     Row(Modifier.fillMaxWidth()) {
