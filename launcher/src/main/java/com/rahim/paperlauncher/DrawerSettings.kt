@@ -19,9 +19,13 @@ internal data class DrawerSettings(
                 folder.copy(name=folder.name.trim().take(40).ifEmpty {"پوشه"},members=folder.members.filter {it.length in 1..300}.distinct().take(64).filter {members.add(it)})
             })
     }
-    fun withFolderMembers(id:String,selected:List<String>)=copy(folders=folders.map {
-        if(it.id==id)it.copy(members=selected) else it.copy(members=it.members-selected.toSet())
-    }).validated()
+    fun withFolderMembers(id:String,selected:List<String>):DrawerSettings {
+        if(folders.none {it.id==id})return this
+        val accepted=selected.filter {it.length in 1..300}.distinct().take(64)
+        return copy(folders=folders.map {
+            if(it.id==id)it.copy(members=accepted) else it.copy(members=it.members-accepted.toSet())
+        }).validated()
+    }
     fun encode():JSONObject {
         val d=validated()
         return JSONObject().put("columns",d.columns).put("iconSize",d.iconSize).put("cardHeight",d.cardHeight)

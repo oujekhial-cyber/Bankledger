@@ -29,6 +29,10 @@ class DrawerSettingsTest {
             .withFolderMembers("b",listOf("x","y"))
         assertTrue(d.folders[0].members.isEmpty());assertEquals(listOf("x","y"),d.folders[1].members)
     }
+    @Test fun missingDestinationNeverRemovesMembership() {
+        val d=DrawerSettings(folders=listOf(DrawerFolder("a","A",listOf("x"))))
+        assertEquals(d,d.withFolderMembers("missing",listOf("x")))
+    }
     @Test fun malformedOptionalArraysAreSafe() {
         assertTrue(DrawerSettings.decode(JSONObject("""{"folders":[null,42,{"id":"ok","members":[null,7,"a"]}]}""")).folders.single().members==listOf("a"))
     }
