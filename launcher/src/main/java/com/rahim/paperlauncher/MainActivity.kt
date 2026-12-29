@@ -219,6 +219,9 @@ class MainActivity : ComponentActivity() {
         var settingsSection by remember {mutableIntStateOf(-1)}
         var searchRequest by rememberSaveable { mutableIntStateOf(0) }
         var selected by remember { mutableStateOf<AppEntry?>(null) }
+        var homeManager by remember {mutableStateOf(false)}
+        var noteEditor by rememberSaveable {mutableStateOf(false)}
+        var noteId by rememberSaveable {mutableStateOf<String?>(null)}
         var customizing by rememberSaveable {mutableStateOf<String?>(null)}
         var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
         val power = remember { getSystemService(android.os.PowerManager::class.java) }
@@ -235,6 +238,7 @@ class MainActivity : ComponentActivity() {
                 "search" -> { home=false;searchRequest++ }
                 "settings" -> {settingsSection=-1;settings=true}
                 "dockSettings" -> {settingsSection=7;settings=true}
+                "manageHome" -> {homeManager=true}
                 "drawerSettings" -> {settingsSection=8;settings=true}
                 "default" -> chooseHome()
                 "wallpaper" -> wallpaperPicker.launch(arrayOf("image/*"))
@@ -290,7 +294,7 @@ class MainActivity : ComponentActivity() {
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset,
-                    initialSection=settingsSection,onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
+                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
             }
         } else {
             Box(Modifier.fillMaxSize()) {
@@ -304,7 +308,7 @@ class MainActivity : ComponentActivity() {
                     }
                     LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
-                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)}) {home=false;searchRequest=0}
+                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true}) {home=false;searchRequest=0}
                         else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
                     }
                 }
@@ -314,6 +318,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if(homeManager)HomeManager(s,workspace.snapshot(),apps,{edit ->
+            HomeEdits.plan(settingsStore.value,workspace.snapshot(),edit)?.let {WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,it)} ?: false
+        },{homeManager=false})
+        if(noteEditor)NoteEditor(noteId,s,workspace.pages,workspace.page,settingsStore::update,{noteEditor=false;noteId=null})
         customizing?.let {id -> apps.firstOrNull {it.component.flattenToString()==id}?.let {app ->
             IconEditor(app,s,settingsStore::update,{pickIcon(id)},{customizing=null})
         }}
@@ -325,7 +333,7 @@ class MainActivity : ComponentActivity() {
             safelyStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+app.component.packageName)))
         } }
         pendingImport?.let { candidate -> AlertDialog(onDismissRequest={pendingImport=null},title={Text("بازیابی تنظیمات؟")},
-            text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. عکس و خود ویجت‌ها منتقل نمی‌شوند.")},
+            text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. والپیپر و اتصال ویجت‌های اندروید منتقل نمی‌شود؛ آیکون‌های اختصاصی و یادداشت‌های داخلی در فایل موجودند.")},
             confirmButton={TextButton(onClick={
                 val snapshot=pendingWorkspace?.let(WorkspaceCodec::decode) ?: workspace.snapshot()
                 val saved=WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,DockTransferPlan(candidate,snapshot))

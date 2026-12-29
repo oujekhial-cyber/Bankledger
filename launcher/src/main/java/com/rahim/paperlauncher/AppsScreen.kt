@@ -259,8 +259,8 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
     var folderMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     val pinned=id in s.pinned
-    val canPin=pinned || s.pinned.size<64
-    fun pin() { if(!pinned) onChange(s.copy(pinned=s.pinned+id)) }
+    val canPin=!s.homeLocked && (pinned || s.pinned.size<64)
+    fun pin() { if(!s.homeLocked && !pinned) onChange(s.copy(pinned=s.pinned+id)) }
     AlertDialog(onDismissRequest=onClose,title={Text(app.label)},text={Column(Modifier.heightIn(max=460.dp).verticalScroll(rememberScrollState())) {
         if(folderMode) {
             OutlinedTextField(value=name,onValueChange={name=it.take(30)},label={Text("نام پوشهٔ جدید")},singleLine=true)
@@ -274,7 +274,7 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 if(pinned) {onChange(s.copy(pinned=s.pinned-id));workspace.removeFromFolder(id)}
                 else {pin();workspace.moveApp(id,workspace.page)}
                 onClose()
-            }) {Text(if(pinned)"حذف میان‌بر خانه" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
+            }) {Text(if(pinned)"حذف میان‌بر خانه" else if(s.homeLocked)"چیدمان خانه قفل است" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
             if(onCustomize!=null)TextButton(onClick={onClose();onCustomize()}){Text("نام و آیکون اختصاصی")}
             val inDock=id in workspace.dock
             TextButton(enabled=!s.dock.locked && (inDock || workspace.dock.size<DockLayout.CAPACITY),onClick={
@@ -291,6 +291,7 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 onTransfer(id);onClose()
             }) {Text("انتقال میان‌بر داک به خانه")}
             if(s.dock.locked)Text("چیدمان داک قفل است")
+            if(s.homeLocked)Text("چیدمان خانه قفل است؛ اجرای برنامه و ویرایش متن یادداشت آزاد است.")
             workspace.dockFolders.forEach {folder ->
                 TextButton(enabled=!s.dock.locked && (folder.members.size<64 || id in folder.members),
                     onClick={workspace.addToDockFolder(folder.key,id);onClose()}){Text("افزودن به پوشهٔ داک: ${folder.name}")}
@@ -299,11 +300,11 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
             if(pinned) {
                 Text("انتقال به صفحه")
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    repeat(workspace.pages) { page->TextButton(onClick={workspace.moveApp(id,page);onClose()}){Text("${page+1}")} }
+                    repeat(workspace.pages) { page->TextButton(enabled=!s.homeLocked,onClick={workspace.moveApp(id,page);onClose()}){Text("${page+1}")} }
                 }
-                TextButton(onClick={workspace.removeFromFolder(id);onClose()}) {Text("بیرون آوردن از پوشه")}
+                TextButton(enabled=!s.homeLocked,onClick={workspace.removeFromFolder(id);onClose()}) {Text("بیرون آوردن از پوشه")}
             }
-            TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);workspace.hideFromDock(id);workspace.clearDockHistory();onClose()}){Text("مخفی‌کردن از این لانچر")}
+            TextButton(enabled=!s.homeLocked || !pinned,onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);workspace.hideFromDock(id);workspace.clearDockHistory();onClose()}){Text("مخفی‌کردن از این لانچر")}
             TextButton(onClick={onClose();onInfo()}){Text("اطلاعات و مدیریت برنامه در سیستم")}
         }
     }},confirmButton={TextButton(onClick=onClose){Text("بستن")}})

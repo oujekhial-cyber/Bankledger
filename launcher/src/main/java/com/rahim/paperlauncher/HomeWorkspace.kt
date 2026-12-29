@@ -48,7 +48,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                     DisposableEffect(key){onDispose{surfaces.remove(key)}}
                     Column(Modifier.weight(1f).height(s.cardHeight.dp).onGloballyPositioned {c->
                         val p=c.positionInRoot();surfaces[key]=RainSurface(key,p.x/density,p.y/density,(p.x+c.size.width)/density,(p.y+c.size.height)/density,s.corner.toFloat())
-                    }.dockDraggable(drag,DockDragItem("home-folder:"+folder.id,false,folder.name),editing && !s.dock.locked)
+                    }.dockDraggable(drag,DockDragItem("home-folder:"+folder.id,false,folder.name),editing && !s.homeLocked && !s.dock.locked)
                         .background(accentColor(s.palette).copy(alpha=.22f),RoundedCornerShape(s.corner.dp))
                         .combinedClickable(onClick={openFolder=folder.id},onLongClick=if(editing)null else ({openFolder=folder.id})).padding(6.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
@@ -82,7 +82,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                                 val all=s.pinned.toMutableList();java.util.Collections.swap(all,all.indexOf(id),all.indexOf(target));onChange(settings.copy(pinned=all))
                                 dx=0f;dy=0f
                             })
-                        }.dockDraggable(drag,DockDragItem(id,false,appMap.getValue(id).label),editing)) {
+                        }.dockDraggable(drag,DockDragItem(id,false,appMap.getValue(id).label),editing && !s.homeLocked)) {
                         AppCard(appMap.getValue(id),s,surfaces,onOpen,onMenu,home=true,allowMenu=!editing)
                     }
                 }
@@ -100,7 +100,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
         AlertDialog(onDismissRequest={openFolder=null},title={Text(folder.name)},text={
             Column(Modifier.launcherFolderEntry(folder.id).heightIn(max=440.dp).verticalScroll(rememberScrollState())) {
                 OutlinedTextField(value=name,onValueChange={name=it.take(30)},label={Text("نام پوشه")},singleLine=true)
-                TextButton(onClick={workspace.renameFolder(folder.id,name)}){Text("ذخیرهٔ نام")}
+                TextButton(enabled=!s.homeLocked,onClick={workspace.renameFolder(folder.id,name)}){Text("ذخیرهٔ نام")}
                 val members=folder.members.filter {it in s.pinned}.mapNotNull {appMap[it]}
                 if(members.isEmpty())Text("برای افزودن برنامه، روی برنامهٔ دلخواه نگه دارید و این پوشه را انتخاب کنید.")
                 members.forEach {app->
@@ -108,13 +108,13 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                         TextButton(onClick={openFolder=null;onOpen(app)},modifier=Modifier.weight(1f)) {
                             Image(app.icon.asImageBitmap(),null,Modifier.size(32.dp));Spacer(Modifier.width(8.dp));Text(app.label)
                         }
-                        TextButton(onClick={workspace.removeFromFolder(app.component.flattenToString())}){Text("بیرون")}
+                        TextButton(enabled=!s.homeLocked,onClick={workspace.removeFromFolder(app.component.flattenToString())}){Text("بیرون")}
                     }
                 }
                 Text("انتقال پوشه به صفحه")
-                Row {repeat(workspace.pages){page->TextButton(onClick={workspace.moveFolder(folder.id,page);openFolder=null}){Text("${page+1}")}}}
-                TextButton(onClick={deleting=true}){Text("حذف پوشه و حفظ میان‌برها")}
-                if(deleting)TextButton(onClick={workspace.deleteFolder(folder.id);openFolder=null}){Text("تأیید حذف پوشه")}
+                Row {repeat(workspace.pages){page->TextButton(enabled=!s.homeLocked,onClick={workspace.moveFolder(folder.id,page);openFolder=null}){Text("${page+1}")}}}
+                TextButton(enabled=!s.homeLocked,onClick={deleting=true}){Text("حذف پوشه و حفظ میان‌برها")}
+                if(deleting && !s.homeLocked)TextButton(onClick={workspace.deleteFolder(folder.id);openFolder=null}){Text("تأیید حذف پوشه")}
             }
         },confirmButton={TextButton(onClick={openFolder=null}){Text("بستن")}})
     }

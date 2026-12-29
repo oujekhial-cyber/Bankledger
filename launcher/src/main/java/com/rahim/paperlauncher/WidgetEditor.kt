@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.*
 
 @Composable
-internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceStore,selected:Boolean,onSelect:()->Unit,onDone:()->Unit,surfaces:MutableMap<String,RainSurface>) {
+internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceStore,selected:Boolean,onSelect:()->Unit,onDone:()->Unit,surfaces:MutableMap<String,RainSurface>,locked:Boolean=false) {
     val density=LocalDensity.current.density
     val key="widget:$id"
     val info=widgets.info(id)
@@ -36,7 +36,7 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
     val minW=max(40,((info?.minResizeWidth?.takeIf {it>0} ?: info?.minWidth ?: 40)/density).roundToInt())
     val maxH=if(android.os.Build.VERSION.SDK_INT>=31 && (info?.maxResizeHeight ?: 0)>0)min(480,(info!!.maxResizeHeight/density).roundToInt()).coerceAtLeast(minH) else 480
     val finishMove:()->Unit = {
-        if(abs(dx)+abs(dy)>4*density) {
+        if(!locked && abs(dx)+abs(dy)>4*density) {
             if(abs(dx)>100*density)workspace.moveWidget(id,workspace.page+if(dx>0)1 else -1)
             else {
                 val visible=widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page}
@@ -59,8 +59,8 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                 .onGloballyPositioned {c->val p=c.positionInRoot();surfaces[key]=RainSurface(key,p.x/density,p.y/density,(p.x+c.size.width)/density,(p.y+c.size.height)/density,12f)}) {
                 if(info!=null)AndroidView(factory={widgets.createView(id)},modifier=Modifier.fillMaxSize(),update={view->
                     (view as? TouchWidgetView)?.let {host->
-                        host.onEdit={currentSelect()}
-                        host.onEditDrag={x,y->dx=(dx+x).coerceIn(-300*density,300*density);dy=(dy+y).coerceIn(-800*density,800*density)}
+                        host.onEdit={if(!locked)currentSelect()}
+                        host.onEditDrag={x,y->if(!locked) {dx=(dx+x).coerceIn(-300*density,300*density);dy=(dy+y).coerceIn(-800*density,800*density)}}
                         host.onEditDrop=finishMove
                         host.onEditCancel={dx=0f;dy=0f}
                     }
@@ -69,14 +69,14 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                         if(width>0 && view.tag!=Pair(width,height)) {widgets.setSize(view,width,height);view.tag=Pair(width,height)}
                     }
                 }) else Text("این ویجت در دسترس نیست؛ نگه دارید تا حذف شود.",modifier=Modifier.padding(12.dp))
-                if(selected || info==null)Box(Modifier.fillMaxSize().testTag("widget-move:$id")
+                if(!locked && (selected || info==null))Box(Modifier.fillMaxSize().testTag("widget-move:$id")
                     .pointerInput(id,selected,workspace.page) {
                         detectDragGestures(onDrag={change,drag->change.consume();dx=(dx+drag.x).coerceIn(-300*density,300*density);dy=(dy+drag.y).coerceIn(-800*density,800*density)},
                             onDragCancel={dx=0f;dy=0f},onDragEnd={
                                 finishMove()
                             })
                     })
-                if(selected && (canX || canY))Box(Modifier.align(Alignment.BottomEnd).size(48.dp).testTag("widget-resize:$id")
+                if(!locked && selected && (canX || canY))Box(Modifier.align(Alignment.BottomEnd).size(48.dp).testTag("widget-resize:$id")
                     .background(Color(0xFF8EBEFF),RoundedCornerShape(topStart=16.dp,bottomEnd=12.dp))
                     .pointerInput(id,canX,canY,available,minFraction,maxFraction,minH,maxH) {
                         var resizeH=height.toFloat();var resizeW=fraction
@@ -88,7 +88,7 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                     },contentAlignment=Alignment.Center) {Text("↘",color=Color(0xFF102039))}
             }
         }
-        if(selected) {
+        if(selected && !locked) {
             Row(Modifier.fillMaxWidth().background(Color(0xE6222D43),RoundedCornerShape(12.dp)),verticalAlignment=Alignment.CenterVertically) {
                 TextButton(onClick=onDone){Text("تمام")}
                 if(info?.configure!=null)TextButton(onClick={widgets.edit(id)}){Text("تنظیم")}
@@ -97,10 +97,10 @@ internal fun EditableWidget(id:Int,widgets:WidgetController,workspace:WorkspaceS
                 Text("نگه‌دار و جابه‌جا کن",style=MaterialTheme.typography.labelSmall,modifier=Modifier.padding(6.dp))
             }
         }
-        if(selected) {
+        if(selected && !locked) {
             Text(if(canX || canY)"دستگیرهٔ گوشه: تغییر اندازه · کشیدن افقی بیش از ۱۰۰dp: انتقال به صفحهٔ کناری" else "سازندهٔ این ویجت تغییر اندازه را پشتیبانی نمی‌کند؛ جابه‌جایی همچنان فعال است.",style=MaterialTheme.typography.bodySmall)
             Row {repeat(workspace.pages){page->TextButton(onClick={workspace.moveWidget(id,page);onDone()}){Text("صفحه ${page+1}")}}}
         }
     }
-    if(remove)AlertDialog(onDismissRequest={remove=false},title={Text("حذف ویجت از خانه؟")},text={Text("خود برنامه و داده‌هایش حذف نمی‌شود.")},confirmButton={TextButton(onClick={widgets.remove(id);onDone();remove=false}){Text("حذف")}},dismissButton={TextButton(onClick={remove=false}){Text("انصراف")}})
+    if(remove && !locked)AlertDialog(onDismissRequest={remove=false},title={Text("حذف ویجت از خانه؟")},text={Text("خود برنامه و داده‌هایش حذف نمی‌شود.")},confirmButton={TextButton(onClick={widgets.remove(id);onDone();remove=false}){Text("حذف")}},dismissButton={TextButton(onClick={remove=false}){Text("انصراف")}})
 }

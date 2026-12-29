@@ -42,7 +42,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
-    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onApps: () -> Unit) {
+    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onApps: () -> Unit) {
     var homeMenu by remember {mutableStateOf(false)}
     var selectedWidget by remember {mutableStateOf<Int?>(null)}
     var picker by remember { mutableStateOf(false) }
@@ -57,7 +57,8 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     }
     fun transferToHome(id:String) {applyTransfer(DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page))}
     SideEffect {
-        drag.onDrop={item,point ->
+        drag.onDrop=drop@{item,point ->
+            if(s.homeLocked && (!item.fromDock || !drag.dockBounds.contains(point)))return@drop
             if(!item.fromDock && drag.homeBounds.contains(point)) {
                 val target=drag.homeCells.entries.firstOrNull {it.value.contains(point)}?.key
                 if(target!=null && target!=item.id && target in s.pinned && item.id in s.pinned) {
@@ -76,7 +77,10 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             }
         }
     }
-    LaunchedEffect(editing,s.dock.locked) {if(!editing || s.dock.locked)drag.cancel()}
+    LaunchedEffect(editing,s.dock.locked,s.homeLocked) {
+        if(!editing || s.dock.locked || s.homeLocked)drag.cancel()
+        if(s.homeLocked) {selectedWidget=null;picker=false;removePage=false}
+    }
     BackHandler(enabled=homeMenu || selectedWidget!=null || editing) {homeMenu=false;selectedWidget=null;editing=false;drag.cancel()}
     var now by remember { mutableStateOf(Date()) }
     val density = LocalDensity.current.density
@@ -84,7 +88,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 60000-System.currentTimeMillis()%60000) } }
     Box(Modifier.fillMaxSize().onGloballyPositioned {rootOrigin=it.boundsInRoot().topLeft}) {
     Column(Modifier.fillMaxSize()) {
-        if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text("پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
+        if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text(if(s.homeLocked)"پایان ویرایش داک" else "پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
         LazyColumn(Modifier.weight(1f).onGloballyPositioned {drag.homeBounds=it.boundsInRoot()}.testTag("home-surface")
             .pointerInput(s.homeTouchMenu) {detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onLongPress={homeMenu=true})},contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             item("clock") {
@@ -116,29 +120,32 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 }
             }
             item("workspace") {LauncherScene(workspace.page) {page ->
-                HomeShortcuts(apps,s,workspace,editing && selectedWidget==null && page==workspace.page,surfaces,onChange,onOpen,onMenu,if(page==workspace.page)drag else null,page)
+                HomeShortcuts(apps,s,workspace,editing && !s.homeLocked && selectedWidget==null && page==workspace.page,surfaces,onChange,onOpen,onMenu,if(page==workspace.page)drag else null,page)
             }}
+            items(s.notes.items.filter {it.page.coerceAtMost(workspace.pages-1)==workspace.page},key={"note:"+it.id}) {note ->
+                NoteWidget(note,s,surfaces,{onEditNote(note.id)})
+            }
             items(widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page},key={ it }) { id ->
-                EditableWidget(id,widgets,workspace,selectedWidget==id,{selectedWidget=id;editing=true},{selectedWidget=null},surfaces)
+                EditableWidget(id,widgets,workspace,!s.homeLocked && selectedWidget==id,{if(!s.homeLocked){selectedWidget=id;editing=true}},{selectedWidget=null},surfaces,locked=s.homeLocked)
             }
             item("empty-space") {
                 Box(Modifier.fillMaxWidth().heightIn(min=160.dp).testTag("home-empty")
                     .semantics {onClick(label="بازکردن منوی خانه") {homeMenu=true;true}}
                     .pointerInput(s.homeTouchMenu) {detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onLongPress={homeMenu=true})},contentAlignment=Alignment.Center) {
-                    if(s.pinned.isEmpty() && widgets.ids.isEmpty())Text("برای منوی خانه، فضای خالی را لمس کنید یا نگه دارید.",color=Color(0xFFB9AFBE),style=MaterialTheme.typography.bodySmall)
+                    if(s.pinned.isEmpty() && widgets.ids.isEmpty() && s.notes.items.isEmpty())Text("برای منوی خانه، فضای خالی را لمس کنید یا نگه دارید.",color=Color(0xFFB9AFBE),style=MaterialTheme.typography.bodySmall)
                 }
             }
         }
         if(workspace.pages>1 || editing) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
             repeat(workspace.pages) {index->FilterChip(selected=workspace.page==index,onClick={workspace.select(index)},label={Text("${index+1}")},modifier=Modifier.padding(horizontal=3.dp))}
-            if(editing) {
+            if(editing && !s.homeLocked) {
                 TextButton(enabled=workspace.pages<5,onClick=workspace::addPage){Text("+ صفحه")}
                 TextButton(enabled=workspace.pages>1,onClick={removePage=true}){Text("− صفحه")}
             }
         }
         DockBar(apps,s,workspace,surfaces,onOpen,onMenu,editing=editing,onEditingChange={editing=it},drag=drag,
             onToHome=::transferToHome,onSettings={onAction("dockSettings")})
-        if(editing) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
+        if(editing && !s.homeLocked) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
 
     }
     drag.item?.let {item ->
@@ -161,12 +168,15 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 "افزودن ویجت" to {homeMenu=false;picker=true},"ویرایش خانه و صفحه‌ها" to {homeMenu=false;editing=true},
                 "پس‌زمینه" to {homeMenu=false;onAction("wallpaper")},"انتخاب لانچر پیش‌فرض" to {homeMenu=false;onAction("default")},
                 "تنظیمات" to {homeMenu=false;onAction("settings")})
-            actions.forEach {(title,run)->TextButton(onClick=run,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(title,modifier=Modifier.fillMaxWidth())}}
+            TextButton(onClick={homeMenu=false;onAction("manageHome")},modifier=Modifier.testTag("home-manage")){Text("مدیریت گروهی خانه")}
+            TextButton(enabled=!s.homeLocked && s.notes.items.size<20,onClick={homeMenu=false;onEditNote(null)},modifier=Modifier.testTag("home-add-note")){Text("افزودن یادداشت")}
+            TextButton(onClick={onChange(s.copy(homeLocked=!s.homeLocked));homeMenu=false},modifier=Modifier.testTag("home-lock")){Text(if(s.homeLocked)"بازکردن قفل چیدمان خانه" else "قفل چیدمان خانه")}
+            actions.forEach {(title,run)->TextButton(enabled=!s.homeLocked || title !in listOf("افزودن ویجت","ویرایش خانه و صفحه‌ها"),onClick=run,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(title,modifier=Modifier.fillMaxWidth())}}
             Spacer(Modifier.height(24.dp))
         }
     }
     if(removePage) AlertDialog(onDismissRequest={removePage=false},title={Text("حذف آخرین صفحه؟")},text={Text("میان‌برها، پوشه‌ها و ویجت‌های آن به صفحهٔ قبلی منتقل می‌شوند؛ حذف نمی‌شوند.")},
-        confirmButton={TextButton(onClick={workspace.removeLastPage();removePage=false}){Text("انتقال و حذف صفحه")}},dismissButton={TextButton(onClick={removePage=false}){Text("انصراف")}})
+        confirmButton={TextButton(onClick={applyTransfer(HomeEdits.plan(s,workspace.snapshot(),HomeEdit.RemoveLastPage));removePage=false}){Text("انتقال و حذف صفحه")}},dismissButton={TextButton(onClick={removePage=false}){Text("انصراف")}})
     if(picker) {
         val providers=remember { widgets.providers() }
         AlertDialog(onDismissRequest={picker=false},title={Text("انتخاب ویجت اندروید")},text={

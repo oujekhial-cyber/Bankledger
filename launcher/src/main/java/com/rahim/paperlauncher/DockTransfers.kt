@@ -6,7 +6,7 @@ internal data class DockTransferPlan(val settings:LauncherSettings,val workspace
 /** Validate capacity before changing either container. Plans can be durably journaled as one operation. */
 internal object DockTransfers {
     fun toHome(s:LauncherSettings,w:WorkspaceSnapshot,id:String,page:Int,folderId:String=UUID.randomUUID().toString()):DockTransferPlan? {
-        if(s.dock.locked || id !in w.dock)return null
+        if(s.homeLocked || s.dock.locked || id !in w.dock)return null
         val content=DockContent(w.dock,w.dockFolders)
         val folder=content.folder(id)
         val members=folder?.members ?: listOf(id)
@@ -20,7 +20,7 @@ internal object DockTransfers {
         return DockTransferPlan(s.copy(pinned=pins).validated(),w.copy(assignments=assignments,folders=folders,dock=next.items,dockFolders=next.folders))
     }
     fun toDock(s:LauncherSettings,w:WorkspaceSnapshot,id:String,target:String?,folderId:String=UUID.randomUUID().toString()):DockTransferPlan? {
-        if(s.dock.locked)return null
+        if(s.homeLocked || s.dock.locked)return null
         val content=DockContent(w.dock,w.dockFolders)
         val sourceFolder=if(id.startsWith("home-folder:"))w.folders.firstOrNull {it.id==id.removePrefix("home-folder:")} ?: return null else null
         val members=sourceFolder?.members ?: listOf(id)

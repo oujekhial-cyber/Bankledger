@@ -32,13 +32,13 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {}) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {}) {
     var section by rememberSaveable { mutableIntStateOf(initialSection) }
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled=section>=0) {section=-1}
-    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک","فهرست برنامه‌ها","آیکون‌های اختصاصی","حرکت و انیمیشن")
-    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک","شبکه/فهرست، جستجو، دسته‌بندی و پوشه‌ها","نام، تصویر، شکل و حافظهٔ آیکون‌ها","سرعت، نوع گذار و کاهش حرکت")
+    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک","فهرست برنامه‌ها","آیکون‌های اختصاصی","حرکت و انیمیشن","یادداشت‌های خانه")
+    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک","شبکه/فهرست، جستجو، دسته‌بندی و پوشه‌ها","نام، تصویر، شکل و حافظهٔ آیکون‌ها","سرعت، نوع گذار و کاهش حرکت","ساخت، ویرایش و اندازهٔ یادداشت‌های محلی")
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -114,14 +114,19 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingToggle("ساعت و دقیقه زیر هم",s.stackedClock) { onChange(s.copy(stackedClock=it)) }
                         SettingToggle("نمایش ثانیه",s.clockSeconds) { onChange(s.copy(clockSeconds=it)) }
                         SettingToggle("نمایش تاریخ میلادی",s.showDate) { onChange(s.copy(showDate=it)) }
+                        SettingTitle("مدیریت چیدمان خانه")
+                        SettingToggle("قفل چیدمان خانه",s.homeLocked) {onChange(s.copy(homeLocked=it))}
+                        Text("این قفل فقط جلوی تغییر تصادفی چیدمان را می‌گیرد؛ قفل امنیتی برنامه‌ها نیست. بازنشانی و بازیابیِ تأییدشده همچنان مجاز است.",style=MaterialTheme.typography.bodySmall)
+                        TextButton(onClick=onManageHome,modifier=Modifier.testTag("home-manage-settings")){Text("انتخاب و انتقال گروهی میان‌برها")}
+                        TextButton(onClick={section=11}){Text("یادداشت‌های خانه")}
                         SettingTitle("میان‌برهای خانه")
                         Text("با نگه‌داشتن انگشت روی برنامه، آن را به خانه اضافه کنید. حداکثر ۶۴ میان‌بر در صفحه‌های خانه و پوشه‌ها.")
                         if(s.pinned.isEmpty()) Text("هنوز میان‌بری انتخاب نشده")
                         s.pinned.forEachIndexed { index,id ->
                             Row(verticalAlignment=Alignment.CenterVertically) {
                                 Text(appNames[id] ?: id.substringAfterLast('/'),modifier=Modifier.weight(1f))
-                                TextButton(enabled=index>0,onClick={ val list=s.pinned.toMutableList();java.util.Collections.swap(list,index,index-1);onChange(s.copy(pinned=list)) }) { Text("قبل‌تر") }
-                                TextButton(onClick={onChange(s.copy(pinned=s.pinned-id))}) { Text("حذف") }
+                                TextButton(enabled=!s.homeLocked && index>0,onClick={ val list=s.pinned.toMutableList();java.util.Collections.swap(list,index,index-1);onChange(s.copy(pinned=list)) }) { Text("قبل‌تر") }
+                                TextButton(enabled=!s.homeLocked,onClick={onChange(s.copy(pinned=s.pinned-id))}) { Text("حذف") }
                             }
                         }
                         Text("افزودن، حذف، تغییر ارتفاع و ترتیب ویجت‌ها از صفحهٔ خانه انجام می‌شود.")
@@ -175,6 +180,16 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                             }
                         }
                         Text("برای افزودن به خانه، مخفی‌کردن یا اطلاعات سیستم، روی برنامه نگه دارید.")
+                    }
+                    11 -> {
+                        SettingTitle("یادداشت‌های خانه")
+                        Text("ویجت یادداشت محلی و قابل ویرایش؛ بدون شبکه یا مجوز اضافه. این یادداشت AppWidget اندروید یا یادآور زمان‌دار نیست.")
+                        Text("متن داخل پشتیبان JSON ذخیره می‌شود و رمزگذاری‌شده نیست؛ اطلاعات محرمانه ننویسید.",style=MaterialTheme.typography.bodySmall)
+                        TextButton(enabled=!s.homeLocked && s.notes.items.size<20,onClick={onEditNote(null)},modifier=Modifier.testTag("settings-add-note")){Text("یادداشت تازه")}
+                        if(s.notes.items.isEmpty())Text("هنوز یادداشتی ندارید")
+                        s.notes.items.forEach {note ->
+                            TextButton(onClick={onEditNote(note.id)},modifier=Modifier.testTag("settings-note:"+note.id)){Text("${note.title.ifBlank {"یادداشت"}} — صفحهٔ ${note.page+1}")}
+                        }
                     }
                     9 -> {
                         SettingTitle("آیکون‌های اختصاصی")
