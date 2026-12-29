@@ -47,7 +47,7 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
     onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,enabled) {
         if(enabled && controller!=null)awaitEachGesture {
             val down=awaitFirstDown(requireUnconsumed=false)
-            val held=awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            val held=awaitSingleTouchHold(down) ?: return@awaitEachGesture
             val start=origin+held.position
             val id=controller.cells.entries.firstOrNull {it.value.contains(start)}?.key ?: return@awaitEachGesture
             val item=currentPayload(id) ?: return@awaitEachGesture
@@ -58,12 +58,7 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
                     val event=awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
                     if(event.changes.count {it.pressed}>1) {
-                        var canceled=event
-                        while(true) {
-                            canceled.changes.forEach {it.consume()}
-                            if(canceled.changes.none {it.pressed})break
-                            canceled=awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        }
+                        consumeTouchRemainder()
                         break
                     }
                     if(change.isConsumed)break

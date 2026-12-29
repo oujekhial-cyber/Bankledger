@@ -65,7 +65,7 @@ internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boo
     onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,enabled) {
         if(enabled)awaitEachGesture {
             val down=awaitFirstDown(requireUnconsumed=false)
-            val held=awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            val held=awaitSingleTouchHold(down) ?: return@awaitEachGesture
             val point=origin+held.position
             val item=controller.targetAt(point)?.let(currentPayload) ?: return@awaitEachGesture
             controller.begin(item,point)
@@ -76,12 +76,7 @@ internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boo
                     val event=awaitPointerEvent(PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
                     if(event.changes.count {it.pressed}>1) {
-                        var canceled=event
-                        while(true) {
-                            canceled.changes.forEach {it.consume()}
-                            if(canceled.changes.none {it.pressed})break
-                            canceled=awaitPointerEvent(PointerEventPass.Initial)
-                        }
+                        consumeTouchRemainder()
                         break
                     }
                     if(change.isConsumed)break

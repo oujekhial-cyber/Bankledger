@@ -14,6 +14,6 @@ internal object TouchScroll {
 internal suspend fun awaitTouchFrame():Long=kotlinx.coroutines.suspendCancellableCoroutine {continuation ->
     val scheduler=android.view.Choreographer.getInstance()
     val callback=android.view.Choreographer.FrameCallback {time ->if(continuation.isActive)continuation.resumeWith(Result.success(time))}
-    continuation.invokeOnCancellation {scheduler.removeFrameCallback(callback)}
     scheduler.postFrameCallback(callback)
+    continuation.invokeOnCancellation {scheduler.removeFrameCallback(callback)}
 }
