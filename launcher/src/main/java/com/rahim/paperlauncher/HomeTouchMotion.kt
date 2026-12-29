@@ -110,7 +110,7 @@ internal fun BoxScope.HomeDragPreview(controller:DockDragController,apps:List<Ap
         .onGloballyPositioned {c ->
             val r=c.boundsInRoot()
             surfaces[surface]=RainSurface(surface,r.left/density,r.top/density,r.right/density,r.bottom/density,presentation.corner.toFloat())
-        }.clearAndSetSemantics { }.testTag("home-drag-preview")) {
+        }.testTag("home-drag-preview").clearAndSetSemantics { }) {
         CompositionLocalProvider(LocalDockLanguage provides dock.language,
             androidx.compose.ui.platform.LocalLayoutDirection provides if(item.fromDock && dock.language=="en")androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.platform.LocalLayoutDirection.current) {
             val frame=presentation.copy(cardHeight=((if(active!=null)bounds.height else extent.value.y)/density).roundToInt().coerceAtLeast(1))

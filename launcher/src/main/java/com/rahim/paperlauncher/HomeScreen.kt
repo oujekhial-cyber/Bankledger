@@ -156,18 +156,18 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             empty={point -> drag.homeCells.values.none {it.contains(point)}},
             onSwipe={up -> currentAction(if(up)s.swipeUp else s.swipeDown)},
             onHold={homeMenu=true},onDouble={currentAction(s.doubleTap)})
-        .dockTouchArea(drag,s.dock.enabled && !s.dock.locked && touchActive && !pager.isScrollInProgress,{id ->
-            if(id !in workspace.dock)null else DockDragItem(id,true,workspace.dockFolders.firstOrNull {it.key==id}?.name ?: apps.firstOrNull {it.component.flattenToString()==id}?.label.orEmpty())
+        .dockTouchArea(drag,s.dock.enabled && !s.dock.locked && touchActive,{id ->
+            if(pager.isScrollInProgress || id !in workspace.dock)null else DockDragItem(id,true,workspace.dockFolders.firstOrNull {it.key==id}?.name ?: apps.firstOrNull {it.component.flattenToString()==id}?.label.orEmpty())
         },{drag.onHold(it)})
-        .homeTouchArea(drag,!s.homeLocked && touchActive && selectedWidget==null && !pager.isScrollInProgress,{id ->
-            apps.firstOrNull {it.component.flattenToString()==id && id in s.pinned && id !in s.hidden}
+        .homeTouchArea(drag,!s.homeLocked && touchActive && selectedWidget==null,{id ->
+            apps.firstOrNull {!pager.isScrollInProgress && it.component.flattenToString()==id && id in s.pinned && id !in s.hidden}
                 ?.let {DockDragItem(id,false,it.label)}
         },{item ->if(!editing)apps.firstOrNull {it.component.flattenToString()==item.id}?.let(onMenu)})) {
     Column(Modifier.fillMaxSize()) {
         if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text(if(s.homeLocked)"پایان ویرایش داک" else "پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
         HorizontalPager(state=pager,modifier=Modifier.weight(1f).fillMaxWidth()
             .onGloballyPositioned {drag.homeBounds=it.boundsInRoot()}.testTag("home-pager"),
-            userScrollEnabled=pagerTouchAllowed && touchActive && selectedWidget==null && drag.item==null && !homeMenu && !picker,
+            userScrollEnabled=pagerTouchAllowed && touchActive && selectedWidget==null && !homeMenu && !picker,
             flingBehavior=PagerDefaults.flingBehavior(pager,snapAnimationSpec=tween(pageDuration)),key={it}) {page ->
             val current=page==pager.settledPage
             val pageDrag=if(current)drag else null

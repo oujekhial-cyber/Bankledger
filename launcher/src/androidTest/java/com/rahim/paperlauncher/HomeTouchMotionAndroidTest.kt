@@ -57,6 +57,9 @@ class HomeTouchMotionAndroidTest {
         val before=LauncherSettingsStore(context).value
         compose.onNodeWithTag("shortcut:home:$id").performTouchInput {
             down(0,center);advanceEventTime(800);moveTo(center+Offset(15f,15f),100)
+        }
+        compose.onNodeWithTag("home-drag-preview").assertExists()
+        compose.onNodeWithTag("shortcut:home:$id").performTouchInput {
             down(1,center+Offset(20f,20f));advanceEventTime(50);up(1);up(0)
         }
         compose.waitUntil(5000) {compose.onAllNodesWithTag("home-drag-preview").fetchSemanticsNodes().isEmpty()}

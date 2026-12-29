@@ -410,7 +410,7 @@ class Android12Test {
         compose.onNodeWithTag("option:$title:$id").performScrollTo().performClick()
     }
     private fun openHomeAction(title:String) {
-        compose.onNodeWithTag("home-clock").performTouchInput {click()}
+        compose.onNodeWithTag("home-clock").performTouchInput {longClick()}
         compose.waitUntil(5000) {compose.onAllNodesWithText(title,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText(title,useUnmergedTree=true).performScrollTo().performClick()
     }
