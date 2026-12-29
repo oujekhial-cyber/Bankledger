@@ -28,13 +28,21 @@ internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
         super.onAttachedToWindow();lastVisual=null
         viewTreeObserver.addOnPreDrawListener(visualListener)
     }
-    /** Provider content, not host touch padding. Background drawable alpha only; no capture of widget content. */
+    /** Provider content, not host touch padding. Drawable alpha only; no screen capture, text recognition or retained pixels. */
     internal fun visualBounds():android.graphics.RectF? {
         val result=android.graphics.RectF();var visited=0
         fun visit(view:android.view.View) {
             if(++visited>128 || view.visibility!=VISIBLE || view.alpha<=.01f || view.width<=0 || view.height<=0)return
             val background=view.background
-            val ink=background?.takeIf {it.alpha>0}?.let {backgroundInk.bounds(it,view.width,view.height)}
+            val backgroundBounds=background?.takeIf {it.alpha>0}?.let {backgroundInk.bounds(it,view.width,view.height)}
+            val imageBounds=(view as? android.widget.ImageView)?.let {image ->image.drawable?.let {drawable ->
+                val d=drawable.bounds
+                backgroundInk.bounds(drawable,d.width().coerceAtLeast(1),d.height().coerceAtLeast(1))?.apply {
+                    offset(d.left.toFloat(),d.top.toFloat());image.imageMatrix.mapRect(this)
+                    offset(image.paddingLeft.toFloat(),image.paddingTop.toFloat())
+                }?.takeIf {it.intersect(0f,0f,view.width.toFloat(),view.height.toFloat())}
+            }}
+            val ink=backgroundBounds?.apply {imageBounds?.let {union(it)}} ?: imageBounds
             val group=view as? android.view.ViewGroup
             if(ink!=null || group==null) {
                 if(view is android.widget.Space)return

@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +49,58 @@ class HomePolishAndroidTest {
             assertEquals(RectF(8f,12f,110f,74f),bounds)
             assertEquals(bounds,ink.bounds(drawable,120,80))
             assertNull(ink.bounds(ColorDrawable(Color.TRANSPARENT),120,80))
+            val bitmap=Bitmap.createBitmap(120,80,Bitmap.Config.ARGB_8888)
+            android.graphics.Canvas(bitmap).drawRect(8f,12f,110f,74f,android.graphics.Paint().apply {color=Color.WHITE})
+            val host=TouchWidgetView(context).apply {removeAllViews();setPadding(0,0,0,0)}
+            val image=android.widget.ImageView(context).apply {setImageBitmap(bitmap);scaleType=android.widget.ImageView.ScaleType.FIT_XY}
+            host.addView(image,android.widget.FrameLayout.LayoutParams(120,80))
+            host.measure(android.view.View.MeasureSpec.makeMeasureSpec(120,android.view.View.MeasureSpec.EXACTLY),android.view.View.MeasureSpec.makeMeasureSpec(80,android.view.View.MeasureSpec.EXACTLY))
+            host.layout(0,0,120,80)
+            assertEquals(RectF(8f,12f,110f,74f),host.visualBounds())
+            bitmap.recycle()
         }
+    }
+    @Test fun compactDotsSitDirectlyAboveDockAndSettingsDayNightPersists() {
+        val id=context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
+            .first {it.activityInfo.packageName!=context.packageName}.let {ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString()}
+        LauncherSettingsStore(context).update(LauncherSettings(settingsTheme="light",showClock=false,showDate=false,rainEnabled=false,animations=false))
+        WorkspaceStore(context).apply {addPage();select(0);addToDock(id)}
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
+        try {
+            compose.waitUntil(15000) {compose.onAllNodesWithTag("home-dock").fetchSemanticsNodes().isNotEmpty()}
+            val dots=compose.onNodeWithTag("home-page-dots").fetchSemanticsNode().boundsInRoot
+            val dock=compose.onNodeWithTag("home-dock").fetchSemanticsNode().boundsInRoot
+            val a=compose.onNodeWithTag("home-page-dot-0").fetchSemanticsNode().boundsInRoot
+            val b=compose.onNodeWithTag("home-page-dot-1").fetchSemanticsNode().boundsInRoot
+            val density=context.resources.displayMetrics.density
+            assertTrue(kotlin.math.abs(a.center.x-b.center.x)<=24*density)
+            assertTrue(dock.top-dots.bottom in -1f..(4*density))
+            compose.onNodeWithTag("dock-manager").assertDoesNotExist()
+            compose.onNodeWithTag("home-empty").performScrollTo().performTouchInput {longClick()}
+            compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performScrollTo().performClick()
+            compose.onNodeWithTag("settings-categories").assertExists()
+            compose.onNodeWithTag("choice:پوستهٔ تنظیمات").performScrollTo().performClick()
+            compose.onNodeWithTag("option:پوستهٔ تنظیمات:dark").performClick()
+            compose.runOnIdle {assertEquals("dark",LauncherSettingsStore(context).value.settingsTheme)}
+            capture("settings-night.png")
+            compose.onNodeWithTag("choice:پوستهٔ تنظیمات").performScrollTo().performClick()
+            compose.onNodeWithTag("option:پوستهٔ تنظیمات:light").performClick()
+            compose.runOnIdle {assertEquals("light",LauncherSettingsStore(context).value.settingsTheme)}
+            capture("settings-day.png")
+            scenario.recreate()
+            assertEquals("light",LauncherSettingsStore(context).value.settingsTheme)
+        } finally {scenario.close()}
+    }
+    private fun capture(name:String) {
+        val image=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()!!
+        File(context.getExternalFilesDir(null),name).outputStream().use {image.compress(Bitmap.CompressFormat.PNG,100,it)}
+        image.recycle()
+    }
+    @After fun exportCaptures() {
+        val source=context.getExternalFilesDir(null) ?: return
+        val command="mkdir -p /sdcard/Download/launcher-evidence; cp ${source.path}/*.png /sdcard/Download/launcher-evidence/ 2>/dev/null || true"
+        val pipe=InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(pipe).use {it.readBytes()}
     }
     @Test fun selectedWallpaperSurvivesRecreationRendersAndInvalidImportPreservesIt() {
         val dir=File(context.cacheDir,"updates").apply {mkdirs()}
@@ -92,6 +144,7 @@ class HomePolishAndroidTest {
             compose.onNodeWithTag(source).performTouchInput {down(center);advanceEventTime(800);moveTo(center+b.center-a.center,250)}
             compose.waitUntil(5000) {compose.onAllNodesWithTag("home-folder-hover").fetchSemanticsNodes().isNotEmpty()}
             assertTrue(WorkspaceStore(context).folders.isEmpty())
+            capture("home-folder-hover.png")
             compose.onNodeWithTag(source).performTouchInput {moveTo(center+Offset(0f,130f),200)}
             compose.waitUntil(5000) {compose.onAllNodesWithTag("home-folder-hover").fetchSemanticsNodes().isEmpty()}
             assertTrue(WorkspaceStore(context).folders.isEmpty())

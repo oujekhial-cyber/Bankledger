@@ -9,7 +9,7 @@ import java.util.WeakHashMap
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** Only paints a provider BACKGROUND drawable; never captures RemoteViews text, photos or screen pixels. */
+/** Measures drawable alpha only, including bitmap-backed widget skins; never captures the screen or retains pixels. */
 internal class WidgetBackgroundInk {
     private data class Entry(val width:Int,val height:Int,val state:Int,val level:Int,val alpha:Int,val bounds:RectF?)
     private val cache=WeakHashMap<Drawable,Entry>()
