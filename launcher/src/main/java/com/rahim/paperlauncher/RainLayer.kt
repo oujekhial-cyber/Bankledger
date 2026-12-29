@@ -90,7 +90,7 @@ internal fun DrawScope.renderWater(engine:RainEngine,surfaces:List<RainSurface>,
     for(d in engine.drops) {
         if(d.runoff) {
             // Free drops stay compact and accelerate; no fixed-length opaque tails.
-            val stretch=(1.1f+d.vy/1800f+sin(d.age*22)*.07f).coerceAtMost(1.5f)
+            val stretch=(1.1f+hypot(d.vx,d.vy)/1800f+sin(d.age*22)*.07f).coerceAtMost(1.5f)
             water.paint(this,d.x,d.y,d.radius,stretch,.95f*contrast,
                 pinch=(1-d.age/.2f).coerceIn(0f,1f)*.65f,wobble=sin(d.age*18)*.1f)
         } else {

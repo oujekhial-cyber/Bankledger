@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 private val Ink = androidx.compose.ui.graphics.Color(0xFF101216)
-internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap, val installedAt:Long=0, val category:Int=-1, val originalLabel:String=label)
+internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap, val installedAt:Long=0, val category:Int=-1, val originalLabel:String=label,val updatedAt:Long=0L)
 
 class MainActivity : ComponentActivity() {
     private lateinit var updates:UpdateInstaller
@@ -238,14 +238,16 @@ class MainActivity : ComponentActivity() {
         try { startActivity(intent) }
         catch (_: Exception) { Toast.makeText(this, "امکان باز کردن این برنامه نیست", Toast.LENGTH_SHORT).show() }
     }
-    private suspend fun loadApps(iconPack:String,icons:IconSettings,priority:Set<String>,publish:suspend (List<AppEntry>)->Unit):List<AppEntry> {
+    private suspend fun loadApps(iconPack:String,icons:IconSettings,priority:Set<String>,warm:List<AppEntry>,publish:suspend (List<AppEntry>)->Unit):List<AppEntry> {
         val pack=IconPacks.load(this,iconPack)
         val query=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val candidates=packageManager.queryIntentActivities(query,PackageManager.MATCH_ALL)
             .filter {it.activityInfo.packageName!=packageName}
             .distinctBy {ComponentName(it.activityInfo.packageName,it.activityInfo.name)}
             .sortedBy {if(ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString() in priority)0 else 1}
-        val installed=mutableMapOf<String,Long>()
+        val installed=mutableMapOf<String,android.content.pm.PackageInfo>()
+        val reusable=warm.associateBy {it.component}
+        val packRevision=if(iconPack.isBlank())0L else runCatching {packageManager.getPackageInfo(iconPack,0).lastUpdateTime}.getOrDefault(0L)
         val result=mutableListOf<AppEntry>()
         var published=0
         val order=compareBy<AppEntry> {it.label.lowercase(Locale.getDefault())}
@@ -253,14 +255,15 @@ class MainActivity : ComponentActivity() {
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             try {
                 val component=ComponentName(info.activityInfo.packageName,info.activityInfo.name)
-                val bitmap=LauncherIcons.render(component.flattenToString(),iconPack,icons) {
+                val pkg=installed.getOrPut(info.activityInfo.packageName) {packageManager.getPackageInfo(info.activityInfo.packageName,0)}
+                val previous=reusable[component]?.takeIf {iconPack.isBlank() && it.updatedAt==pkg.lastUpdateTime}
+                val bitmap=previous?.icon ?: LauncherIcons.render(component.flattenToString(),iconPack,icons,"${pkg.lastUpdateTime}:$packRevision") {
                     val drawable=pack?.icon(component) ?: info.loadIcon(packageManager)
                     Bitmap.createBitmap(120,120,Bitmap.Config.ARGB_8888).also {drawable.setBounds(0,0,120,120);drawable.draw(AndroidCanvas(it))}
                 }
                 val original=info.loadLabel(packageManager).toString()
                 val label=icons.overrides.firstOrNull {it.component==component.flattenToString()}?.label?.takeIf {it.isNotBlank()} ?: original
-                val firstInstall=installed.getOrPut(info.activityInfo.packageName) {runCatching {packageManager.getPackageInfo(info.activityInfo.packageName,0).firstInstallTime}.getOrDefault(0L)}
-                result+=AppEntry(label,component,bitmap,firstInstall,if(Build.VERSION.SDK_INT>=26)info.activityInfo.applicationInfo.category else -1,original)
+                result+=AppEntry(label,component,bitmap,pkg.firstInstallTime,if(Build.VERSION.SDK_INT>=26)info.activityInfo.applicationInfo.category else -1,original,pkg.lastUpdateTime)
             } catch(cancel:kotlinx.coroutines.CancellationException) {throw cancel}
               catch(_:Exception) { /* A package can disappear while queried. */ }
             val priorityComplete=index==candidates.lastIndex || ComponentName(candidates[index+1].activityInfo.packageName,candidates[index+1].activityInfo.name).flattenToString() !in priority
@@ -277,6 +280,7 @@ class MainActivity : ComponentActivity() {
         var weatherNow by remember {mutableLongStateOf(System.currentTimeMillis())}
         var apps by remember { mutableStateOf(AppCatalogSnapshot.peek(s.iconPack,s.icons)) }
         var refresh by remember { mutableIntStateOf(0) }
+        var loadedFor by remember {mutableStateOf<Triple<String,IconSettings,Int>?>(null)}
         var query by rememberSaveable { mutableStateOf("") }
         var home by rememberSaveable { mutableStateOf(true) }
         val handoff=remember {DrawerDragController()}
@@ -367,10 +371,12 @@ class MainActivity : ComponentActivity() {
         // Resume revalidates packages, but must not evict real rendered icons every time.
         LaunchedEffect(refresh,s.iconPack,s.icons,iconRevision) {
             val priority=(s.pinned+workspace.snapshot().dock).toSet()
-            val warm=AppCatalogSnapshot.peek(s.iconPack,s.icons)
+            val key=Triple(s.iconPack,s.icons,iconRevision)
+            val warm=if(loadedFor==key)apps else AppCatalogSnapshot.peek(s.iconPack,s.icons)
+            loadedFor=key
             apps=warm
             apps=withContext(Dispatchers.IO) {
-                loadApps(s.iconPack,s.icons,priority) {batch -> withContext(Dispatchers.Main) {
+                loadApps(s.iconPack,s.icons,priority,warm) {batch -> withContext(Dispatchers.Main) {
                     val loaded=batch.mapTo(mutableSetOf()) {it.component}
                     apps=(batch+warm.filter {it.component !in loaded}).sortedBy {it.label.lowercase(Locale.getDefault())}
                 }}
@@ -379,7 +385,7 @@ class MainActivity : ComponentActivity() {
         }
         DisposableEffect(Unit) {
             val receiver=object:BroadcastReceiver() {override fun onReceive(context:Context?,intent:Intent?) {
-                LauncherIcons.clearCache();AppCatalogSnapshot.clear();refresh++
+                LauncherIcons.clearCache();AppCatalogSnapshot.clear();iconRevision++;refresh++
             }}
             androidx.core.content.ContextCompat.registerReceiver(this@MainActivity,receiver,IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED);addAction(Intent.ACTION_PACKAGE_REMOVED);addAction(Intent.ACTION_PACKAGE_CHANGED);addAction(Intent.ACTION_PACKAGE_REPLACED)

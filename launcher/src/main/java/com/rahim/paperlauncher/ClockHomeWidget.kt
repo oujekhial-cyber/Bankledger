@@ -68,9 +68,11 @@ internal fun ClockHomeWidget(s:LauncherSettings,page:Int,pageCount:Int,onChange:
             SettingToggle("روز هفته",c.showWeekday) {onChange(s.copy(clock=c.copy(showWeekday=it)))}
             SettingToggle("ثانیه",s.clockSeconds) {onChange(s.copy(clockSeconds=it))}
             SettingToggle("فرمت ۲۴ ساعته",s.clock24) {onChange(s.copy(clock24=it))}
+            if(!s.homeLocked) {
             SettingSlider("عرض ویجت (%)",c.widthPercent.toFloat(),35f..100f) {onChange(s.copy(clock=c.copy(widthPercent=it.roundToInt())))}
             SettingSlider("ارتفاع ویجت",c.heightDp.toFloat(),100f..400f) {onChange(s.copy(clock=c.copy(heightDp=it.roundToInt())))}
             SettingChoices("صفحهٔ ویجت",c.page.toString(),(0 until pageCount).map {it.toString() to "صفحهٔ ${it+1}"}) {onChange(s.copy(clock=c.copy(page=it.toInt())))}
+            }
             Text("منطقهٔ زمانی، تقویم و زبان از تنظیمات ← خانه و ساعت قابل انتخاب است. نگه دارید و بکشید تا جای ویجت تغییر کند.")
         }
     },confirmButton={TextButton(onClick={menu=false}){Text("بستن")}})

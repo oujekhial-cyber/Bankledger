@@ -60,6 +60,10 @@ internal class RainEngine(seed:Int=7) {
         if(width<=0 || height<=0)return
         val dt=seconds.coerceIn(0f,1f/30f)
         val rate=intensity.coerceIn(0f,1f);val wind=slant.coerceIn(-.4f,.4f)
+        val gx=if(flowX.isFinite())flowX.coerceIn(-1f,1f) else 0f
+        val gy=if(flowY.isFinite())flowY.coerceIn(-1f,1f) else 1f
+        val gravity=sqrt(gx*gx+gy*gy).coerceAtMost(1f)
+        val tilted=gx!=0f || gy!=1f
         val size=dropScale.coerceIn(.7f,1.8f);val splashPower=splashStrength.coerceIn(0f,2f)
         elapsed+=dt
         val visible=surfaces.filter {it.bottom>0 && it.top<height && it.right>it.left+4f && it.bottom>it.top}
@@ -99,7 +103,10 @@ internal class RainEngine(seed:Int=7) {
         val iterator=drops.iterator()
         while(iterator.hasNext()) {
             val d=iterator.next();d.age+=dt
-            if(d.runoff) {d.vy+=680f*dt;d.vx+=(wind*28f-d.vx)*dt} else d.vx=d.vy*wind
+            if(d.runoff) {
+                d.vy+=680f*gy*dt
+                if(tilted)d.vx+=(680f*gx-d.vx)*dt else d.vx+=(wind*28f-d.vx)*dt
+            } else d.vx=d.vy*wind
             val oldY=d.y;val oldX=d.x
             val multiplier=if(d.runoff)1f else speed.coerceIn(.3f,2f)
             d.x+=d.vx*dt*multiplier;d.y+=d.vy*dt*multiplier
@@ -128,7 +135,7 @@ internal class RainEngine(seed:Int=7) {
                 }
                 deposit(s,x,y,(.55f+d.radius*.72f).coerceAtMost(2.3f))
                 iterator.remove()
-            } else if(d.y>height+25 || d.x < -width*.2f || d.x>width*1.2f)iterator.remove()
+            } else if(d.y>height+25 || (d.runoff && d.y < -25f) || d.x < -width*.2f || d.x>width*1.2f)iterator.remove()
         }
         val particles=splashes.iterator()
         while(particles.hasNext()) {
@@ -146,10 +153,6 @@ internal class RainEngine(seed:Int=7) {
             if(s==null || b.life<=0) {wet.remove();continue}
             b.radius=(b.radius-dt*.025f).coerceAtLeast(.15f)
             val oldX=b.x;val oldY=b.y
-            val gx=if(flowX.isFinite())flowX.coerceIn(-1f,1f) else 0f
-            val gy=if(flowY.isFinite())flowY.coerceIn(-1f,1f) else 1f
-            val gravity=sqrt(gx*gx+gy*gy).coerceAtMost(1f)
-            val tilted=gx!=0f || gy!=1f
             val pinning=1.05f+.12f*sin(b.phase)
             val target=if(b.radius<pinning)0f else (b.radius-pinning)*24f*gravity
             b.velocity+=(target-b.velocity)*dt*3.5f
@@ -182,9 +185,9 @@ internal class RainEngine(seed:Int=7) {
             } else {
             val exitX=s.left+b.x*(s.right-s.left)
             val exitY=s.bottomEdge(exitX)
-            val limit=((exitY-s.top)/(s.bottom-s.top)-.015f).coerceAtLeast(0f)
+            val limit=((exitY-s.top)/(s.bottom-s.top)).coerceIn(0f,1f)
             if(b.y>=limit) {
-                b.y=limit;b.hanging+=dt
+                b.y=limit;b.exitNx=0f;b.exitNy=1f;b.hanging+=dt
                 val detachTime=.12f+.1f/(b.radius.coerceAtLeast(.5f))
                 if(b.hanging>=detachTime) {
                     runoff+=RainDrop(s.left+b.x*(s.right-s.left),exitY+b.radius*.8f+1f,wind*9f,

@@ -43,7 +43,6 @@ internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
                 val measured=android.graphics.RectF(rect)
                 if(opaqueBackground && android.os.Build.VERSION.SDK_INT>=29) {
                     val inset=background!!.opticalInsets
-                    measured.inset(0f,0f)
                     measured.left+=inset.left;measured.top+=inset.top
                     measured.right-=inset.right;measured.bottom-=inset.bottom
                 }

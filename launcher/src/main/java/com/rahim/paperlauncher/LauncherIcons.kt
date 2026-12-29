@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream
 internal object LauncherIcons {
     private const val SIZE=120
     private const val MAX_INPUT=2*1024*1024
-    private data class Key(val component:String,val pack:String,val shape:String,val image:String)
+    private data class Key(val component:String,val pack:String,val shape:String,val image:String,val revision:String)
     private val cache=object:LruCache<Key,Bitmap>(4*1024*1024) {
         override fun sizeOf(key:Key,value:Bitmap)=value.allocationByteCount
     }
@@ -55,9 +55,9 @@ internal object LauncherIcons {
         upright.recycle()
         return output
     }
-    fun render(component:String,pack:String,settings:IconSettings,source:()->Bitmap):Bitmap {
+    fun render(component:String,pack:String,settings:IconSettings,revision:String="",source:()->Bitmap):Bitmap {
         val image=settings.overrides.firstOrNull {it.component==component}?.image.orEmpty()
-        val key=Key(component,pack,settings.shape,image)
+        val key=Key(component,pack,settings.shape,image,revision)
         cache.get(key)?.let {return it}
         val custom=if(image.isNotEmpty())runCatching {decode(Base64.decode(image,Base64.DEFAULT))}.getOrNull() else null
         val original=custom ?: source()
