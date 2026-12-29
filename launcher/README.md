@@ -28,3 +28,7 @@ gradle :launcher:assembleDebug :launcher:testDebugUnitTest :launcher:lintDebug
 - [گزارش آزمون و شواهد](docs/TESTING.md)
 
 نور، شیشه و آب با رندر زندهٔ screen-space ساخته می‌شوند؛ شبیه‌سازی کامل سه‌بعدی یا شکست نور فیزیکی نیستند. شکل تنظیمات و تعاملات از الگوهای لانچرهای حرفه‌ای، از جمله Microsoft Launcher، الهام گرفته؛ برند، دارایی یا ادعای برابری همهٔ امکانات مایکروسافت در کار نیست. تطابق سلیقه‌ای با مرجع، عملکرد OEM، باتری و نرخ فریم روی گوشی واقعی نیاز به بررسی جداگانه دارند.
+
+## FasaLauncher 0.10 — integrated dock
+
+See [Dock guide, acceptance evidence and limits](docs/DOCK.md). This release adds dock folders and app-icon covers, edit-mode drag/reorder and Home transfers, session undo/redo, independent glass/color presentation, auto-hide, reduced-motion handling, Persian/English dock UI, and replayable cross-store transfers/backups. The financial `app` module is unchanged. Release build and 19 API-31 device tests passed; owner-device upgrade, visual acceptance and hardware power/frame profiling remain open.
