@@ -43,6 +43,7 @@ internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
                 }?.takeIf {it.intersect(0f,0f,view.width.toFloat(),view.height.toFloat())}
             }}
             val ink=backgroundBounds?.apply {imageBounds?.let {union(it)}} ?: imageBounds
+            if(view is android.widget.ImageView && ink==null)return
             val group=view as? android.view.ViewGroup
             if(ink!=null || group==null) {
                 if(view is android.widget.Space)return

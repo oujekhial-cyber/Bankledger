@@ -58,8 +58,14 @@ internal class WallpaperStore(private val context:Context) {
             withContext(Dispatchers.Main) { revision++ }
         } finally { temp.delete() }
     }
-    fun clear() { file.delete();revision++ }
-    suspend fun load():Bitmap?=withContext(Dispatchers.IO) { if(file.exists()) runCatching { decode(file) }.getOrNull() else null }
+    fun clear() { android.util.AtomicFile(file).delete();revision++ }
+    suspend fun load():Bitmap?=withContext(Dispatchers.IO) {
+        runCatching {
+            // openRead recovers AtomicFile's previous committed image after an interrupted write.
+            android.util.AtomicFile(file).openRead().use { }
+            decode(file)
+        }.getOrNull()
+    }
     private fun decode(source:File):Bitmap? {
         if(Build.VERSION.SDK_INT>=28) {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
