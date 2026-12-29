@@ -1,0 +1,92 @@
+<resources>
+    <string name="dock_text_0" formatted="false">Dock is hidden. Your shortcuts are safe.</string>
+    <string name="dock_text_1" formatted="false">No visible shortcuts in the dock yet.</string>
+    <string name="dock_text_2" formatted="false">Drop a shortcut here / Manage empty dock</string>
+    <string name="dock_text_3" formatted="false">Dock ⋯</string>
+    <string name="dock_text_4" formatted="false">Show dock</string>
+    <string name="dock_text_5" formatted="false">Hide dock</string>
+    <string name="dock_text_6" formatted="false">Finish moving</string>
+    <string name="dock_text_7" formatted="false">Dock preview</string>
+    <string name="dock_text_8" formatted="false">App dock</string>
+    <string name="dock_text_9" formatted="false">Folder</string>
+    <string name="dock_text_10" formatted="false">apps</string>
+    <string name="dock_text_11" formatted="false">Manage dock</string>
+    <string name="dock_text_12" formatted="false">Dock settings and appearance</string>
+    <string name="dock_text_13" formatted="false">Dock layout is locked. Unlock it in dock settings to make changes.</string>
+    <string name="dock_text_14" formatted="false">Finish moving dock items</string>
+    <string name="dock_text_15" formatted="false">Drag between Home and Dock</string>
+    <string name="dock_text_16" formatted="false">In edit mode, hold and drag. Drop on a folder to add an app. Transfers require free space.</string>
+    <string name="dock_text_17" formatted="false">Undo dock edit</string>
+    <string name="dock_text_18" formatted="false">Redo dock edit</string>
+    <string name="dock_text_19" formatted="false">Add apps to dock</string>
+    <string name="dock_text_20" formatted="false">Create dock folder</string>
+    <string name="dock_text_21" formatted="false">Previous</string>
+    <string name="dock_text_22" formatted="false">Next</string>
+    <string name="dock_text_23" formatted="false">Edit</string>
+    <string name="dock_text_24" formatted="false">Remove</string>
+    <string name="dock_text_25" formatted="false">Close dock manager</string>
+    <string name="dock_text_26" formatted="false">Dock folder</string>
+    <string name="dock_text_27" formatted="false">Folder name</string>
+    <string name="dock_text_28" formatted="false">Create</string>
+    <string name="dock_text_29" formatted="false">Cancel</string>
+    <string name="dock_text_30" formatted="false">Select apps</string>
+    <string name="dock_text_31" formatted="false">Search apps</string>
+    <string name="dock_text_32" formatted="false">Save selection</string>
+    <string name="dock_text_33" formatted="false">Dock folder name</string>
+    <string name="dock_text_34" formatted="false">Save folder name</string>
+    <string name="dock_text_35" formatted="false">Choose folder contents</string>
+    <string name="dock_text_36" formatted="false">Choose Cover to use an original app icon. Automatic cover shows multiple icons.</string>
+    <string name="dock_text_37" formatted="false">Automatic folder cover</string>
+    <string name="dock_text_38" formatted="false">Folder is empty</string>
+    <string name="dock_text_39" formatted="false">App is temporarily unavailable</string>
+    <string name="dock_text_40" formatted="false">Cover ✓</string>
+    <string name="dock_text_41" formatted="false">Cover</string>
+    <string name="dock_text_42" formatted="false">To dock</string>
+    <string name="dock_text_43" formatted="false">Move folder to current Home page</string>
+    <string name="dock_text_44" formatted="false">Remove dock folder</string>
+    <string name="dock_text_45" formatted="false">Close folder</string>
+    <string name="dock_text_46" formatted="false">Remove folder?</string>
+    <string name="dock_text_47" formatted="false">The folder and its shortcuts will leave the dock. Apps and Home shortcuts are not deleted. You can undo during this session.</string>
+    <string name="dock_text_48" formatted="false">Confirm folder removal</string>
+    <string name="dock_text_49" formatted="false">Independent dock</string>
+    <string name="dock_text_50" formatted="false">Changes save immediately. Hiding the dock does not remove shortcuts.</string>
+    <string name="dock_text_51" formatted="false">Lock dock layout</string>
+    <string name="dock_text_52" formatted="false">Live preview uses real shortcuts. Hold an app on Home or in the drawer to add it.</string>
+    <string name="dock_text_53" formatted="false">Dock rows</string>
+    <string name="dock_text_54" formatted="false">Visible dock columns</string>
+    <string name="dock_text_55" formatted="false">Up to 12 app or folder slots. Scroll horizontally for overflow. Resizing never deletes items.</string>
+    <string name="dock_text_56" formatted="false">Dock icon size (dp)</string>
+    <string name="dock_text_57" formatted="false">Show dock labels</string>
+    <string name="dock_text_58" formatted="false">Dock card width (dp)</string>
+    <string name="dock_text_59" formatted="false">Dock card height (dp)</string>
+    <string name="dock_text_60" formatted="false">Dock spacing (dp)</string>
+    <string name="dock_text_61" formatted="false">Dock width (%)</string>
+    <string name="dock_text_62" formatted="false">Dock card opacity (%)</string>
+    <string name="dock_text_63" formatted="false">Dock card corners (dp)</string>
+    <string name="dock_text_64" formatted="false">Dock background</string>
+    <string name="dock_text_65" formatted="false">Dock background style</string>
+    <string name="dock_text_66" formatted="false">No background layer</string>
+    <string name="dock_text_67" formatted="false">Solid color</string>
+    <string name="dock_text_68" formatted="false">Glass with wallpaper blur</string>
+    <string name="dock_text_69" formatted="false">Dock background opacity (%)</string>
+    <string name="dock_text_70" formatted="false">Dock panel corners (dp)</string>
+    <string name="dock_text_71" formatted="false">Dock background red</string>
+    <string name="dock_text_72" formatted="false">Dock background green</string>
+    <string name="dock_text_73" formatted="false">Dock background blue</string>
+    <string name="dock_text_74" formatted="false">Wallpaper blur under dock (dp)</string>
+    <string name="dock_text_75" formatted="false">On Android 12+, only the internal wallpaper is blurred, never icons or labels. Other apps and live wallpapers are not captured. Older Android uses a translucent layer.</string>
+    <string name="dock_text_76" formatted="false">Behavior and motion</string>
+    <string name="dock_text_77" formatted="false">Auto-hide dock</string>
+    <string name="dock_text_78" formatted="false">Dock idle timeout (seconds)</string>
+    <string name="dock_text_79" formatted="false">The reveal button stays available. Auto-hide pauses during editing, while a folder is open, or with TalkBack.</string>
+    <string name="dock_text_80" formatted="false">Dock animation duration (ms)</string>
+    <string name="dock_text_81" formatted="false">Zero disables motion. System and launcher animation settings are respected. Enter edit mode from Dock ⋯ to drag items.</string>
+    <string name="dock_text_82" formatted="false">Restore dock settings from entry</string>
+    <string name="dock_text_83" formatted="false">Reset dock appearance, keep shortcuts</string>
+    <string name="dock_text_84" formatted="false">Dock language</string>
+    <string name="dock_text_85" formatted="false">Persian</string>
+    <string name="dock_text_86" formatted="false">English</string>
+    <string name="dock_text_87" formatted="false">On short screens, fewer rows preserve Home space. Data and your preferred row count are retained.</string>
+    <string name="dock_text_88" formatted="false">Undo covers dock content edits in this session. Transfers between Home and Dock clear history.</string>
+    <string name="dock_text_89" formatted="false">slots; each folder uses one slot.</string>
+</resources>
