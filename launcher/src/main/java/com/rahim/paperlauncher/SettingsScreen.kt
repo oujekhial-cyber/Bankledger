@@ -109,12 +109,13 @@ private fun SettingsContent(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                     1 -> {
                         SettingTitle("تصویر پس‌زمینه")
-                        wallpaperPreview()
+                        SettingToggle("نمایش والپیپر سیستم اندروید",s.useSystemWallpaper) {onChange(s.copy(useSystemWallpaper=it))}
+                        if(s.useSystemWallpaper)Text("والپیپر زنده یا تصویر خود اندروید نمایش داده می‌شود؛ تصویر آن خوانده یا کپی نمی‌شود. تاری فقط برای عکس شخصی لانچر در دسترس است.") else wallpaperPreview()
                         Text("انتخاب عکس فقط پس‌زمینهٔ این لانچر را تغییر می‌دهد؛ به دسترسی گالری عمومی نیاز ندارد.")
                         Button(onClick=onWallpaper) { Text("انتخاب عکس از فایل‌ها") }
                         OutlinedButton(onClick=onClearWallpaper) { Text("حذف عکس و بازگشت به پس‌زمینهٔ اصلی") }
                         OutlinedButton(onClick=onSystemWallpaper) { Text("بازکردن انتخابگر والپیپر سیستم") }
-                        SettingSlider("تاری پس‌زمینهٔ برنامه‌ها",s.drawerBlur.toFloat(),0f..25f) { onChange(s.copy(drawerBlur=it.roundToInt())) }
+                        if(!s.useSystemWallpaper)SettingSlider("تاری پس‌زمینهٔ برنامه‌ها",s.drawerBlur.toFloat(),0f..25f) { onChange(s.copy(drawerBlur=it.roundToInt())) }
                         Text("تاری روی عکس انتخاب‌شده اعمال می‌شود؛ کارت‌ها و نوشته‌ها تار نمی‌شوند.",style=MaterialTheme.typography.bodySmall)
                         SettingSlider("تیرگی صفحهٔ برنامه‌ها (%)",s.drawerDim*100,0f..90f) { onChange(s.copy(drawerDim=it/100)) }
                         SettingSlider("تیرگی صفحهٔ خانه (%)",s.homeDim*100,0f..90f) { onChange(s.copy(homeDim=it/100)) }

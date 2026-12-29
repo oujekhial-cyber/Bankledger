@@ -95,6 +95,10 @@ internal class WallpaperStore(private val context:Context) {
 
 @Composable
 internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSettings) {
+    if(s.useSystemWallpaper) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=if(home)s.homeDim else s.drawerDim)))
+        return
+    }
     val frame=LocalDockWallpaper.current
     var standalone by remember(store) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(store.revision,frame) {standalone=store.load()}

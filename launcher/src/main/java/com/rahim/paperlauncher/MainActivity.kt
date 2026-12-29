@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
             wallpaperBusy=true
             try {
                 wallpaperStore.importImage(uri)
+                settingsStore.update(settingsStore.value.copy(useSystemWallpaper=false))
                 homeSignal++
                 Toast.makeText(this@MainActivity,"پس‌زمینه اعمال شد",Toast.LENGTH_SHORT).show()
             } catch(e:kotlinx.coroutines.CancellationException) {throw e}
@@ -377,6 +378,16 @@ class MainActivity : ComponentActivity() {
             lifecycle.addObserver(observer)
             onDispose {lifecycle.removeObserver(observer);unregisterReceiver(receiver)}
         }
+        DisposableEffect(s.useSystemWallpaper) {
+            if(s.useSystemWallpaper) {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+            } else {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(16,18,22)))
+            }
+            onDispose { }
+        }
         SideEffect {
             val bars=androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
             if(s.showStatusBar) bars.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
@@ -425,7 +436,7 @@ class MainActivity : ComponentActivity() {
             Surface(Modifier.fillMaxSize(),color=Ink) {
                 SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
                     iconPacks=remember(refresh){IconPacks.installed(this)},onClose={settings=false},onWallpaper={chooseWallpaper()},
-                    onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
+                    onClearWallpaper={wallpaperStore.clear();settingsStore.update(settingsStore.value.copy(useSystemWallpaper=false))},onSystemWallpaper={settingsStore.update(settingsStore.value.copy(useSystemWallpaper=true));safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset={onlineWeather.source(false);onlineWeather.allow(false);onlineWeather.manual(true);settingsStore.reset()},

@@ -31,7 +31,7 @@ internal data class LauncherSettings(
     val stackedClock: Boolean = true, val showDate: Boolean = true, val clockSeconds: Boolean = false,
     val showStatusBar: Boolean = true, val animations: Boolean = true, val haptics: Boolean = true,
     val portrait: Boolean = false, val rainEnabled: Boolean = true, val rainHome: Boolean = true,
-    val settingsTheme:String="system",val tiltRunoff:Boolean=false,val weatherFps:Int=60, val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=true,
+    val useSystemWallpaper:Boolean=false,val settingsTheme:String="system",val tiltRunoff:Boolean=false,val weatherFps:Int=60, val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=true,
     val rainApps: Boolean = true, val rainPowerSaver: Boolean = true,
     val dropScale:Float=1.15f, val splashStrength:Float=1.25f, val rainContrast: Float = 1.25f, val intensity: Float = .6f, val speed: Float = 1f, val slant: Float = 0f,
     val swipeUp: String = "apps", val swipeDown: String = "notifications",
@@ -81,7 +81,7 @@ internal class LauncherSettingsStore(context: Context) {
                 .put("showClock",s.showClock).put("clockSize",s.clockSize).put("clock24",s.clock24).put("stackedClock",s.stackedClock)
                 .put("showDate",s.showDate).put("clockSeconds",s.clockSeconds).put("showStatusBar",s.showStatusBar)
                 .put("animations",s.animations).put("haptics",s.haptics).put("portrait",s.portrait)
-                .put("settingsTheme",s.settingsTheme).put("tiltRunoff",s.tiltRunoff).put("weather",s.weather).put("weatherAmount",s.weatherAmount).put("gentleLightning",s.gentleLightning)
+                .put("useSystemWallpaper",s.useSystemWallpaper).put("settingsTheme",s.settingsTheme).put("tiltRunoff",s.tiltRunoff).put("weather",s.weather).put("weatherAmount",s.weatherAmount).put("gentleLightning",s.gentleLightning)
                 .put("rainEnabled",s.rainEnabled).put("rainHome",s.rainHome).put("rainApps",s.rainApps)
                 .put("dropScale",s.dropScale).put("splashStrength",s.splashStrength).put("rainContrast",s.rainContrast).put("rainPowerSaver",s.rainPowerSaver).put("intensity",s.intensity).put("speed",s.speed).put("slant",s.slant)
                 .put("homeGestureVersion",1).put("swipeUp",s.swipeUp).put("swipeDown",s.swipeDown).put("doubleTap",s.doubleTap).put("longPress",s.longPress)
@@ -103,7 +103,7 @@ internal class LauncherSettingsStore(context: Context) {
                 showClock=j.optBoolean("showClock",d.showClock),clockSize=j.optInt("clockSize",d.clockSize),clock24=j.optBoolean("clock24",d.clock24),
                 stackedClock=j.optBoolean("stackedClock",d.stackedClock),showDate=j.optBoolean("showDate",d.showDate),clockSeconds=j.optBoolean("clockSeconds",d.clockSeconds),
                 showStatusBar=j.optBoolean("showStatusBar",d.showStatusBar),animations=j.optBoolean("animations",d.animations),haptics=j.optBoolean("haptics",d.haptics),portrait=j.optBoolean("portrait",d.portrait),
-                settingsTheme=j.optString("settingsTheme","system"),tiltRunoff=j.optBoolean("tiltRunoff",false),weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",true),
+                useSystemWallpaper=j.optBoolean("useSystemWallpaper",false),settingsTheme=j.optString("settingsTheme","system"),tiltRunoff=j.optBoolean("tiltRunoff",false),weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",true),
                 rainEnabled=j.optBoolean("rainEnabled",d.rainEnabled),rainHome=j.optBoolean("rainHome",d.rainHome),rainApps=j.optBoolean("rainApps",d.rainApps),rainPowerSaver=j.optBoolean("rainPowerSaver",d.rainPowerSaver),
                 dropScale=j.optDouble("dropScale",1.15).toFloat(),splashStrength=j.optDouble("splashStrength",1.25).toFloat(),rainContrast=j.optDouble("rainContrast",1.25).toFloat(),intensity=j.optDouble("intensity",.6).toFloat(),speed=j.optDouble("speed",1.0).toFloat(),slant=j.optDouble("slant",0.0).toFloat(),
                 swipeUp=j.optString("swipeUp",d.swipeUp),swipeDown=if(j.optInt("homeGestureVersion",0)==0 && j.optString("swipeDown","search")=="search" && j.optString("doubleTap","none")=="none")"notifications" else j.optString("swipeDown",d.swipeDown),doubleTap=if(j.optInt("homeGestureVersion",0)==0 && j.optString("swipeDown","search")=="search" && j.optString("doubleTap","none")=="none")"lock" else j.optString("doubleTap",d.doubleTap),longPress=j.optString("longPress",d.longPress),

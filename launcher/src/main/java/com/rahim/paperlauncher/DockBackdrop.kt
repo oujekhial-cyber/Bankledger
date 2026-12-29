@@ -30,12 +30,12 @@ internal val LocalDockWallpaper=staticCompositionLocalOf<DockWallpaperFrame?> {n
 
 /** Blur only the aligned wallpaper layer, never icons/text. Does not capture private screen content. */
 @Composable
-internal fun BoxScope.DockBackdrop(config:DockSettings,bounds:Rect,reference:Boolean,dim:Float) {
+internal fun BoxScope.DockBackdrop(config:DockSettings,bounds:Rect,reference:Boolean,dim:Float,systemWallpaper:Boolean=false) {
     if(config.background=="none")return
     val source=LocalDockWallpaper.current
     val shape=RoundedCornerShape(config.panelCorner.dp)
     Box(Modifier.matchParentSize().clip(shape)) {
-        if(config.background=="glass") {
+        if(config.background=="glass" && !systemWallpaper) {
             Canvas(Modifier.matchParentSize().blur(config.blur.dp,BlurredEdgeTreatment.Unbounded)) {
                 val viewport=source?.bounds?.takeIf {it.width>0f && it.height>0f}
                     ?: Rect(0f,0f,size.width,size.height)

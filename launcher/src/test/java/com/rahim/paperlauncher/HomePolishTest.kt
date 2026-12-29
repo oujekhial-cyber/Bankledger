@@ -44,7 +44,7 @@ class HomePolishTest {
     }
     @Test fun settingsThemeIsIndependentValidatedAndPersistent() {
         for(theme in listOf("system","light","dark")) {
-            val s=LauncherSettings(settingsTheme=theme)
+            val s=LauncherSettings(settingsTheme=theme,useSystemWallpaper=true)
             assertEquals(s,LauncherSettingsStore.decode(LauncherSettingsStore.encode(s)))
         }
         assertEquals("system",LauncherSettings(settingsTheme="unknown").validated().settingsTheme)

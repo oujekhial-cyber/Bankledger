@@ -137,7 +137,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                 Box(Modifier.width(visibleWidth).clip(RoundedCornerShape(config.panelCorner.dp))
                     .onGloballyPositioned {panelBounds=it.boundsInRoot()}
                     .animateContentSize(tween(duration))) {
-                    DockBackdrop(config,panelBounds,settings.reference,settings.homeDim)
+                    DockBackdrop(config,panelBounds,settings.reference,settings.homeDim,settings.useSystemWallpaper)
                     Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
                         .semantics {contentDescription=dockDescription}
                         .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}
