@@ -18,6 +18,8 @@ internal class DockDragController {
     var dockBounds=Rect.Zero
     val cells=mutableMapOf<String,Rect>()
     val homeCells=mutableMapOf<String,Rect>()
+    var homeSlotItems:List<String> = emptyList()
+    val homeSlots=mutableMapOf<Int,Rect>()
     var onDrop:(DockDragItem,Offset)->Unit = {_,_->}
     fun begin(payload:DockDragItem,point:Offset) {item=payload;position=point}
     fun move(delta:Offset) {position+=delta}

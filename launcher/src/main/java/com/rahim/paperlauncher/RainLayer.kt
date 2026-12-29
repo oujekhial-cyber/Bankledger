@@ -12,7 +12,7 @@ import kotlin.math.*
 
 @Composable
 internal fun RainLayer(surfaces:List<RainSurface>,running:Boolean,intensity:Float,speed:Float,slant:Float=0f,
-    contrast:Float=1.25f,dropScale:Float=1.15f,splashStrength:Float=1.25f) {
+    contrast:Float=1.25f,dropScale:Float=1.15f,splashStrength:Float=1.25f,fps:Int=60) {
     val engine=remember {RainEngine(System.nanoTime().toInt())}
     val currentSurfaces by rememberUpdatedState(surfaces)
     val parameters by rememberUpdatedState(floatArrayOf(intensity,speed,slant,dropScale,splashStrength))
@@ -20,17 +20,17 @@ internal fun RainLayer(surfaces:List<RainSurface>,running:Boolean,intensity:Floa
     val density=LocalDensity.current.density
     var viewport by remember {mutableStateOf(Size.Zero)}
     var frame by remember {mutableIntStateOf(0)}
-    LaunchedEffect(running) {
+    LaunchedEffect(running,fps) {
         engine.clear();frame++
         if(running) {
-            var previous=0L
+            val budget=WeatherFrameBudget(fps)
             while(true) withFrameNanos {now->
-                if(previous!=0L) {
-                    val dt=(now-previous)/1_000_000_000f
-                    if(dt<.15f) engine.step(dt,viewport.width/density,viewport.height/density,currentSurfaces,
+                val steps=budget.advance(now)
+                steps.forEach {dt ->
+                    engine.step(dt,viewport.width/density,viewport.height/density,currentSurfaces,
                         parameters[0],parameters[1],parameters[2],parameters[3],parameters[4])
                 }
-                previous=now;frame++
+                if(steps.isNotEmpty())frame++
             }
         }
     }

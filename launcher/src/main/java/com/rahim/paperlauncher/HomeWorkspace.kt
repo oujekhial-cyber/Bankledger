@@ -62,7 +62,9 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                 if(!s.reference) repeat(empty){Spacer(Modifier.weight(1f))}
             }
         }
-        pinned.chunked(s.columns).forEachIndexed {rowIndex,row->
+        if(s.homeGrid.enabled) {
+            HomeShortcutGrid(pinned,appMap,s,editing,surfaces,drag,onChange,onOpen,onMenu)
+        } else pinned.chunked(s.columns).forEachIndexed {rowIndex,row->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
                 val empty=s.columns-row.size
                 if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))

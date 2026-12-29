@@ -34,6 +34,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
     onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {}) {
     var section by rememberSaveable { mutableIntStateOf(initialSection) }
+    var typeStudio by remember {mutableStateOf(false)}
+    if(typeStudio) TypographyStudio(s,onChange) {typeStudio=false}
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled=section>=0) {section=-1}
@@ -75,6 +77,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 Spacer(Modifier.height(6.dp))
                 when(section) {
                     0 -> {
+                        TextButton(onClick={typeStudio=true}){Text("پیش‌نمایش قلم و رنگ؛ اعمال یا انصراف")}
                         SettingTitle("چیدمان و کارت‌ها")
                         Text("اندازه‌های این صفحه برای خانه‌اند؛ فهرست برنامه‌ها تنظیمات مستقل دارد.",style=MaterialTheme.typography.bodySmall)
                         TextButton(onClick={section=8}){Text("تنظیمات مستقل فهرست برنامه‌ها")}
@@ -134,6 +137,12 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("این قفل فقط جلوی تغییر تصادفی چیدمان را می‌گیرد؛ قفل امنیتی برنامه‌ها نیست. بازنشانی و بازیابیِ تأییدشده همچنان مجاز است.",style=MaterialTheme.typography.bodySmall)
                         TextButton(onClick=onManageHome,modifier=Modifier.testTag("home-manage-settings")){Text("انتخاب و انتقال گروهی میان‌برها")}
                         TextButton(onClick={section=11}){Text("یادداشت‌های خانه")}
+                        SettingToggle("شبکهٔ خانه با خانه‌های خالی",s.homeGrid.enabled) {if(!s.homeLocked)onChange(s.copy(homeGrid=s.homeGrid.copy(enabled=it)))}
+                        if(s.homeGrid.enabled) {
+                            SettingSlider("ستون‌های شبکه",s.homeGrid.columns.toFloat(),2f..5f) {if(!s.homeLocked)onChange(s.copy(homeGrid=s.homeGrid.copy(columns=it.roundToInt())))}
+                            SettingSlider("ردیف‌های خالی اولیه",s.homeGrid.rows.toFloat(),1f..12f) {if(!s.homeLocked)onChange(s.copy(homeGrid=s.homeGrid.copy(rows=it.roundToInt())))}
+                            Text("در حالت ویرایش میان‌بر را به خانهٔ خالی بکشید، یا خانهٔ خالی را برای انتخاب میان‌بر لمس کنید. پوشه‌ها و ویجت‌ها فعلاً بیرون از این شبکه‌اند. حالت قبلی و ترتیب آن حفظ می‌شود.")
+                        }
                         SettingTitle("میان‌برهای خانه")
                         Text("با نگه‌داشتن انگشت روی برنامه، آن را به خانه اضافه کنید. حداکثر ۶۴ میان‌بر در صفحه‌های خانه و پوشه‌ها.")
                         if(s.pinned.isEmpty()) Text("هنوز میان‌بری انتخاب نشده")
@@ -159,6 +168,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("عمداً از مجوز دسترس‌پذیری یا قفل‌کردن مصنوعی گوشی استفاده نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                     }
                     4 -> {
+                        SettingChoices("سقف نرخ شبیه‌سازی آب‌وهوا",s.weatherFps.toString(),listOf("60" to "۶۰ فریم (روان)","30" to "۳۰ فریم (کم‌مصرف)")) {onChange(s.copy(weatherFps=it.toInt()))}
+                        Text("این سقف شبیه‌سازی است، نه تضمین نرخ نمایش گوشی. پس از مکث، انباشت فریم جبران نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                         SettingTitle("جلوهٔ زندهٔ آب‌وهوا")
                         Text("این حالت‌ها انتخاب دستیِ جلوه هستند، نه پیش‌بینی آب‌وهوای واقعی؛ نیازی به موقعیت مکانی یا اینترنت ندارند.")
                         SettingChoices("حالت",s.weather,listOf("rain" to "بارانی","snow" to "برفی","sunny" to "آفتابی","lightning" to "رعد و برق","storm" to "طوفانی","fog" to "مه‌آلود")) {onChange(s.copy(weather=it))}
@@ -350,11 +361,11 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
         Text(spoken,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange,modifier=Modifier.testTag("toggle:$title").semantics {contentDescription=spoken})
     }
 }
-@Composable private fun SettingSlider(title:String,value:Float,range:ClosedFloatingPointRange<Float>,onChange:(Float)->Unit) {
+@Composable internal fun SettingSlider(title:String,value:Float,range:ClosedFloatingPointRange<Float>,onChange:(Float)->Unit) {
     val spoken=dockText(title)
     Column { Text("$spoken: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title").semantics {contentDescription=spoken},value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
 }
-@Composable private fun SettingChoices(title:String,value:String,choices:List<Pair<String,String>>,onChange:(String)->Unit) {
+@Composable internal fun SettingChoices(title:String,value:String,choices:List<Pair<String,String>>,onChange:(String)->Unit) {
     var expanded by remember(title){mutableStateOf(false)}
     Column {
         Text(dockText(title),style=MaterialTheme.typography.labelLarge)

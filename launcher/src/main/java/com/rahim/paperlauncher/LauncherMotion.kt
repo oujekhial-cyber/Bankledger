@@ -45,12 +45,19 @@ internal fun <T> LauncherScene(target:T,modifier:Modifier=Modifier,baseDuration:
     },label="launcher scene") {content(it)}
 }
 
-internal fun Modifier.launcherFolderEntry(key:Any):Modifier=composed {
+internal fun Modifier.launcherFolderEntry(key:Any):Modifier=launcherEntry(key,false)
+/** A placement fade, not a claim of spatial/physics-based dragging. */
+internal fun Modifier.launcherPlacementEntry(key:Any):Modifier=launcherEntry(key,true)
+private fun Modifier.launcherEntry(key:Any,placement:Boolean):Modifier=composed {
     val policy=LocalLauncherMotion.current
-    val duration=policy.duration(180,policy.settings.folders)
+    val effect=if(placement)policy.settings.placement else policy.settings.folders
+    val duration=policy.duration(if(placement)120 else 180,effect)
     val progress=remember(key) {Animatable(if(duration>0)0f else 1f)}
     LaunchedEffect(key,duration) {if(duration>0)progress.animateTo(1f,tween(duration)) else progress.snapTo(1f)}
-    graphicsLayer {alpha=progress.value;scaleX=.96f+.04f*progress.value;scaleY=scaleX}
+    graphicsLayer {
+        alpha=if(placement).75f+.25f*progress.value else progress.value
+        scaleX=if(placement)1f else .96f+.04f*progress.value;scaleY=scaleX
+    }
 }
 @Composable
 internal fun launcherPressScale(source:MutableInteractionSource):Float {

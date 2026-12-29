@@ -60,6 +60,11 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         drag.onDrop=drop@{item,point ->
             if(s.homeLocked && (!item.fromDock || !drag.dockBounds.contains(point)))return@drop
             if(!item.fromDock && drag.homeBounds.contains(point)) {
+                if(s.homeGrid.enabled) {
+                    val slot=drag.homeSlots.entries.firstOrNull {it.value.contains(point)}?.key
+                    if(slot!=null)HomeGrid.move(s.homeGrid,drag.homeSlotItems,item.id,slot,s.homeLocked)?.let {onChange(s.copy(homeGrid=it))}
+                    return@drop
+                }
                 val target=drag.homeCells.entries.firstOrNull {it.value.contains(point)}?.key
                 if(target!=null && target!=item.id && target in s.pinned && item.id in s.pinned) {
                     val pins=s.pinned.toMutableList()

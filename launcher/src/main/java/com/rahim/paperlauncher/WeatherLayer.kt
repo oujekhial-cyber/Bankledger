@@ -18,16 +18,15 @@ internal fun WeatherLayer(surfaces:List<RainSurface>,s:LauncherSettings,running:
     val density=LocalDensity.current.density
     var viewport by remember {mutableStateOf(androidx.compose.ui.geometry.Size.Zero)}
     var frame by remember {mutableIntStateOf(0)}
-    LaunchedEffect(scene,running) {
+    LaunchedEffect(scene,running,s.weatherFps) {
         scene.clear();frame++
         if(running) {
-            var previous=0L
+            val budget=WeatherFrameBudget(s.weatherFps)
             while(true) withFrameNanos {now->
-                if(previous!=0L) {
-                    val dt=(now-previous)/1_000_000_000f
-                    if(dt<.15f)scene.step(dt,viewport.width/density,viewport.height/density,currentSurfaces,currentAmount)
+                val steps=budget.advance(now)
+                steps.forEach {dt -> scene.step(dt,viewport.width/density,viewport.height/density,currentSurfaces,currentAmount)
                 }
-                previous=now;frame++
+                if(steps.isNotEmpty())frame++
             }
         }
     }
@@ -38,7 +37,7 @@ internal fun WeatherLayer(surfaces:List<RainSurface>,s:LauncherSettings,running:
         RainLayer(surfaces,running,if(storm)(s.intensity*1.4f).coerceAtMost(1f) else s.intensity,
             if(storm)(s.speed*1.3f).coerceAtMost(2f) else s.speed,
             if(storm)scene.gust()*(if(s.slant<0)-1f else 1f) else s.slant,
-            s.rainContrast,s.dropScale,s.splashStrength)
+            s.rainContrast,s.dropScale,s.splashStrength,s.weatherFps)
     }
     Canvas(Modifier.fillMaxSize()) {
         @Suppress("UNUSED_VARIABLE") val tick=frame

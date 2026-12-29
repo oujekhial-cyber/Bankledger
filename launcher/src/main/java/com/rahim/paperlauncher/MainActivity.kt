@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.rgb(32, 15, 27)
         window.navigationBarColor = android.graphics.Color.rgb(16, 13, 22)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = accentColor(settingsStore.value.palette), background = Ink, surface = Ink)) {
+            MaterialTheme(typography = settingsStore.value.typography.styles(), colorScheme = darkColorScheme(primary = accentColor(settingsStore.value.palette), background = Ink, surface = Ink)) {
                 val dockWallpaper=remember {DockWallpaperFrame()}
                 LaunchedEffect(wallpaperStore.revision) {dockWallpaper.original=wallpaperStore.load()}
                 CompositionLocalProvider(LocalDockWallpaper provides dockWallpaper) {Launcher(homeSignal)}
