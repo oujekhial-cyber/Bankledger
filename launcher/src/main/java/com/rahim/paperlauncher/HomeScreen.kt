@@ -96,7 +96,10 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     BackHandler(enabled=homeMenu || selectedWidget!=null || editing) {homeMenu=false;selectedWidget=null;editing=false;drag.cancel()}
     val density = LocalDensity.current.density
     val currentAction by rememberUpdatedState(onAction)
-    Box(Modifier.fillMaxSize().onGloballyPositioned {rootOrigin=it.boundsInRoot().topLeft}) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned {rootOrigin=it.boundsInRoot().topLeft}
+        .dockTouchArea(drag,s.dock.enabled && !s.dock.locked && touchActive,{id ->
+            if(id !in workspace.dock)null else DockDragItem(id,true,workspace.dockFolders.firstOrNull {it.key==id}?.name ?: apps.firstOrNull {it.component.flattenToString()==id}?.label.orEmpty())
+        },{drag.onHold(it)})) {
     Column(Modifier.fillMaxSize()) {
         if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text(if(s.homeLocked)"پایان ویرایش داک" else "پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
         LazyColumn(Modifier.weight(1f).onGloballyPositioned {drag.homeBounds=it.boundsInRoot()}.testTag("home-surface")

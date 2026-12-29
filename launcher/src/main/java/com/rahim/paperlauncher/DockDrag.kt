@@ -24,6 +24,7 @@ internal class DockDragController {
     var homeSlotItems:List<String> = emptyList()
     val homeSlots=mutableMapOf<Int,Rect>()
     var onDrop:(DockDragItem,Offset)->Unit = {_,_->}
+    var onHold:(DockDragItem)->Unit = {}
     fun begin(payload:DockDragItem,point:Offset) {item=payload;position=point}
     fun move(delta:Offset) {position+=delta}
     fun cancel() {item=null}
@@ -47,6 +48,8 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
     onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,enabled) {
         if(enabled && controller!=null)awaitEachGesture {
             val down=awaitFirstDown(requireUnconsumed=false)
+            val original=origin+down.position
+            if(!controller.dockBounds.contains(original) || controller.cells.values.none {it.contains(original)})return@awaitEachGesture
             val held=awaitSingleTouchHold(down) ?: return@awaitEachGesture
             val start=origin+held.position
             val id=controller.cells.entries.firstOrNull {it.value.contains(start)}?.key ?: return@awaitEachGesture

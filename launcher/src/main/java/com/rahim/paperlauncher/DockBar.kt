@@ -73,6 +73,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
         if(duration==0 || !policy.settings.placement)placements.values.forEach {it.job?.cancel();it.offset.snapTo(androidx.compose.ui.geometry.Offset.Zero)}
     }
     val dockDescription=dockText(if(preview)"پیش‌نمایش داک" else "داک برنامه‌ها")
+    SideEffect {if(!preview && drag!=null)drag.onHold={item ->if(item.id.startsWith(DOCK_FOLDER_PREFIX))folderKey=item.id else byId[item.id]?.let(onMenu)}}
     val autoHide=config.autoHide && !preview && !environment.touchExploration
     LaunchedEffect(autoHide,config.hideSeconds,interaction,editing,manager,folderKey,drag?.item) {
         if(!autoHide || editing || manager || folderKey!=null || drag?.item!=null)collapsed=false
@@ -140,9 +141,6 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                     Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
                         .semantics {contentDescription=dockDescription}
                         .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}
-                        .dockTouchArea(drag,!preview && !config.locked && policy.active,{id ->
-                            if(id in entries)DockDragItem(id,true,workspace.dockFolders.firstOrNull {it.key==id}?.name ?: byId[id]?.label.orEmpty()) else null
-                        },{item ->if(item.id.startsWith(DOCK_FOLDER_PREFIX))folderKey=item.id else byId[item.id]?.let(onMenu)})
                         .horizontalScroll(scroll).padding(horizontal=viewport.padding.dp,vertical=8.dp),
                         horizontalArrangement=Arrangement.spacedBy(viewport.gap.dp,Alignment.CenterHorizontally)) {
                         entries.chunked(effectiveRows).forEach {column ->

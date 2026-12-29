@@ -136,9 +136,12 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     LaunchedEffect(showSearch,searchRequest) {if(showSearch && (searchRequest>0 || expanded))focus.requestFocus()}
     LaunchedEffect(query,d.sort,d.layout,activeCategory,quick) {drag.cancel();state.scrollToItem(0)}
     LaunchedEffect(settings.hidden,openFolder,organizeApp) {drag.cancel()}
-    Column(Modifier.fillMaxSize().drawerDragArea(drag,externalDrag && active) {target ->
-        if(target.kind==DrawerTargetKind.APP)byId[target.id]?.let {DrawerDragItem(target,it.label)} else null
+    Box(Modifier.fillMaxSize().drawerDragArea(drag,(organizing || externalDrag) && active && openFolder==null && organizeApp==null) {target ->
+        val label=if(organizing && target.kind==DrawerTargetKind.FOLDER)d.folders.firstOrNull {it.id==target.id}?.name
+            else if(target.kind==DrawerTargetKind.APP)byId[target.id]?.label else null
+        label?.let {DrawerDragItem(target,it)}
     }) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick={organizing=!organizing;drag.cancel();onQuery("");quick="all";category="all"},modifier=Modifier.testTag("drawer-organize")) {
                 Text(drawerText(if(organizing)"پایان چیدمان" else "چیدمان پوشه‌ها"))
@@ -160,11 +163,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
             }
         }
         if(quick!="all" || d.sort in listOf("recent","frequent"))Text(drawerText("اخیر و پرتکرار فقط بر اساس اجرا از همین لانچر است؛ دسترسی مصرف سیستم درخواست نمی‌شود."),style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(horizontal=14.dp))
-        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {drag.viewport=it.boundsInRoot()}
-            .drawerDragArea(drag,organizing && openFolder==null && organizeApp==null) {target ->
-                val label=if(target.kind==DrawerTargetKind.FOLDER)d.folders.firstOrNull {it.id==target.id}?.name else byId[target.id]?.label
-                label?.let {DrawerDragItem(target,it)}
-            }) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {drag.viewport=it.boundsInRoot()}) {
             LazyColumn(state=state,modifier=Modifier.fillMaxSize().testTag("apps-list").absolutePadding(right=if(rail)40.dp else 0.dp),
                 contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(d.gap.dp)) {
                 folders.chunked(columns).forEach {row -> item("drawer-folder-row:"+row.first().id) {
@@ -221,6 +220,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
             trailingIcon={if(query.isNotEmpty())TextButton(onClick={onQuery("")}){Text(drawerText("پاک‌کردن"))}})
     }
     DrawerDragGhost(drag,rootOrigin,byId)
+    }
     organizeApp?.let {app -> DrawerAppOrganizer(app,settings,::commit,{organizeApp=null})}
     editError?.let {message -> AlertDialog(onDismissRequest={editError=null},title={Text(drawerText("تغییر انجام نشد"))},text={Text(drawerText(message))},confirmButton={TextButton(onClick={editError=null}){Text(drawerText("بستن"))}})}
     if(newFolder)NewDrawerFolder(settings,onChange,{openFolder=it},{newFolder=false})
