@@ -75,7 +75,7 @@ internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boo
                     // A Main-pass detector on an ancestor loses upward/downward drags to it.
                     val event=awaitPointerEvent(PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
-                    if(event.changes.count {it.pressed}>1) {
+                    if(event.changes.any {it.id!=held.id && (it.pressed || it.previousPressed)}) {
                         consumeTouchRemainder()
                         break
                     }

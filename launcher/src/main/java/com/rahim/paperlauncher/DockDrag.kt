@@ -57,7 +57,7 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
                 while(true) {
                     val event=awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
-                    if(event.changes.count {it.pressed}>1) {
+                    if(event.changes.any {it.id!=held.id && (it.pressed || it.previousPressed)}) {
                         consumeTouchRemainder()
                         break
                     }

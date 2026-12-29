@@ -76,6 +76,12 @@ class TouchTransfersAndroidTest {
         compose.onNodeWithTag(tag).performTouchInput {down(0,center);advanceEventTime(800);down(1,center+Offset(5f,5f));advanceEventTime(50);up(1);up(0)}
         compose.runOnIdle {assertTrue(w.dock.isEmpty());assertTrue(s.value.pinned.isEmpty());assertEquals("multitouch must not launch",0,launches());assertEquals("multitouch must not open a menu",0,menus())}
     }
+    @Test fun secondFingerBeforeHoldTimeoutNeverActivatesMenuOrTransfer()=drawer {apps,w,s,launches,menus ->
+        compose.onNodeWithTag("shortcut:"+apps[0].component.flattenToString()).performTouchInput {
+            down(0,center);advanceEventTime(100);down(1,center+Offset(5f,5f));advanceEventTime(800);up(1);up(0)
+        }
+        compose.runOnIdle {assertTrue(w.dock.isEmpty());assertTrue(s.value.pinned.isEmpty());assertEquals(0,launches());assertEquals(0,menus())}
+    }
     private fun dock(language:String) {
         val ids=context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
             .filter {it.activityInfo.packageName!=context.packageName}.map {ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString()}.distinct().take(3)
