@@ -125,7 +125,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     HomeFreePlacement.point(bounds.topLeft,drag.homeBounds,size)?.let {position ->HomeEdit.Group(listOf(id,item.id),java.util.UUID.randomUUID().toString(),"پوشه",position)}
                 }}
                 val edit=group ?: drag.homePreview()?.let {rect ->
-                    val occupied=drag.homeCells.filterKeys {it!=item.id}.values+drag.homeFolderCells.values
+                    val occupied=drag.homeCells.filterKeys {it!=item.id}.values+drag.homeFolderCells.filterKeys {it!=item.id}.values
                     HomeDropPlacement.free(rect.topLeft,drag.homeBounds,size,s.gap*displayDensity,s.homeGrid.alignCards,occupied)?.let {HomeEdit.FreePlace(item.id,it)}
                 }
                 if(edit==null)transferError="جای خالی برای کارت وجود ندارد؛ جای قبلی حفظ شد."

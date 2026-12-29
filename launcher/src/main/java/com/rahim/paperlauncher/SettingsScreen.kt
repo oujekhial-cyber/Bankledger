@@ -52,7 +52,7 @@ private fun SettingsContent(s: LauncherSettings, onChange: (LauncherSettings)->U
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if(section<0) "تنظیمات لانچر" else sections[section],style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                Text("FasaLauncher / PERSONAL SPACE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+                Text("FasaLauncher · تنظیمات شخصی",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             }
             TextButton(onClick={if(section>=0)section=-1 else onClose()}) {Text(if(section>=0)"دسته‌ها" else "بستن")}
         }
@@ -72,7 +72,7 @@ private fun SettingsContent(s: LauncherSettings, onChange: (LauncherSettings)->U
                 val matches=sections.indices.filter {search.isBlank() || DrawerCatalog.matches(DrawerItem(it.toString(),sections[it],alias=descriptions[it]+" "+SmartCatalog.destinations[it].keywords),search)}
                 if(matches.isEmpty()) item("empty") {Text("دسته‌ای پیدا نشد")}
                 itemsIndexed(matches,key={_,index->index}) {_,index->
-                    Surface(onClick={section=index},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.fillMaxWidth()) {
+                    Surface(onClick={section=index},border=androidx.compose.foundation.BorderStroke(1.dp,MaterialTheme.colorScheme.outlineVariant.copy(alpha=.55f)),shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.fillMaxWidth()) {
                         ListItem(headlineContent={Text(sections[index],fontWeight=FontWeight.Medium)},supportingContent={Text(descriptions[index],style=MaterialTheme.typography.bodySmall)},
                             leadingContent={Surface(color=MaterialTheme.colorScheme.primary.copy(alpha=.13f),shape=RoundedCornerShape(10.dp)) {
                                 SettingsGlyph(index,MaterialTheme.colorScheme.primary,Modifier.padding(12.dp))

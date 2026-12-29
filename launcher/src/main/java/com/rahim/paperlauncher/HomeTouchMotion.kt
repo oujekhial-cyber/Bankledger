@@ -65,7 +65,8 @@ internal fun BoxScope.HomeDragPreview(controller:DockDragController,apps:List<Ap
     val item=active ?: flight?.item ?: return
     val app=apps.firstOrNull {it.component.flattenToString()==item.id}
     val folder=workspace.dockFolders.firstOrNull {it.key==item.id}
-    if(app==null && folder==null)return
+    val homeFolder=workspace.folders.firstOrNull {"home-folder:${it.id}"==item.id}
+    if(app==null && folder==null && homeFolder==null)return
     val dock=s.dock.validated()
     val presentation=if(item.fromDock)s.copy(showLabels=dock.showLabels,iconSize=dock.iconSize,
         cardHeight=maxOf(dock.cellHeight,dock.iconSize+12+(if(dock.showLabels)(16*LocalDensity.current.fontScale).roundToInt() else 0)),
@@ -77,13 +78,13 @@ internal fun BoxScope.HomeDragPreview(controller:DockDragController,apps:List<Ap
     val extent=remember(flight?.serial) {Animatable(Offset(flight?.from?.width ?: 0f,flight?.from?.height ?: 0f),Offset.VectorConverter)}
     LaunchedEffect(flight?.serial,duration,s.homeLocked,dock.locked,policy.active) {
         val landing=flight ?: return@LaunchedEffect
-        if(!policy.active || (if(item.fromDock)dock.locked else s.homeLocked) || (item.id !in s.pinned && item.id !in workspace.dock)) {
+        if(!policy.active || (if(item.fromDock)dock.locked else s.homeLocked) || (item.id !in s.pinned && item.id !in workspace.dock && homeFolder==null)) {
             controller.clearHomeFlight(landing.serial);return@LaunchedEffect
         }
         // Let the committed workspace place its destination. No delay or speculative storage writes.
         withFrameNanos { }
         withFrameNanos { }
-        val target=controller.cells[item.id]?.takeIf {item.id in workspace.dock} ?: controller.homeCells[item.id] ?: landing.original
+        val target=controller.cells[item.id]?.takeIf {item.id in workspace.dock} ?: controller.homeCells[item.id] ?: controller.homeFolderCells[item.id] ?: landing.original
         if(duration>0)coroutineScope {
             launch {offset.animateTo(target.topLeft,tween(duration))}
             launch {extent.animateTo(Offset(target.width,target.height),tween(duration))}
@@ -115,6 +116,7 @@ internal fun BoxScope.HomeDragPreview(controller:DockDragController,apps:List<Ap
             androidx.compose.ui.platform.LocalLayoutDirection provides if(item.fromDock && dock.language=="en")androidx.compose.ui.unit.LayoutDirection.Ltr else androidx.compose.ui.platform.LocalLayoutDirection.current) {
             val frame=presentation.copy(cardHeight=((if(active!=null)bounds.height else extent.value.y)/density).roundToInt().coerceAtLeast(1))
             if(folder!=null)DockFolderCard(folder,apps.associateBy {it.component.flattenToString()},frame,privateSurfaces,{},{},false)
+            else if(homeFolder!=null)FolderMiniatures(homeFolder.members.mapNotNull {id->apps.firstOrNull {it.component.flattenToString()==id}},frame,Modifier.fillMaxSize())
             else if(app!=null)AppCard(app,frame,privateSurfaces,{},{},home=true,allowMenu=false,surfacePrefix=if(item.fromDock)"home:dock:" else "home:")
         }
     }

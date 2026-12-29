@@ -16,7 +16,8 @@ internal object HomeEdits {
     fun plan(s:LauncherSettings,w:WorkspaceSnapshot,edit:HomeEdit):DockTransferPlan? {
         if(s.homeLocked)return null
         if(edit is HomeEdit.FreePlace) {
-            if(edit.id !in s.pinned || edit.id in s.hidden || !edit.position.valid() || w.folders.any {edit.id in it.members})return null
+            val folder=edit.id.startsWith("home-folder:") && w.folders.any {"home-folder:${it.id}"==edit.id}
+            if((edit.id !in s.pinned && !folder) || edit.id in s.hidden || !edit.position.valid() || w.folders.any {edit.id in it.members})return null
             return DockTransferPlan(s.copy(homeGrid=s.homeGrid.copy(freePositions=s.homeGrid.freePositions+(edit.id to edit.position.clamped()))),w)
         }
         if(edit is HomeEdit.AddFree) {

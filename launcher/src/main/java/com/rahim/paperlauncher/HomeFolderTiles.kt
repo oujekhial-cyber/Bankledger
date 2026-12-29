@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
@@ -44,7 +45,8 @@ internal fun HomePositionedFolders(apps:List<AppEntry>,s:LauncherSettings,worksp
             Column(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {IntOffset(position.x.roundToInt(),position.y.roundToInt())}
                 .size((card.width/density).dp,(card.height/density).dp).testTag(key)
                 .onGloballyPositioned {val b=it.boundsInRoot();drag?.homeFolderCells?.set(key,b);surfaces[surface]=RainSurface(surface,b.left/density,b.top/density,b.right/density,b.bottom/density,14f)}
-                .clickable {onOpen(folder.id)},horizontalAlignment=Alignment.CenterHorizontally) {
+                .graphicsLayer {alpha=if(drag?.hiddenHomeId==key)0f else 1f}
+                .clickable {onOpen(folder.id)}.dockDraggable(drag,DockDragItem(key,false,folder.name),!s.homeLocked),horizontalAlignment=Alignment.CenterHorizontally) {
                 FolderMiniatures(folder.members.mapNotNull {byId[it]},s,Modifier.fillMaxWidth().weight(1f))
                 Text(folder.name,color=accentColor(s.palette),style=MaterialTheme.typography.labelSmall,maxLines=1)
             }

@@ -43,15 +43,15 @@ internal class DockDragController {
     var onDrop:(DockDragItem,Offset)->Unit = {_,_->}
     var onHold:(DockDragItem)->Unit = {}
     fun begin(payload:DockDragItem,point:Offset) {
-        homeFlight=null;folderCommitted=false;item=payload;position=point
-        homeSource=if(payload.fromDock)cells[payload.id] else homeCells[payload.id]
+        homeFlight=null;folderPreviewTarget=null;folderCommitted=false;item=payload;position=point
+        homeSource=if(payload.fromDock)cells[payload.id] else homeCells[payload.id] ?: homeFolderCells[payload.id]
         homeGrab=homeSource?.let {point-it.topLeft} ?: Offset.Zero
     }
     fun move(delta:Offset) {position+=delta}
     fun cancel() {
         val payload=item;val source=homeSource;val from=homePreview()
         if(!folderCommitted && payload!=null && source!=null && from!=null)homeFlight=HomeDragFlight(++flightSerial,payload,from,source)
-        item=null;homeSource=null
+        item=null;homeSource=null;folderPreviewTarget=null
     }
     fun finish() {val payload=item ?: return;try {onDrop(payload,position)} finally {cancel()}}
 }
