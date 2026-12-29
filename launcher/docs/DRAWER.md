@@ -16,6 +16,15 @@ The existing drawer is `AppsScreen` in the launcher module, hosted by `MainActiv
 
 ## Acceptance status
 
-Implementation and tests are under development. No successful build, emulator or owner-device acceptance is claimed for 0.11 yet. Prior 0.10 Dock evidence remains separate and does not validate these changes. Do not install or describe this work as a completed release until CI and integrated regression evidence are recorded.
+Source `85214b7` passed both integrated checks:
+
+- Build, JVM tests, lint and stable signed APK: https://github.com/oujekhial-cyber/Bankledger/actions/runs/52471735480
+- APK artifact: https://github.com/oujekhial-cyber/Bankledger/actions/runs/52471735480/artifacts/18124041694 (`launcher-release.apk` inside ZIP).
+- API 31: https://github.com/oujekhial-cyber/Bankledger/actions/runs/52471735413 — check `162324801061` reports **21 tests, zero failures/errors**, `API31_PHASE=all-complete`, reinstall and all six weather capture phases.
+- Evidence artifact: `18124770902`, `Android12-tests-and-captures`.
+- Added 15 JVM cases for catalog/normalization/privacy/sorting/geometry/settings/migration/folder validation and two emulator UI cases for search privacy, folder members, layout and folder creation. Existing Dock/widget/weather regressions remain in the combined emulator suite.
+- Financial `app/` diff remains empty. Application ID and permanent signing identity are unchanged; version is `0.11.0-fasa`.
+
+This establishes implemented/unit-tested/emulator-tested status, not owner-device acceptance or full MASTER completion. Emulator reinstall is not proof of upgrading the owner's installation. System animations are disabled in this CI environment, so functional transition coverage is not visual motion acceptance.
 
 Limits: folder membership is explicit picker-based management, not folder drag/drop; usage statistics are device-local and not exported; folder limits are 20 folders / 64 members; live animation quality, TalkBack, physical-device upgrade, OEM and performance/power acceptance remain outstanding.

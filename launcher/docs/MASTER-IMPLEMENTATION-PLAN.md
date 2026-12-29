@@ -156,3 +156,10 @@
 ### نتیجهٔ نهایی تحویل داک یکپارچه
 
 Release/JVM/lint: `52458163927` موفق؛ Android 12: `52461603883` موفق با ۱۹ تست و صفر خطا. APK `18119085919` مربوط به نسخهٔ ۰.۱۰ و همان کلید ثابت است. جزئیات دامنه/پذیرش و محدودیت‌ها در `DOCK.md` ثبت شد. نتیجهٔ لغوشدهٔ یک دور قبلی، موفق فرض نشد و پس از تشخیص‌پذیرکردن مراحل، آزمون کامل تکرار شد. وضعیت بعدی: پذیرش داک روی گوشی مالک، نه شروع Drawer.
+
+
+## Integrated Drawer 0.11 — tested implementation, owner acceptance open
+
+Drawer now has independent migrated/persisted settings, responsive grid/list, normalized Persian/English search, metadata categories, name/install/local recent/frequent sorts, explicit folder management, fa/en body localization and motion-respecting page duration. Existing AppCard/rail/Home/Dock infrastructure is retained. Exact scope, evidence and limitations: [DRAWER.md](DRAWER.md).
+
+Source85214b7: Build52471735480 SUCCESS; API3152471735413 SUCCESS, 21 tests with zero failures/errors and all capture/reinstall phases completed. This is not full phase1/MASTER acceptance. Physical-device upgrade, active-motion/TalkBack/OEM/performance acceptance remains open; picker folder management is not drag/drop folder management. No financial app changes.
