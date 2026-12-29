@@ -10,7 +10,7 @@ class DockSettingsTest {
     }
     @Test fun independentSettingsRoundTrip() {
         val settings=LauncherSettings(columns=4,iconSize=40,gap=12,
-            dock=DockSettings(false,3,48,88,80,16,75,.45f,24,visibleColumns=3,background="glass",backgroundColor=0xff334455.toInt(),backgroundOpacity=.4f,panelCorner=32,blur=22,autoHide=true,hideSeconds=12,animationMs=140,locked=true,showLabels=true))
+            dock=DockSettings(false,3,48,88,80,16,75,.45f,24,visibleColumns=3,background="glass",backgroundColor=0xff334455.toInt(),backgroundOpacity=.4f,panelCorner=32,blur=22,autoHide=true,hideSeconds=12,animationMs=140,locked=true,showLabels=true,language="en"))
         assertEquals(settings,LauncherSettingsStore.decode(LauncherSettingsStore.encode(settings)))
         assertEquals(40,settings.iconSize)
         assertEquals(12,settings.gap)

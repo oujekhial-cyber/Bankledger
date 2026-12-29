@@ -17,6 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -175,15 +177,18 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                     7 -> {
                         val initialDock=remember {s.dock}
+                        CompositionLocalProvider(LocalDockLanguage provides s.dock.language,
+                            LocalLayoutDirection provides if(s.dock.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
                         SettingTitle("داک مستقل")
-                        Text("تغییرات بلافاصله ذخیره می‌شوند؛ میان‌برها با مخفی‌کردن داک حذف نمی‌شوند.")
+                        SettingChoices("زبان داک",s.dock.language,listOf("fa" to "فارسی","en" to "English")) {onChange(s.copy(dock=s.dock.copy(language=it)))}
+                        Text(dockText("تغییرات بلافاصله ذخیره می‌شوند؛ میان‌برها با مخفی‌کردن داک حذف نمی‌شوند."))
                         SettingToggle("نمایش داک",s.dock.enabled) {onChange(s.copy(dock=s.dock.copy(enabled=it)))}
                         SettingToggle("قفل چیدمان داک",s.dock.locked) {onChange(s.copy(dock=s.dock.copy(locked=it)))}
-                        Text("پیش‌نمایش زنده با میان‌برهای واقعی؛ برای افزودن، روی برنامه در خانه یا فهرست برنامه‌ها نگه دارید.",style=MaterialTheme.typography.bodySmall)
+                        Text(dockText("پیش‌نمایش زنده با میان‌برهای واقعی؛ برای افزودن، روی برنامه در خانه یا فهرست برنامه‌ها نگه دارید."),style=MaterialTheme.typography.bodySmall)
                         dockPreview()
                         SettingSlider("ردیف‌های داک",s.dock.rows.toFloat(),1f..3f) {onChange(s.copy(dock=s.dock.copy(rows=it.roundToInt())))}
                         SettingSlider("ستون‌های قابل‌نمایش داک",s.dock.visibleColumns.toFloat(),1f..8f) {onChange(s.copy(dock=s.dock.copy(visibleColumns=it.roundToInt())))}
-                        Text("تا ۱۲ جایگاه (برنامه یا پوشه)؛ موارد اضافه بر عرض با اسکرول افقی در دسترس‌اند و با تغییر ابعاد حذف نمی‌شوند.",style=MaterialTheme.typography.bodySmall)
+                        Text(dockText("تا ۱۲ جایگاه (برنامه یا پوشه)؛ موارد اضافه بر عرض با اسکرول افقی در دسترس‌اند و با تغییر ابعاد حذف نمی‌شوند."),style=MaterialTheme.typography.bodySmall)
                         SettingSlider("آیکون داک (dp)",s.dock.iconSize.toFloat(),24f..56f) {onChange(s.copy(dock=s.dock.copy(iconSize=it.roundToInt())))}
                         SettingToggle("نمایش نام در داک",s.dock.showLabels) {onChange(s.copy(dock=s.dock.copy(showLabels=it)))}
                         SettingSlider("عرض کارت داک (dp)",s.dock.cellWidth.toFloat(),56f..100f) {onChange(s.copy(dock=s.dock.copy(cellWidth=it.roundToInt())))}
@@ -205,18 +210,20 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                             }
                             if(s.dock.background=="glass") {
                                 SettingSlider("تاری والپیپر زیر داک (dp)",s.dock.blur.toFloat(),0f..25f) {onChange(s.copy(dock=s.dock.copy(blur=it.roundToInt())))}
-                                Text("در Android 12+ فقط لایهٔ والپیپر داخلی محو می‌شود، نه آیکون‌ها یا نوشته‌ها. محتوای برنامه‌های دیگر/والپیپر زنده نمونه‌برداری نمی‌شود؛ نسخه‌های قدیمی‌تر لایهٔ نیمه‌شفاف دارند.",style=MaterialTheme.typography.bodySmall)
+                                Text(dockText("در Android 12+ فقط لایهٔ والپیپر داخلی محو می‌شود، نه آیکون‌ها یا نوشته‌ها. محتوای برنامه‌های دیگر/والپیپر زنده نمونه‌برداری نمی‌شود؛ نسخه‌های قدیمی‌تر لایهٔ نیمه‌شفاف دارند."),style=MaterialTheme.typography.bodySmall)
                             }
                         }
+                        Text(dockText("ترتیب در صفحهٔ کوتاه برای حفظ فضای خانه به‌صورت خودکار کم‌ردیف می‌شود؛ داده‌ها و تنظیم اصلی محفوظ‌اند."),style=MaterialTheme.typography.bodySmall)
                         SettingTitle("رفتار و حرکت")
                         SettingToggle("مخفی‌سازی خودکار داک",s.dock.autoHide) {onChange(s.copy(dock=s.dock.copy(autoHide=it)))}
                         if(s.dock.autoHide)SettingSlider("زمان بی‌کاری داک (ثانیه)",s.dock.hideSeconds.toFloat(),3f..30f) {onChange(s.copy(dock=s.dock.copy(hideSeconds=it.roundToInt())))}
-                        Text("دکمهٔ نمایش همیشه در دسترس است. هنگام ویرایش، بازبودن پوشه یا TalkBack مخفی‌سازی خودکار متوقف می‌شود.",style=MaterialTheme.typography.bodySmall)
+                        Text(dockText("دکمهٔ نمایش همیشه در دسترس است. هنگام ویرایش، بازبودن پوشه یا TalkBack مخفی‌سازی خودکار متوقف می‌شود."),style=MaterialTheme.typography.bodySmall)
                         SettingSlider("مدت انیمیشن داک (ms)",s.dock.animationMs.toFloat(),0f..600f) {onChange(s.copy(dock=s.dock.copy(animationMs=it.roundToInt())))}
-                        Text("صفر یعنی بدون انیمیشن؛ خاموش‌کردن انیمیشن در سیستم یا لانچر هم رعایت می‌شود. برای جابه‌جایی لمسی، از منوی «داک ⋯» وارد حالت ویرایش شوید.",style=MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick={onChange(s.copy(dock=initialDock))}){Text("برگرداندن تنظیمات داک هنگام ورود")}
-                        OutlinedButton(onClick={onChange(s.copy(dock=DockSettings()))}){Text("بازنشانی ظاهر داک بدون حذف میان‌برها")}
+                        Text(dockText("صفر یعنی بدون انیمیشن؛ خاموش‌کردن انیمیشن در سیستم یا لانچر هم رعایت می‌شود. برای جابه‌جایی لمسی، از منوی «داک ⋯» وارد حالت ویرایش شوید."),style=MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick={onChange(s.copy(dock=initialDock))}){Text(dockText("برگرداندن تنظیمات داک هنگام ورود"))}
+                        OutlinedButton(onClick={onChange(s.copy(dock=DockSettings()))}){Text(dockText("بازنشانی ظاهر داک بدون حذف میان‌برها"))}
                     }
+                        }
                     6 -> {
                         SettingToggle("نمایش نوار وضعیت",s.showStatusBar) { onChange(s.copy(showStatusBar=it)) }
                         SettingToggle("انیمیشن تغییر صفحه",s.animations) { onChange(s.copy(animations=it)) }
@@ -248,32 +255,32 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
     if(reset) AlertDialog(onDismissRequest={reset=false},title={Text("بازنشانی تنظیمات؟")},text={Text("ظاهر، حرکات، باران، میان‌برها و فهرست مخفی به حالت اولیه برمی‌گردند.")},
         confirmButton={TextButton(onClick={reset=false;onReset()}){Text("بازنشانی")}},dismissButton={TextButton(onClick={reset=false}){Text("انصراف")}})
 }
-@Composable private fun SettingTitle(text:String) { Text(text,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }
+@Composable private fun SettingTitle(text:String) { Text(dockText(text),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }
 @Composable private fun SettingToggle(title:String,value:Boolean,onChange:(Boolean)->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text(title,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange,modifier=Modifier.testTag("toggle:$title"))
+        Text(dockText(title),modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange,modifier=Modifier.testTag("toggle:$title"))
     }
 }
 @Composable private fun SettingSlider(title:String,value:Float,range:ClosedFloatingPointRange<Float>,onChange:(Float)->Unit) {
-    Column { Text("$title: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title"),value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
+    Column { Text("${dockText(title)}: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title"),value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
 }
 @Composable private fun SettingChoices(title:String,value:String,choices:List<Pair<String,String>>,onChange:(String)->Unit) {
     var expanded by remember(title){mutableStateOf(false)}
     Column {
-        Text(title,style=MaterialTheme.typography.labelLarge)
+        Text(dockText(title),style=MaterialTheme.typography.labelLarge)
         Surface(onClick={expanded=true},shape=RoundedCornerShape(12.dp),color=MaterialTheme.colorScheme.surfaceContainerHighest,modifier=Modifier.fillMaxWidth().testTag("choice:$title")) {
             Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
-                Text(choices.firstOrNull {it.first==value}?.second ?: value,modifier=Modifier.weight(1f))
+                Text(dockText(choices.firstOrNull {it.first==value}?.second ?: value),modifier=Modifier.weight(1f))
                 Text("⌄",modifier=Modifier.padding(horizontal=8.dp))
             }
         }
     }
-    if(expanded)AlertDialog(onDismissRequest={expanded=false},title={Text(title)},text={
+    if(expanded)AlertDialog(onDismissRequest={expanded=false},title={Text(dockText(title))},text={
         Column(Modifier.heightIn(max=400.dp).verticalScroll(rememberScrollState())) {
             choices.forEach {(id,label)->
                 Row(Modifier.fillMaxWidth().testTag("option:$title:$id").selectable(selected=value==id,role=Role.RadioButton,onClick={expanded=false;onChange(id)}).padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
                     RadioButton(selected=value==id,onClick=null)
-                    Spacer(Modifier.width(10.dp));Text(label,modifier=Modifier.weight(1f))
+                    Spacer(Modifier.width(10.dp));Text(dockText(label),modifier=Modifier.weight(1f))
                 }
             }
         }

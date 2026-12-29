@@ -102,6 +102,21 @@ class DockAndroidTest {
             assertTrue(ids[0] in LauncherSettingsStore(context).value.pinned)
         } finally {scenario.close()}
     }
+    @Test fun englishDockUsesLtrAndTranslatedManagerWithoutChangingAppLocale() {
+        val ids=apps();assertTrue(ids.size>=2)
+        val store=WorkspaceStore(context);ids.take(2).forEach(store::addToDock)
+        val scenario=launch(LauncherSettings(rainEnabled=false,animations=false,dock=DockSettings(language="en")))
+        try {
+            await("home-dock")
+            val first=compose.onNodeWithTag("shortcut:home:dock:"+ids[0]).fetchSemanticsNode().boundsInRoot
+            val second=compose.onNodeWithTag("shortcut:home:dock:"+ids[1]).fetchSemanticsNode().boundsInRoot
+            assertTrue(first.left<second.left)
+            compose.onNodeWithTag("dock-manager").performClick()
+            compose.onNodeWithText("Manage dock").assertIsDisplayed()
+            compose.onNodeWithText("Create dock folder").performScrollTo().assertIsDisplayed()
+            assertEquals("en",LauncherSettingsStore(context).value.dock.language)
+        } finally {scenario.close()}
+    }
     @Test fun autoHideHasAccessibleRevealAndLockDisablesMutation() {
         val ids=apps();assertTrue(ids.isNotEmpty())
         WorkspaceStore(context).addToDock(ids.first())

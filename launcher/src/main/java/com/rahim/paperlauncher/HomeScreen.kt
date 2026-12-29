@@ -68,6 +68,18 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         // Cross-container changes also affect settings.pinned: local-only dock undo must not undo half a transfer.
         workspace.clearDockHistory()
     }
+    fun homeFolderToDock(folderId:String,target:String?=null) {
+        if(s.dock.locked)return
+        val folder=workspace.folders.firstOrNull {it.id==folderId} ?: return
+        val targetFolder=workspace.dockFolders.firstOrNull {it.key==target}
+        if(targetFolder==null && workspace.dock.size>=DockLayout.CAPACITY) {transferError="داک پر است؛ پوشه در خانه محفوظ ماند.";return}
+        if(targetFolder!=null && (targetFolder.members+folder.members).distinct().size>64) {transferError="پوشهٔ مقصد جای کافی ندارد.";return}
+        val key=targetFolder?.key ?: workspace.createDockFolder(folder.name) ?: return
+        folder.members.forEach {workspace.addToDockFolder(key,it)}
+        workspace.deleteFolder(folderId)
+        onChange(s.copy(pinned=s.pinned-folder.members.toSet()))
+        workspace.clearDockHistory()
+    }
     SideEffect {
         drag.onDrop={item,point ->
             if(!item.fromDock && drag.homeBounds.contains(point)) {
@@ -79,7 +91,8 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             } else if(!s.dock.locked) {
                 if(drag.dockBounds.contains(point)) {
                     val target=drag.cells.entries.firstOrNull {it.value.contains(point)}?.key
-                    if(target!=null && target.startsWith(DOCK_FOLDER_PREFIX) && target!=item.id && !item.id.startsWith(DOCK_FOLDER_PREFIX)) {
+                    if(item.id.startsWith("home-folder:"))homeFolderToDock(item.id.removePrefix("home-folder:"),target)
+                    else if(target!=null && target.startsWith(DOCK_FOLDER_PREFIX) && target!=item.id && !item.id.startsWith(DOCK_FOLDER_PREFIX)) {
                         workspace.addToDockFolder(target,item.id)
                         val added=workspace.dockFolders.firstOrNull {it.key==target}?.members?.contains(item.id)==true
                         if(added && !item.fromDock) {onChange(s.copy(pinned=s.pinned-item.id));workspace.removeFromFolder(item.id);workspace.clearDockHistory()}
@@ -159,7 +172,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     }
     drag.item?.let {item ->
         val app=apps.firstOrNull {it.component.flattenToString()==item.id}
-        Surface(Modifier.offset {IntOffset((drag.position.x-rootOrigin.x-28*density).roundToInt(),(drag.position.y-rootOrigin.y-28*density).roundToInt())}.size(56.dp),
+        Surface(Modifier.absoluteOffset {IntOffset((drag.position.x-rootOrigin.x-28*density).roundToInt(),(drag.position.y-rootOrigin.y-28*density).roundToInt())}.size(56.dp),
             shape=RoundedCornerShape(14.dp),color=accentColor(s.palette).copy(alpha=.8f),shadowElevation=8.dp) {
             Box(contentAlignment=Alignment.Center) {
                 if(app!=null)Image(app.icon.asImageBitmap(),item.label,Modifier.size(s.dock.iconSize.dp)) else Text("▦")

@@ -48,8 +48,9 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                     DisposableEffect(key){onDispose{surfaces.remove(key)}}
                     Column(Modifier.weight(1f).height(s.cardHeight.dp).onGloballyPositioned {c->
                         val p=c.positionInRoot();surfaces[key]=RainSurface(key,p.x/density,p.y/density,(p.x+c.size.width)/density,(p.y+c.size.height)/density,s.corner.toFloat())
-                    }.background(accentColor(s.palette).copy(alpha=.22f),RoundedCornerShape(s.corner.dp))
-                        .combinedClickable(onClick={openFolder=folder.id},onLongClick={openFolder=folder.id}).padding(6.dp),
+                    }.dockDraggable(drag,DockDragItem("home-folder:"+folder.id,false,folder.name),editing && !s.dock.locked)
+                        .background(accentColor(s.palette).copy(alpha=.22f),RoundedCornerShape(s.corner.dp))
+                        .combinedClickable(onClick={openFolder=folder.id},onLongClick=if(editing)null else ({openFolder=folder.id})).padding(6.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                         Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                             folder.members.filter {it in s.pinned}.mapNotNull {appMap[it]}.take(3).forEach {app->Image(app.icon.asImageBitmap(),null,Modifier.size(22.dp))}

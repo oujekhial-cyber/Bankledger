@@ -9,9 +9,9 @@ internal data class DockSettings(
     val visibleColumns:Int=5,val background:String="none",val backgroundColor:Int=0xff1c202c.toInt(),
     val backgroundOpacity:Float=.65f,val panelCorner:Int=24,val blur:Int=16,
     val autoHide:Boolean=false,val hideSeconds:Int=8,val animationMs:Int=220,val locked:Boolean=false,
-    val showLabels:Boolean=false
+    val showLabels:Boolean=false,val language:String="fa"
 ) {
-    fun validated()=copy(rows=rows.coerceIn(1,3),iconSize=iconSize.coerceIn(24,56),
+    fun validated()=copy(language=language.takeIf {it in listOf("fa","en")} ?: "fa",rows=rows.coerceIn(1,3),iconSize=iconSize.coerceIn(24,56),
         cellWidth=cellWidth.coerceIn(56,100),cellHeight=cellHeight.coerceIn(52,96),gap=gap.coerceIn(4,20),
         widthPercent=widthPercent.coerceIn(50,100),opacity=opacity.safe(1f,.15f,1f),corner=corner.coerceIn(0,28),
         visibleColumns=visibleColumns.coerceIn(1,8),background=background.takeIf {it in listOf("none","color","glass")} ?: "none",
@@ -25,7 +25,7 @@ internal data class DockSettings(
             .put("visibleColumns",s.visibleColumns).put("background",s.background).put("backgroundColor",s.backgroundColor)
             .put("backgroundOpacity",s.backgroundOpacity).put("panelCorner",s.panelCorner).put("blur",s.blur)
             .put("autoHide",s.autoHide).put("hideSeconds",s.hideSeconds).put("animationMs",s.animationMs)
-            .put("locked",s.locked).put("showLabels",s.showLabels)
+            .put("locked",s.locked).put("showLabels",s.showLabels).put("language",s.language)
     }
     companion object {
         fun decode(json:JSONObject?):DockSettings {
@@ -38,7 +38,7 @@ internal data class DockSettings(
                 backgroundColor=json.optInt("backgroundColor",d.backgroundColor),backgroundOpacity=json.optDouble("backgroundOpacity",.65).toFloat(),
                 panelCorner=json.optInt("panelCorner",24),blur=json.optInt("blur",16),autoHide=json.optBoolean("autoHide",false),
                 hideSeconds=json.optInt("hideSeconds",8),animationMs=json.optInt("animationMs",220),locked=json.optBoolean("locked",false),
-                showLabels=json.optBoolean("showLabels",false)).validated()
+                showLabels=json.optBoolean("showLabels",false),language=json.optString("language","fa")).validated()
         }
     }
 }

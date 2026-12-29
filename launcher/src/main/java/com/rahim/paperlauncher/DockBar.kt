@@ -37,6 +37,16 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
     surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean=false,
     editing:Boolean=false,onEditingChange:(Boolean)->Unit={},drag:DockDragController?=null,
     onToHome:((String)->Unit)?=null,onSettings:()->Unit={}) {
+    CompositionLocalProvider(LocalDockLanguage provides settings.dock.language,
+        LocalLayoutDirection provides if(settings.dock.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
+        DockBarContent(apps,settings,workspace,surfaces,onOpen,onMenu,preview,editing,onEditingChange,drag,onToHome,onSettings)
+    }
+}
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,
+    surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean,
+    editing:Boolean,onEditingChange:(Boolean)->Unit,drag:DockDragController?,onToHome:((String)->Unit)?,onSettings:()->Unit) {
     val config=settings.dock.validated()
     val effectiveRows=minOf(config.rows,((LocalConfiguration.current.screenHeightDp*.4f)/(config.cellHeight+config.gap)).toInt().coerceAtLeast(1))
     val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
@@ -48,16 +58,28 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
     var interaction by remember {mutableLongStateOf(0L)}
     var panelBounds by remember {mutableStateOf(Rect.Zero)}
     val scroll=rememberScrollState()
+    val placementScope=rememberCoroutineScope()
+    val placements=remember {mutableMapOf<String,DockPlacementState>()}
+    LaunchedEffect(entries) {placements.keys.filterNot {it in entries}.forEach {placements.remove(it)?.job?.cancel()}}
+    LaunchedEffect(scroll.isScrollInProgress) {if(scroll.isScrollInProgress)placements.values.forEach {it.job?.cancel();it.offset.snapTo(androidx.compose.ui.geometry.Offset.Zero)}}
     val density=LocalDensity.current.density
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
     val environment=rememberDockEnvironment()
     val duration=if(settings.animations && environment.motion)config.animationMs else 0
+    val dockDescription=dockText(if(preview)"پیش‌نمایش داک" else "داک برنامه‌ها")
     val autoHide=config.autoHide && !preview && !environment.touchExploration
     LaunchedEffect(autoHide,config.hideSeconds,interaction,editing,manager,folderKey,drag?.item) {
         if(!autoHide || editing || manager || folderKey!=null || drag?.item!=null)collapsed=false
         else {delay(config.hideSeconds*1000L);collapsed=true}
     }
     DisposableEffect(drag) {onDispose {if(!preview)drag?.dockBounds=Rect.Zero}}
+    val baseSurface="home:dock:base"
+    DisposableEffect(baseSurface) {onDispose {surfaces.remove(baseSurface)}}
+    LaunchedEffect(panelBounds,collapsed,config.background,config.enabled,entries.isEmpty()) {
+        if(!collapsed && entries.isNotEmpty() && config.enabled && config.background!="none" && panelBounds.width>0f && panelBounds.height>0f)
+            surfaces[baseSurface]=RainSurface(baseSurface,panelBounds.left/density,(panelBounds.bottom/density-3f).coerceAtLeast(panelBounds.top/density),panelBounds.right/density,panelBounds.bottom/density,0f)
+        else surfaces.remove(baseSurface)
+    }
     LaunchedEffect(drag?.item,rtl) {
         if(preview || drag==null)return@LaunchedEffect
         while(drag.item!=null) {
@@ -70,13 +92,13 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
             delay(16)
         }
     }
-    SideEffect {if(!preview && (!config.enabled || collapsed))drag?.dockBounds=Rect.Zero}
+    SideEffect {if(!preview && (!config.enabled || collapsed || entries.isEmpty()))drag?.dockBounds=Rect.Zero}
     if(!config.enabled || entries.isEmpty()) {
-        if(preview) Text(if(!config.enabled)"داک مخفی است؛ میان‌برها محفوظ‌اند." else "داک هنوز میان‌بر قابل‌نمایش ندارد.",
+        if(preview) Text(dockText(if(!config.enabled)"داک مخفی است؛ میان‌برها محفوظ‌اند." else "داک هنوز میان‌بر قابل‌نمایش ندارد."),
             style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("dock-preview-empty"))
         if(!preview && config.enabled && editing)Box(Modifier.fillMaxWidth().height(72.dp).testTag("dock-empty-drop")
             .onGloballyPositioned {drag?.dockBounds=it.boundsInRoot()},contentAlignment=Alignment.Center) {
-            TextButton(onClick={manager=true}){Text("میان‌بر را اینجا رها کنید / مدیریت داک خالی")}
+            TextButton(onClick={manager=true}){Text(dockText("میان‌بر را اینجا رها کنید / مدیریت داک خالی"))}
         }
         if(manager)DockManager(apps,settings,workspace,editing,{onEditingChange(!editing)},onSettings,{folderKey=it},{manager=false})
         folderKey?.let {DockFolderDialog(it,apps,settings,workspace,onOpen,onToHome,{folderKey=null})}
@@ -91,11 +113,11 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
         }}
     },horizontalAlignment=Alignment.CenterHorizontally) {
         if(!preview)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-            TextButton(modifier=Modifier.testTag("dock-manager"),onClick={manager=true;collapsed=false;interaction++}){Text("داک ⋯")}
+            TextButton(modifier=Modifier.testTag("dock-manager"),onClick={manager=true;collapsed=false;interaction++}){Text(dockText("داک ⋯"))}
             if(autoHide)TextButton(modifier=Modifier.testTag("dock-visibility"),onClick={collapsed=!collapsed;interaction++}) {
-                Text(if(collapsed)"نمایش داک" else "پنهان‌کردن داک")
+                Text(dockText(if(collapsed)"نمایش داک" else "پنهان‌کردن داک"))
             }
-            if(editing)TextButton(onClick={onEditingChange(false)}){Text("پایان جابه‌جایی")}
+            if(editing)TextButton(onClick={onEditingChange(false)}){Text(dockText("پایان جابه‌جایی"))}
         }
         AnimatedVisibility(visible=!collapsed,enter=fadeIn(tween(duration))+expandVertically(tween(duration)),
             exit=fadeOut(tween(duration))+shrinkVertically(tween(duration))) {
@@ -107,7 +129,7 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
                     .animateContentSize(tween(duration))) {
                     DockBackdrop(config,panelBounds,settings.reference)
                     Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
-                        .semantics {contentDescription=if(preview)"پیش‌نمایش داک" else "داک برنامه‌ها"}
+                        .semantics {contentDescription=dockDescription}
                         .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}
                         .horizontalScroll(scroll).padding(horizontal=14.dp,vertical=8.dp),
                         horizontalArrangement=Arrangement.spacedBy(config.gap.dp)) {
@@ -118,7 +140,10 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
                                     val app=byId[id]
                                     val label=folder?.name ?: app?.label ?: ""
                                     DisposableEffect(id,drag) {onDispose {if(!preview)drag?.cells?.remove(id)}}
+                                    val hovered=drag?.item!=null && drag.cells[id]?.contains(drag.position)==true
                                     Box(Modifier.width(config.cellWidth.dp)
+                                        .dockPlacement(placements.getOrPut(id){DockPlacementState()},workspace.dock,duration,placementScope)
+                                        .then(if(hovered)Modifier.border(2.dp,accentColor(settings.palette),RoundedCornerShape(config.corner.dp)) else Modifier)
                                         .onGloballyPositioned {if(!preview)drag?.cells?.set(id,it.boundsInRoot())}
                                         .graphicsLayer {alpha=if(drag?.item?.id==id && drag.item?.fromDock==true).35f else 1f}
                                         .dockDraggable(if(preview)null else drag,DockDragItem(id,true,label),editing && !config.locked)) {
@@ -143,6 +168,7 @@ internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:Wor
 @Composable
 private fun DockFolderCard(folder:DockFolder,byId:Map<String,AppEntry>,s:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
     onClick:()->Unit,onLongClick:()->Unit,allowMenu:Boolean) {
+    val accessibleName=dockText("پوشه")+" ${folder.name}, ${folder.members.size} "+dockText("برنامه")
     val surface="home:dock:"+folder.key
     val density=LocalDensity.current.density
     DisposableEffect(surface) {onDispose {surfaces.remove(surface)}}
@@ -154,7 +180,7 @@ private fun DockFolderCard(folder:DockFolder,byId:Map<String,AppEntry>,s:Launche
         }.background(accentColor(s.palette).copy(alpha=s.cardOpacity*.22f),RoundedCornerShape(s.corner.dp))
         .border(.5.dp,Color.White.copy(alpha=.25f),RoundedCornerShape(s.corner.dp))
         .combinedClickable(onClick=onClick,onLongClick=if(allowMenu)onLongClick else null)
-        .semantics {contentDescription="پوشهٔ ${folder.name}، ${folder.members.size} برنامه"}.padding(6.dp),
+        .semantics {contentDescription=accessibleName}.padding(6.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
         val icons=(if(folder.cover.isNotEmpty())listOf(folder.cover) else folder.members).filterNot {it in s.hidden}.mapNotNull {byId[it]}.take(4)
         if(icons.isEmpty())Text("▦",style=MaterialTheme.typography.titleLarge)

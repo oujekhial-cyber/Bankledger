@@ -7,7 +7,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 
 internal data class DockDragItem(val id:String,val fromDock:Boolean,val label:String)
@@ -26,7 +26,7 @@ internal class DockDragController {
 }
 internal fun Modifier.dockDraggable(controller:DockDragController?,item:DockDragItem,enabled:Boolean):Modifier = composed {
     var origin by remember {mutableStateOf(Offset.Zero)}
-    this.onGloballyPositioned {origin=it.boundsInRoot().topLeft}
+    this.onGloballyPositioned {origin=it.positionInRoot()}
         .pointerInput(controller,item,enabled) {
             if(controller!=null && enabled)detectDragGesturesAfterLongPress(
                 onDragStart={controller.begin(item,origin+it)},onDrag={change,amount->change.consume();controller.move(amount)},
