@@ -12,6 +12,7 @@ internal data class HomeNotes(val items:List<HomeNote> = emptyList()) {
         })
     }
     fun save(note:HomeNote,locked:Boolean):HomeNotes? {
+        if(note.id.length !in 1..80)return null
         val old=items.firstOrNull {it.id==note.id}
         if(locked && old==null)return null
         if(old==null && items.size>=20)return null
