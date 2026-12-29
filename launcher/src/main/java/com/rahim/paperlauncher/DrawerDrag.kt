@@ -20,6 +20,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -114,7 +115,8 @@ internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boo
 }
 internal fun Modifier.drawerDragFeedback(controller:DrawerDragController,target:DrawerTarget,enabled:Boolean):Modifier=composed {
     val hovered by remember(controller,target,enabled) {derivedStateOf {enabled && controller.item!=null && controller.targetAt(controller.position)==target && controller.item?.target!=target}}
-    if(hovered)border(2.dp,MaterialTheme.colorScheme.primary,RoundedCornerShape(12.dp)) else this
+    val feedback=graphicsLayer {alpha=if(controller.onEnterHome!=null && controller.item?.target==target)0f else 1f}
+    if(hovered)feedback.border(2.dp,MaterialTheme.colorScheme.primary,RoundedCornerShape(12.dp)) else feedback
 }
 
 @Composable

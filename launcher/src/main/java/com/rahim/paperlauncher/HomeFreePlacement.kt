@@ -52,8 +52,9 @@ internal fun HomeFreeShortcuts(apps:List<AppEntry>,s:LauncherSettings,workspace:
         val card=HomeFreePlacement.cardSize(viewport,s,density)
         val cellWidth=card.width/density
         val height=card.height/density
-        ids.forEach {id -> key(id) {
-            val app=byId[id] ?: return@key
+        ids.forEach {id ->
+            val app=byId[id]
+            if(app!=null)key(id) {
             val position=HomeFreePlacement.offset(s.homeGrid.freePositions.getValue(id),viewport,card)
             DisposableEffect(id,drag) {onDispose {drag?.homeCells?.remove(id)}}
             Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {IntOffset(position.x.roundToInt(),position.y.roundToInt())}
