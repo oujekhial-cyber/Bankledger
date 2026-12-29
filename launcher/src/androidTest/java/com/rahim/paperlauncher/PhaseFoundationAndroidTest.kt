@@ -50,10 +50,12 @@ class PhaseFoundationAndroidTest {
         val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
         try {
             scenario.onActivity {it.setContent {MaterialTheme {if(showing)TypographyStudio(live,{live=it}) {showing=false}}}}
-            compose.onNodeWithText("Monospace").performClick()
+            compose.onNodeWithTag("choice:قلم داخلی").performClick()
+            compose.onNodeWithTag("option:قلم داخلی:mono").performClick()
             compose.onNodeWithTag("typography-cancel").performClick()
             compose.runOnIdle {assertEquals(initial,live);showing=true}
-            compose.onNodeWithText("Monospace").performClick()
+            compose.onNodeWithTag("choice:قلم داخلی").performClick()
+            compose.onNodeWithTag("option:قلم داخلی:mono").performClick()
             compose.onNodeWithTag("typography-apply").performClick()
             compose.runOnIdle {assertEquals("mono",live.typography.family);assertEquals(initial.pinned,live.pinned)}
         } finally {scenario.close()}

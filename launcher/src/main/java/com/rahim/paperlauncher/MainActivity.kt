@@ -211,6 +211,8 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Launcher(signal: Int) {
         val s = settingsStore.value
+        val onlineWeather=remember {WeatherController(this)}
+        var weatherNow by remember {mutableLongStateOf(System.currentTimeMillis())}
         var apps by remember { mutableStateOf(emptyList<AppEntry>()) }
         var refresh by remember { mutableIntStateOf(0) }
         var query by rememberSaveable { mutableStateOf("") }
@@ -237,6 +239,9 @@ class MainActivity : ComponentActivity() {
         var noteId by rememberSaveable {mutableStateOf<String?>(null)}
         var customizing by rememberSaveable {mutableStateOf<String?>(null)}
         var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+        LaunchedEffect(active,onlineWeather.reading) {
+            if(active)while(true) {weatherNow=System.currentTimeMillis();kotlinx.coroutines.delay(60_000)}
+        }
         val power = remember { getSystemService(android.os.PowerManager::class.java) }
         var savingPower by remember { mutableStateOf(power.isPowerSaveMode) }
         val surfaces = remember { mutableStateMapOf<String, RainSurface>() }
@@ -306,8 +311,8 @@ class MainActivity : ComponentActivity() {
                     onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
-                    onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset,
-                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
+                    onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset={onlineWeather.source(false);onlineWeather.allow(false);onlineWeather.manual(true);settingsStore.reset()},
+                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)},weatherSource={OnlineWeatherPanel(onlineWeather)})
             }
         } else {
             Box(Modifier.fillMaxSize()) {
@@ -327,7 +332,7 @@ class MainActivity : ComponentActivity() {
                 }
                 key(home) {
                     val visibleSurfaces=surfaces.values.filter {(it.id.startsWith("widget:") || it.id.startsWith("home:"))==home}
-                    WeatherLayer(visibleSurfaces,s,s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower))
+                    WeatherLayer(visibleSurfaces,s.copy(weather=onlineWeather.effect(weatherNow) ?: s.weather),s.rainEnabled && active && (if(home)s.rainHome else s.rainApps) && !(s.rainPowerSaver && savingPower))
                 }
             }
         }

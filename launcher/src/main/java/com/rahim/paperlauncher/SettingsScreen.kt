@@ -32,7 +32,7 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {}) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {},weatherSource:@Composable ()->Unit = {}) {
     var section by rememberSaveable { mutableIntStateOf(initialSection) }
     var typeStudio by remember {mutableStateOf(false)}
     if(typeStudio) TypographyStudio(s,onChange) {typeStudio=false}
@@ -168,6 +168,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("عمداً از مجوز دسترس‌پذیری یا قفل‌کردن مصنوعی گوشی استفاده نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                     }
                     4 -> {
+                        weatherSource()
                         SettingChoices("سقف نرخ شبیه‌سازی آب‌وهوا",s.weatherFps.toString(),listOf("60" to "۶۰ فریم (روان)","30" to "۳۰ فریم (کم‌مصرف)")) {onChange(s.copy(weatherFps=it.toInt()))}
                         Text("این سقف شبیه‌سازی است، نه تضمین نرخ نمایش گوشی. پس از مکث، انباشت فریم جبران نمی‌شود.",style=MaterialTheme.typography.bodySmall)
                         SettingTitle("جلوهٔ زندهٔ آب‌وهوا")
