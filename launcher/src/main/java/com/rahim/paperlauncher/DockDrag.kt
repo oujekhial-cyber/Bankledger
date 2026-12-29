@@ -103,15 +103,16 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
 
 
 /** Own Home pin gestures above the lazy workspace and its floating preview. */
-internal fun Modifier.homeTouchArea(controller:DockDragController,enabled:Boolean,payload:(String)->DockDragItem?,onHold:(DockDragItem)->Unit):Modifier=composed {
+internal fun Modifier.homeTouchArea(controller:DockDragController,enabled:Boolean,payload:(String)->DockDragItem?,onHold:(DockDragItem)->Unit,eligible:(Offset)->Boolean={true}):Modifier=composed {
     var origin by remember {mutableStateOf(Offset.Zero)}
     val currentPayload by rememberUpdatedState(payload)
     val currentHold by rememberUpdatedState(onHold)
+    val accepts by rememberUpdatedState(eligible)
     onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,enabled) {
         if(enabled)awaitEachGesture {
             val down=awaitFirstDown(requireUnconsumed=false)
             val point=origin+down.position
-            if(!controller.homeBounds.contains(point))return@awaitEachGesture
+            if(!controller.homeBounds.contains(point) || !accepts(point))return@awaitEachGesture
             val id=controller.homeFreeOrder.asReversed().firstOrNull {controller.homeCells[it]?.contains(point)==true}
                 ?: controller.homeCells.entries.firstOrNull {it.value.contains(point)}?.key ?: return@awaitEachGesture
             val item=currentPayload(id) ?: return@awaitEachGesture

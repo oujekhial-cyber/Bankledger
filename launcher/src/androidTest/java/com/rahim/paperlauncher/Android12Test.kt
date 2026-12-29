@@ -257,7 +257,7 @@ class Android12Test {
         context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit().putString("json",LauncherSettingsStore.encode(LauncherSettings(rainEnabled=false,homeTouchMenu=false,showClock=false))).commit()
         val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            compose.onNodeWithTag("home-clock").performTouchInput {longClick()}
+            compose.onNodeWithTag("home-empty").performScrollTo().performTouchInput {longClick()}
             compose.onNodeWithText("FasaLauncher").assertIsDisplayed()
             screenshot("fasa-home-context-menu.png")
             compose.onNodeWithText("برنامه‌ها",useUnmergedTree=true).performScrollTo().performClick()
@@ -410,7 +410,7 @@ class Android12Test {
         compose.onNodeWithTag("option:$title:$id").performScrollTo().performClick()
     }
     private fun openHomeAction(title:String) {
-        compose.onNodeWithTag("home-clock").performTouchInput {longClick()}
+        compose.onNodeWithTag("home-empty").performScrollTo().performTouchInput {longClick()}
         compose.waitUntil(5000) {compose.onAllNodesWithText(title,useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText(title,useUnmergedTree=true).performScrollTo().performClick()
     }

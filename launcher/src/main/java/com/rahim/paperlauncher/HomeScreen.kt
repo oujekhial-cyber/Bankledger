@@ -176,7 +176,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         .homeTouchArea(drag,!s.homeLocked && touchActive && selectedWidget==null,{id ->
             apps.firstOrNull {!pager.isScrollInProgress && it.component.flattenToString()==id && id in s.pinned && id !in s.hidden}
                 ?.let {DockDragItem(id,false,it.label)}
-        },{item ->if(!editing)apps.firstOrNull {it.component.flattenToString()==item.id}?.let(onMenu)})) {
+        },{item ->if(!editing)apps.firstOrNull {it.component.flattenToString()==item.id}?.let(onMenu)},eligible={point -> !excludedHomePoint(point)})) {
     Column(Modifier.fillMaxSize()) {
         if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text(if(s.homeLocked)"پایان ویرایش داک" else "پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
         HorizontalPager(state=pager,modifier=Modifier.weight(1f).fillMaxWidth()
