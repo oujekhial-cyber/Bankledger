@@ -55,3 +55,13 @@ See [Drawer guide, architecture, acceptance evidence and limits](docs/DRAWER.md)
 ### Internal phases 1–4 program (not a completed release)
 
 See [joint architecture, scope gates and test evidence](docs/PHASES-1-4.md). The working branch now contains an optional empty-cell shortcut grid with guarded session history, theme typography/palette draft preview, placement fade and 30/60fps weather budget. Weather settings offer default **manual/offline** and optional **Open-Meteo/manual city**; explicit sharing consent precedes Search/Refresh. Manual effect override stays on by default for tests. No GPS/background fetch; private city/cache excluded from layout backup. Only current conditions are implemented, not multi-day forecasting. Live provider interoperability and physical-device performance remain unverified. Final internal source `3bf792c`: build 52493299372 SUCCESS; API31 52493299436 SUCCESS, 45 tests without failures/errors. These foundations do not close full MASTER phases 1–4.
+
+### Unified remaining-work increment (internal, source `29094c4`)
+
+- Home/clock settings → opt into **local smart panel**. Suggestions come only from this launcher's own launch history; hidden apps are excluded. The panel uses already-authorized weather/cache without background fetching.
+- App-list header → **local search** for apps/settings. Search note text only after checking its explicit opt-in; results open real destinations. No query transmission or new sensitive permission.
+- Weather → explicit Refresh includes **up to five daily forecasts** with existing source/consent/manual-effect controls; live provider interoperability still needs external testing.
+- System/backup → **password-protected backup** (Android 8+). Choose a 12–256-character passphrase, confirm it, then choose a file. Normal Import recognizes the envelope, asks for the passphrase and still requires replacement confirmation. Keep the password separately: there is no recovery mechanism. Ordinary JSON backups remain unencrypted and may contain note text; do not publish them. Passwords are not saved across recreation; retry if a system/process restart interrupts the operation.
+- System/backup → confirm deletion of launcher-local usage history without deleting layout, notes or financial data.
+
+Verification: build/JVM/lint/signing **52496331550 SUCCESS**; API31 **52496331672 SUCCESS**, **49 tests without failures/errors**. [Implementation/evidence](docs/REMAINING-PROGRAM.md) and [remaining release gates](docs/RELEASE-GATES.md). This increment does not complete all MASTER phases or substitute emulator results for physical acceptance.
