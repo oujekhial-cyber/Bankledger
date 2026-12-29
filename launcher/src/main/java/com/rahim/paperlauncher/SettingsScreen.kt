@@ -288,5 +288,5 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 }
             }
         }
-    },confirmButton={TextButton(onClick={expanded=false}){Text("انصراف")}})
+    },confirmButton={TextButton(onClick={expanded=false}){Text(dockText("انصراف"))}})
 }

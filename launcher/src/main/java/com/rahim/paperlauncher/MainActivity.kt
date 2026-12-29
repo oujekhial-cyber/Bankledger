@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
         if(uri!=null) lifecycleScope.launch {
             val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson(includeWidgets=false)).toString(2)
             val success=withContext(Dispatchers.IO) {runCatching {
-                requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(text)}
+                requireNotNull(contentResolver.openOutputStream(uri,"wt")).use {LauncherBackupIo.write(text,it)}
             }.isSuccess}
             Toast.makeText(this@MainActivity,if(success)"تنظیمات ذخیره شد" else "ذخیره انجام نشد",Toast.LENGTH_LONG).show()
         }
@@ -64,12 +64,7 @@ class MainActivity : ComponentActivity() {
     private val importSettings=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
         if(uri!=null) lifecycleScope.launch {
             val result=withContext(Dispatchers.IO) {runCatching {
-                val bytes=requireNotNull(contentResolver.openInputStream(uri)).use {input->
-                    val output=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
-                    while(true) {val n=input.read(buffer);if(n<0)break;require(output.size()+n<=256*1024);output.write(buffer,0,n)}
-                    output.toByteArray()
-                }
-                val text=bytes.toString(Charsets.UTF_8)
+                val text=requireNotNull(contentResolver.openInputStream(uri)).use(LauncherBackupIo::read)
                 val workspaceJson=org.json.JSONObject(text).optJSONObject("workspace")
                 // Validate both documents before showing/applying import confirmation.
                 workspaceJson?.let {WorkspaceCodec.decode(it)}
@@ -288,7 +283,12 @@ class MainActivity : ComponentActivity() {
         } }
         pendingImport?.let { candidate -> AlertDialog(onDismissRequest={pendingImport=null},title={Text("بازیابی تنظیمات؟")},
             text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. عکس و خود ویجت‌ها منتقل نمی‌شوند.")},
-            confirmButton={TextButton(onClick={settingsStore.update(candidate);pendingWorkspace?.let(workspace::importJson);pendingImport=null;pendingWorkspace=null}){Text("بازیابی")}},
+            confirmButton={TextButton(onClick={
+                val snapshot=pendingWorkspace?.let(WorkspaceCodec::decode) ?: workspace.snapshot()
+                val saved=WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,DockTransferPlan(candidate,snapshot))
+                if(!saved)Toast.makeText(this@MainActivity,"بازیابی کامل ذخیره نشد؛ فایل پشتیبان را نگه دارید",Toast.LENGTH_LONG).show()
+                pendingImport=null;pendingWorkspace=null
+            }){Text("بازیابی")}},
             dismissButton={TextButton(onClick={pendingImport=null}){Text("انصراف")}}) }
         updates.message?.let {message->AlertDialog(onDismissRequest={updates.message=null},title={Text("آپدیت لانچر")},text={Text(message)},confirmButton={TextButton(onClick={updates.message=null}){Text("بستن")}})}
         if(wallpaperBusy || updates.busy) androidx.compose.ui.window.Dialog(onDismissRequest={}) {
