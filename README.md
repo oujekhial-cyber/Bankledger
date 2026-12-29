@@ -69,4 +69,4 @@
 
 ## لانچر مستقل FasaLauncher
 
-لانچر جدید در ماژول `launcher/` اضافه شده و از اپ دفتر حساب جداست. راهنمای نصب و محدودیت‌های نسخهٔ اولیه: [launcher/README.md](launcher/README.md). گردش‌کار **Build FasaLauncher APK** فایل نصب مستقل می‌سازد.
+لانچر جدید در ماژول `launcher/` اضافه شده و از اپ دفتر حساب جداست. راهنمای نصب، نسخهٔ تأییدشده و محدودیت‌ها: [launcher/README.md](launcher/README.md). گردش‌کار **Build FasaLauncher APK** فایل نصب مستقل می‌سازد.
