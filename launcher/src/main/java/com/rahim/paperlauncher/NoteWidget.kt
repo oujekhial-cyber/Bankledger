@@ -1,6 +1,7 @@
 package com.rahim.paperlauncher
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -29,7 +30,7 @@ internal fun NoteWidget(note:HomeNote,s:LauncherSettings,surfaces:MutableMap<Str
                 val b=coordinates.boundsInRoot()
                 if(b.width>0f && b.height>0f)surfaces[key]=RainSurface(key,b.left/density,b.top/density,b.right/density,b.bottom/density,14f)
                 else surfaces.remove(key)
-            },shape=MaterialTheme.shapes.medium,color=accentColor(s.palette).copy(alpha=.18f)) {
+            },shape=RoundedCornerShape(14.dp),color=accentColor(s.palette).copy(alpha=.18f)) {
             Column(Modifier.padding(12.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text(note.title.ifBlank {"یادداشت"},style=MaterialTheme.typography.titleMedium)
                 Text(note.text.ifBlank {"برای نوشتن لمس کنید"},style=MaterialTheme.typography.bodyMedium)
