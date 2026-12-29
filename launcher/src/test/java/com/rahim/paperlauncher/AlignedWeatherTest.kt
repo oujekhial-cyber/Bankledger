@@ -25,6 +25,14 @@ class AlignedWeatherTest {
         assertFalse(LauncherSettingsStore.decode("{}").tiltRunoff)
         assertEquals("classic",ClockSettings(style="analog").validated().theme)
     }
+    @Test fun gravityMappingRemapsAllDisplayRotationsAndRejectsNoise() {
+        val earth=android.hardware.SensorManager.GRAVITY_EARTH
+        assertEquals(Offset(0f,1f),screenGravity(0f,-earth,android.view.Surface.ROTATION_0))
+        assertEquals(Offset(-1f,0f),screenGravity(0f,-earth,android.view.Surface.ROTATION_90))
+        assertEquals(Offset(0f,-1f),screenGravity(0f,-earth,android.view.Surface.ROTATION_180))
+        assertEquals(Offset(1f,0f),screenGravity(0f,-earth,android.view.Surface.ROTATION_270))
+        assertEquals(Offset.Zero,screenGravity(.01f,Float.NaN,0))
+    }
     @Test fun rootToCanvasTranslationPreservesExactContact() {
         val root=RainSurface("widget",31f,111f,181f,171f,12f)
         val local=root.localTo(11f,61f)

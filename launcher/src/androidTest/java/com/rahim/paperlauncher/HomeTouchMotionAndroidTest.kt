@@ -25,13 +25,13 @@ class HomeTouchMotionAndroidTest {
         assumeTrue(android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish") || android.os.Build.MODEL.contains("sdk"))
         listOf("workspace","launcher_settings","workspace_transfer_journal","widgets","online_weather").forEach {context.getSharedPreferences(it,Context.MODE_PRIVATE).edit().clear().commit()}
     }
-    private fun fixture(block:(String)->Unit) {
+    private fun fixture(aligned:Boolean=false,block:(String)->Unit) {
         val ids=context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
             .filter {it.activityInfo.packageName!=context.packageName}
             .map {ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString()}.distinct().take(2)
         assertEquals(2,ids.size)
         LauncherSettingsStore(context).update(LauncherSettings(pinned=ids,showClock=false,rainEnabled=false,
-            homeGrid=HomeGridSettings(true,3,3,alignCards=false),motion=MotionSettings(),animations=true))
+            homeGrid=HomeGridSettings(true,3,3,alignCards=aligned),motion=MotionSettings(),animations=true))
         val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
         try {
             compose.waitUntil(15000) {compose.onAllNodesWithTag("shortcut:home:"+ids[0]).fetchSemanticsNodes().isNotEmpty()}
@@ -54,6 +54,24 @@ class HomeTouchMotionAndroidTest {
         compose.runOnIdle {assertNotNull(LauncherSettingsStore(context).value.homeGrid.freePositions[id]);assertTrue(LauncherSettingsStore(context).value.homeGrid.positions.isEmpty())}
         val placed=compose.onNodeWithTag("home-free:$id").fetchSemanticsNode().boundsInRoot
         assertEquals(preview.left,placed.left,2f);assertEquals(preview.top,placed.top,2f)
+    }
+    @Test fun alignedReleaseUsesFullCardFrameButFingerMotionRemainsContinuous()=fixture(true) {id ->
+        val bounds=compose.onNodeWithTag("home-pager").fetchSemanticsNode().boundsInRoot
+        val config=LauncherSettingsStore(context).value
+        val density=context.resources.displayMetrics.density
+        val card=HomeFreePlacement.cardSize(bounds.size,config,density)
+        compose.onNodeWithTag("shortcut:home:$id").performTouchInput {
+            down(center);advanceEventTime(800);moveBy(Offset(31f,97f),200)
+        }
+        compose.onNodeWithTag("home-alignment-guide").assertExists()
+        val preview=compose.onNodeWithTag("home-drag-preview").fetchSemanticsNode().boundsInRoot
+        val point=HomeFreePlacement.alignedPoint(preview.topLeft,bounds,card,config.gap*density,true)!!
+        val expected=HomeFreePlacement.offset(point,bounds.size,card)+bounds.topLeft
+        compose.onNodeWithTag("shortcut:home:$id").performTouchInput {up()}
+        compose.waitUntil(5000) {compose.onAllNodesWithTag("home-drag-preview").fetchSemanticsNodes().isEmpty()}
+        val placed=compose.onNodeWithTag("home-free:$id").fetchSemanticsNode().boundsInRoot
+        assertEquals(expected.x,placed.left,2f);assertEquals(expected.y,placed.top,2f)
+        compose.onNodeWithTag("home-alignment-guide").assertDoesNotExist()
     }
     @Test fun secondFingerOnFloatingHomeCardCancelsWithoutChangingLayout()=fixture {id ->
         val before=LauncherSettingsStore(context).value

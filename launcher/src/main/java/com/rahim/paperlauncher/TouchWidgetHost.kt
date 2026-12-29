@@ -28,7 +28,7 @@ internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
         viewTreeObserver.addOnPreDrawListener(visualListener)
     }
     /** Provider content, not host touch padding. No pixel capture or provider-data inspection. */
-    private fun visualBounds():android.graphics.RectF? {
+    internal fun visualBounds():android.graphics.RectF? {
         val result=android.graphics.RectF();var visited=0
         fun visit(view:android.view.View) {
             if(++visited>128 || view.visibility!=VISIBLE || view.alpha<=.01f || view.width<=0 || view.height<=0)return
