@@ -148,8 +148,9 @@ class DockAndroidTest {
         val scenario=launch(LauncherSettings(rainEnabled=false,animations=false,dock=DockSettings(autoHide=true,hideSeconds=3,locked=true)))
         try {
             await("home-dock")
-            compose.waitUntil(9000) {compose.onAllNodesWithTag("home-dock").fetchSemanticsNodes().isEmpty()}
-            compose.onNodeWithText("نمایش داک").performClick();await("home-dock")
+            compose.waitUntil(9000) {compose.onAllNodesWithText("نمایش داک").fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithTag("home-dock").assertDoesNotExist()
+            compose.onNodeWithTag("dock-visibility").performClick();await("home-dock")
             openDockManagerFromSettings()
             compose.onNodeWithText("چیدمان داک قفل است؛ برای تغییر، قفل را در تنظیمات داک بردارید.").assertIsDisplayed()
             assertTrue(compose.onAllNodesWithText("افزودن برنامه به داک").fetchSemanticsNodes().isEmpty())

@@ -399,11 +399,13 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(refresh,s.iconPack,s.icons,iconRevision) {
             val priority=(s.pinned+workspace.snapshot().dock).toSet()
             val key=Triple(s.iconPack,s.icons,iconRevision)
-            val warm=if(loadedFor==key)apps else AppCatalogSnapshot.peek(s.iconPack,s.icons)
+            val snapshot=AppCatalogSnapshot.peek(s.iconPack,s.icons)
+            val warm=apps.ifEmpty {snapshot}
+            val reusable=if(loadedFor==key)warm else snapshot
             loadedFor=key
             apps=warm
             apps=withContext(Dispatchers.IO) {
-                loadApps(s.iconPack,s.icons,priority,warm) {batch -> withContext(Dispatchers.Main) {
+                loadApps(s.iconPack,s.icons,priority,reusable) {batch -> withContext(Dispatchers.Main) {
                     val loaded=batch.mapTo(mutableSetOf()) {it.component}
                     apps=(batch+warm.filter {it.component !in loaded}).sortedBy {it.label.lowercase(Locale.getDefault())}
                 }}

@@ -37,17 +37,17 @@ import kotlin.math.roundToInt
 internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,
     surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean=false,
     editing:Boolean=false,onEditingChange:(Boolean)->Unit={},drag:DockDragController?=null,
-    onToHome:((String)->Unit)?=null,onSettings:()->Unit={},acceptExternalDrop:Boolean=false) {
+    onToHome:((String)->Unit)?=null,onSettings:()->Unit={},acceptExternalDrop:Boolean=false,pageIndicator:@Composable ()->Unit={}) {
     CompositionLocalProvider(LocalDockLanguage provides settings.dock.language,
         LocalLayoutDirection provides if(settings.dock.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
-        DockBarContent(apps,settings,workspace,surfaces,onOpen,onMenu,preview,editing,onEditingChange,drag,onToHome,onSettings,acceptExternalDrop)
+        DockBarContent(apps,settings,workspace,surfaces,onOpen,onMenu,preview,editing,onEditingChange,drag,onToHome,onSettings,acceptExternalDrop,pageIndicator)
     }
 }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,
     surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean,
-    editing:Boolean,onEditingChange:(Boolean)->Unit,drag:DockDragController?,onToHome:((String)->Unit)?,onSettings:()->Unit,acceptExternalDrop:Boolean) {
+    editing:Boolean,onEditingChange:(Boolean)->Unit,drag:DockDragController?,onToHome:((String)->Unit)?,onSettings:()->Unit,acceptExternalDrop:Boolean,pageIndicator:@Composable ()->Unit) {
     val config=settings.dock.validated()
     val renderedHeight=maxOf(config.cellHeight,config.iconSize+12+(if(config.showLabels)(16*LocalDensity.current.fontScale).roundToInt() else 0))
     val effectiveRows=minOf(config.rows,((LocalConfiguration.current.screenHeightDp*.4f)/(renderedHeight+config.gap)).toInt().coerceAtLeast(1))
@@ -103,6 +103,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
     }
     SideEffect {if(!preview && (!config.enabled || collapsed || entries.isEmpty() && !editing && !acceptExternalDrop))drag?.dockBounds=Rect.Zero}
     if(!config.enabled || entries.isEmpty()) {
+        if(!preview)pageIndicator()
         if(preview) Text(dockText(if(!config.enabled)"داک مخفی است؛ میان‌برها محفوظ‌اند." else "داک هنوز میان‌بر قابل‌نمایش ندارد."),
             style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("dock-preview-empty"))
         if(!preview && config.enabled && (editing || acceptExternalDrop))Box(Modifier.fillMaxWidth().height(72.dp).testTag("dock-empty-drop")
@@ -128,6 +129,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
             }
             if(editing)TextButton(onClick={onEditingChange(false)}){Text(dockText("پایان جابه‌جایی"))}
         }
+        if(!preview)pageIndicator()
         AnimatedVisibility(visible=!collapsed,enter=fadeIn(tween(duration))+expandVertically(tween(duration)),
             exit=fadeOut(tween(duration))+shrinkVertically(tween(duration))) {
             BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {

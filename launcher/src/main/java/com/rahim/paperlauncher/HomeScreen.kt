@@ -266,11 +266,9 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             TextButton(enabled=workspace.pages>1 && !pager.isScrollInProgress,onClick={removePage=true}){Text("− صفحه")}
         }
         if(editing && !s.homeLocked) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
-        if(workspace.pages>1)Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-            HomePageDots(pager,motion,{if(drag.item==null)workspace.select(it)})
-        }
         DockBar(apps,s,workspace,surfaces,onOpen,onMenu,editing=editing,onEditingChange={editing=it},drag=drag,
-            onToHome=::transferToHome,onSettings={onAction("dockSettings")},acceptExternalDrop=externalDrag?.transferring==true)
+            onToHome=::transferToHome,onSettings={onAction("dockSettings")},acceptExternalDrop=externalDrag?.transferring==true,
+            pageIndicator={if(workspace.pages>1)HomePageDots(pager,motion,{if(drag.item==null)workspace.select(it)})})
 
     }
     if(drag.folderPreviewTarget==null)HomeDragPreview(drag,apps,s,workspace,surfaces,rootOrigin)

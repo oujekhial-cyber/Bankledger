@@ -16,6 +16,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -63,7 +65,9 @@ internal fun Modifier.homePagerGate(excluded:(Offset)->Boolean,onAllowed:(Boolea
 @Composable
 internal fun HomePageDots(pager:PagerState,motion:LauncherMotion,onSelect:(Int)->Unit) {
     val position=if(motion.duration(200)>0)pager.currentPage+pager.currentPageOffsetFraction else pager.settledPage.toFloat()
-    Row(Modifier.testTag("home-page-dots"),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+    Row(Modifier.testTag("home-page-dots").semantics {
+        customActions=(0 until pager.pageCount).map {page ->CustomAccessibilityAction("صفحهٔ ${page+1}") {onSelect(page);true}}
+    },horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
         repeat(pager.pageCount) {page ->
             val weight=HomePaging.weight(position,page)
             Box(Modifier.width(20.dp).height(36.dp).selectable(selected=pager.settledPage==page,role=Role.Tab,onClick={onSelect(page)})
