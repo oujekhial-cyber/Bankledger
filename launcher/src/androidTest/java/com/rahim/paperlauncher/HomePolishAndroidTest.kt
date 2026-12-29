@@ -87,6 +87,14 @@ class HomePolishAndroidTest {
             compose.onNodeWithTag("option:پوستهٔ تنظیمات:light").performClick()
             compose.runOnIdle {assertEquals("light",LauncherSettingsStore(context).value.settingsTheme)}
             capture("settings-day.png")
+            compose.onNodeWithTag("settings-categories").performScrollToNode(hasText("پس‌زمینه"))
+            compose.onNodeWithText("پس‌زمینه").performClick()
+            compose.onNodeWithTag("toggle:نمایش والپیپر سیستم اندروید").performScrollTo().performClick()
+            compose.waitForIdle()
+            scenario.onActivity {activity ->assertTrue(activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER!=0)}
+            compose.onNodeWithTag("toggle:نمایش والپیپر سیستم اندروید").performScrollTo().performClick()
+            compose.waitForIdle()
+            scenario.onActivity {activity ->assertEquals(0,activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)}
             scenario.recreate()
             assertEquals("light",LauncherSettingsStore(context).value.settingsTheme)
         } finally {scenario.close()}
@@ -113,6 +121,10 @@ class HomePolishAndroidTest {
             runBlocking {store.importImage(uri)}
             val loaded=runBlocking {WallpaperStore(context).load()}!!
             assertEquals(Color.GREEN,loaded.getPixel(40,40));loaded.recycle()
+            val interrupted=android.util.AtomicFile(File(context.filesDir,"launcher-wallpaper")).startWrite()
+            interrupted.write(byteArrayOf(1,2,3));interrupted.close()
+            val recovered=runBlocking {WallpaperStore(context).load()}!!
+            assertEquals(Color.GREEN,recovered.getPixel(40,40));recovered.recycle()
             bad.writeText("not an image")
             val invalid=FileProvider.getUriForFile(context,context.packageName+".updates",bad)
             assertTrue(runCatching {runBlocking {store.importImage(invalid)}}.isFailure)

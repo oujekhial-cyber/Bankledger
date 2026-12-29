@@ -119,7 +119,8 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         hover.clear();drag.folderPreviewTarget=null
         val item=drag.item
         if(item!=null && !item.fromDock && !s.homeLocked && item.id in s.pinned)try {
-            while(true)withFrameNanos {
+            while(true) {
+                awaitTouchFrame()
                 hover.update(hoverCandidate(drag.position,item.id),drag.position,android.os.SystemClock.uptimeMillis(),12*hoverDensity)
                 drag.folderPreviewTarget=hover.target.takeIf {hover.armed}
             }
