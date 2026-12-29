@@ -35,7 +35,8 @@ internal class WorkspaceStore(context:Context) {
     fun clearDockHistory() {dockUndo.clear();dockRedo.clear();dockHistoryRevision++}
     fun undoDock() {if(dockUndo.isNotEmpty()) {dockRedo.addLast(dockContent);setDock(dockUndo.removeLast(),false)}}
     fun redoDock() {if(dockRedo.isNotEmpty()) {dockUndo.addLast(dockContent);setDock(dockRedo.removeLast(),false)}}
-    fun addToDock(id:String) {setDock(dockContent.insert(id))}
+    fun addToDock(id:String) {addToDock(id,DockLayout.CAPACITY)}
+    fun addToDock(id:String,limit:Int) {if(id in dock || dock.size<limit.coerceIn(1,DockLayout.CAPACITY))setDock(dockContent.insert(id))}
     fun insertInDock(id:String,index:Int) {setDock(dockContent.insert(id,index))}
     fun removeFromDock(id:String) {setDock(dockContent.remove(id))}
     fun hideFromDock(id:String) {setDock(dockContent.hideApp(id))}

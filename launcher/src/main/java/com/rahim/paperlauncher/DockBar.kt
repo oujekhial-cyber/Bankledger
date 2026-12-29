@@ -88,14 +88,16 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
     }
     LaunchedEffect(drag?.item,rtl) {
         if(preview || drag==null)return@LaunchedEffect
+        var previous=0L
         while(drag.item!=null) {
+            val now=withFrameNanos {it}
+            val dt=if(previous==0L)0f else ((now-previous)/1_000_000_000f).coerceIn(0f,.032f)
+            previous=now
             val bounds=drag.dockBounds
             if(bounds.contains(drag.position)) {
-                val edge=32*density
-                val direction=when {drag.position.x<bounds.left+edge -> -1;drag.position.x>bounds.right-edge -> 1;else->0}
-                if(direction!=0)scroll.scrollBy(direction*(if(rtl)-1 else 1)*9*density)
+                val delta=TouchScroll.delta(drag.position.x,bounds.left,bounds.right,32*density,540*density,dt)
+                if(delta!=0f)scroll.scrollBy(delta*(if(rtl)-1 else 1))
             }
-            delay(16)
         }
     }
     SideEffect {if(!preview && (!config.enabled || collapsed || entries.isEmpty()))drag?.dockBounds=Rect.Zero}
@@ -138,6 +140,9 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                     Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
                         .semantics {contentDescription=dockDescription}
                         .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}
+                        .dockTouchArea(drag,!preview && !config.locked && policy.active,{id ->
+                            if(id in entries)DockDragItem(id,true,workspace.dockFolders.firstOrNull {it.key==id}?.name ?: byId[id]?.label.orEmpty()) else null
+                        },{item ->if(item.id.startsWith(DOCK_FOLDER_PREFIX))folderKey=item.id else byId[item.id]?.let(onMenu)})
                         .horizontalScroll(scroll).padding(horizontal=viewport.padding.dp,vertical=8.dp),
                         horizontalArrangement=Arrangement.spacedBy(viewport.gap.dp,Alignment.CenterHorizontally)) {
                         entries.chunked(effectiveRows).forEach {column ->
@@ -153,11 +158,11 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                                         .then(if(hovered)Modifier.border(2.dp,accentColor(settings.palette),RoundedCornerShape(config.corner.dp)) else Modifier)
                                         .onGloballyPositioned {if(!preview)drag?.cells?.set(id,it.boundsInRoot())}
                                         .graphicsLayer {alpha=if(drag?.item?.id==id && drag.item?.fromDock==true).35f else 1f}
-                                        .dockDraggable(if(preview)null else drag,DockDragItem(id,true,label),editing && !config.locked)) {
+                                        ) {
                                         if(folder!=null)DockFolderCard(folder,byId,presentation,surfaces,
-                                            onClick={folderKey=id},onLongClick={folderKey=id},allowMenu=!editing)
+                                            onClick={folderKey=id},onLongClick={folderKey=id},allowMenu=!editing && (preview || drag==null || config.locked))
                                         else if(app!=null)AppCard(app,presentation,surfaces,onOpen,onMenu,home=true,
-                                            allowMenu=!editing,surfacePrefix="home:dock:")
+                                            allowMenu=!editing && (preview || drag==null || config.locked),surfacePrefix="home:dock:")
                                     }
                                 }}
                             }

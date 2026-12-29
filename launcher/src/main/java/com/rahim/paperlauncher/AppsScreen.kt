@@ -64,7 +64,7 @@ internal fun referenceCardColors(id:String):List<Color> = when((id.hashCode() an
 @Composable
 internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
     query:String,onQuery:(String)->Unit,searchRequest:Int,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,
-    usage:Map<String,DrawerUsage> = emptyMap(),onChange:(LauncherSettings)->Unit={},onSettings:()->Unit={}) {
+    usage:Map<String,DrawerUsage> = emptyMap(),onChange:(LauncherSettings)->Unit={},onSettings:()->Unit={},onExternalDrop:((String,DrawerDestination)->Boolean)?=null,dockCount:Int=0) {
     val d=settings.drawer
     CompositionLocalProvider(LocalDockLanguage provides d.language,
         LocalLayoutDirection provides if(d.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
@@ -91,18 +91,26 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
         if(result.error!=null)editError=result.error
         else if(result.settings!=current.drawer)latestChange(current.copy(drawer=result.settings))
     }
-    SideEffect {drag.onDrop={item,target ->
+    SideEffect {
+        drag.onHold={item ->if(!organizing)apps.firstOrNull {it.component.flattenToString()==item.target.id}?.let(onMenu)}
+        drag.onDrop={item,target ->
         when {
-            item.target.kind==DrawerTargetKind.APP && target.kind==DrawerTargetKind.FOLDER -> commit(DrawerEdit.Assign(item.target.id,target.id))
-            item.target.kind==DrawerTargetKind.APP && target.kind==DrawerTargetKind.APP -> commit(DrawerEdit.Group(item.target.id,target.id,UUID.randomUUID().toString(),groupName))
-            item.target.kind==DrawerTargetKind.FOLDER && target.kind==DrawerTargetKind.FOLDER -> commit(DrawerEdit.ReorderFolder(item.target.id,target.id))
+            target.kind in listOf(DrawerTargetKind.HOME,DrawerTargetKind.DOCK) && item.target.kind==DrawerTargetKind.APP -> {
+                val destination=if(target.kind==DrawerTargetKind.HOME)DrawerDestination.HOME else DrawerDestination.DOCK
+                if(onExternalDrop?.invoke(item.target.id,destination)==false)editError="خانه/داک قفل یا پر است؛ میان‌بر اضافه نشد."
+            }
+            organizing && item.target.kind==DrawerTargetKind.APP && target.kind==DrawerTargetKind.FOLDER -> commit(DrawerEdit.Assign(item.target.id,target.id))
+            organizing && item.target.kind==DrawerTargetKind.APP && target.kind==DrawerTargetKind.APP -> commit(DrawerEdit.Group(item.target.id,target.id,UUID.randomUUID().toString(),groupName))
+            organizing && item.target.kind==DrawerTargetKind.FOLDER && target.kind==DrawerTargetKind.FOLDER -> commit(DrawerEdit.ReorderFolder(item.target.id,target.id))
         }
     }}
     BackHandler(enabled=organizing && openFolder==null && organizeApp==null) {organizing=false;drag.cancel()}
     val showSearch=!organizing && (d.searchBar || searchRequest>0 || query.isNotEmpty() || expanded)
     val state=rememberLazyListState()
     val scope=rememberCoroutineScope()
-    DrawerDragLifecycle(drag,organizing && openFolder==null && organizeApp==null,state)
+    val externalDrag=!organizing && onExternalDrop!=null && openFolder==null && organizeApp==null
+    val active=LocalLauncherMotion.current.active
+    DrawerDragLifecycle(drag,(organizing || externalDrag) && openFolder==null && organizeApp==null && active,state)
     val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
     val catalog=remember(apps) {apps.map {DrawerItem(it.component.flattenToString(),it.label,it.installedAt,it.category,it.originalLabel)}}
     val activeCategory=if(d.categories && !organizing)category else "all"
@@ -126,7 +134,9 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     LaunchedEffect(showSearch,searchRequest) {if(showSearch && (searchRequest>0 || expanded))focus.requestFocus()}
     LaunchedEffect(query,d.sort,d.layout,activeCategory,quick) {drag.cancel();state.scrollToItem(0)}
     LaunchedEffect(settings.hidden,openFolder,organizeApp) {drag.cancel()}
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().drawerDragArea(drag,externalDrag && active) {target ->
+        if(target.kind==DrawerTargetKind.APP)byId[target.id]?.let {DrawerDragItem(target,it.label)} else null
+    }) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick={organizing=!organizing;drag.cancel();onQuery("");quick="all";category="all"},modifier=Modifier.testTag("drawer-organize")) {
                 Text(drawerText(if(organizing)"پایان چیدمان" else "چیدمان پوشه‌ها"))
@@ -191,7 +201,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                                 val target=DrawerTarget(DrawerTargetKind.APP,app.component.flattenToString())
                                 Box(Modifier.weight(1f).drawerTarget(drag,target).drawerDragFeedback(drag,target,organizing)
                                     ) {
-                                    AppCard(app,s,surfaces,{if(organizing)organizeApp=it else onOpen(it)},onMenu,allowMenu=!organizing)
+                                    AppCard(app,s,surfaces,{if(organizing)organizeApp=it else onOpen(it)},onMenu,allowMenu=!organizing && !externalDrag)
                                 }
                             }
                             if(s.reference && empty>0)Spacer(Modifier.weight(empty/2f))
@@ -203,6 +213,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
             }
             if(rail)Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight)) {AlphabetRail(letters) {index->scope.launch {state.scrollToItem(offsets[index])}}}
         }
+        if(!organizing && onExternalDrop!=null)DrawerDropTargets(drag,settings,dockCount)
         if(showSearch)OutlinedTextField(query,onQuery,singleLine=true,placeholder={Text(drawerText("جستجوی برنامه‌ها"))},
             modifier=Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus).testTag("drawer-search"),shape=RoundedCornerShape(24.dp),
             trailingIcon={if(query.isNotEmpty())TextButton(onClick={onQuery("")}){Text(drawerText("پاک‌کردن"))}})
@@ -277,10 +288,10 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
             }) {Text(if(pinned)"حذف میان‌بر خانه" else if(s.homeLocked)"چیدمان خانه قفل است" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
             if(onCustomize!=null)TextButton(onClick={onClose();onCustomize()}){Text("نام و آیکون اختصاصی")}
             val inDock=id in workspace.dock
-            TextButton(enabled=!s.dock.locked && (inDock || workspace.dock.size<DockLayout.CAPACITY),onClick={
-                if(inDock) workspace.removeFromDock(id) else workspace.addToDock(id)
+            TextButton(enabled=!s.dock.locked && (inDock || workspace.dock.size<DockAdmission.limit(s.dock)),onClick={
+                if(inDock) workspace.removeFromDock(id) else workspace.addToDock(id,DockAdmission.limit(s.dock))
                 onClose()
-            }) {Text(if(inDock)"برداشتن از داک" else if(workspace.dock.size>=DockLayout.CAPACITY)"داک پر است (۱۲ میان‌بر)" else "افزودن میان‌بر به داک")}
+            }) {Text(if(inDock)"برداشتن از داک" else if(workspace.dock.size>=DockAdmission.limit(s.dock))"داک پر است (${DockAdmission.limit(s.dock)} جایگاه)" else "افزودن میان‌بر به داک")}
             if(inDock) {
                 Row {
                     TextButton(enabled=!s.dock.locked && workspace.dock.indexOf(id)>0,onClick={workspace.moveInDock(id,-1)}){Text("قبلی در داک")}

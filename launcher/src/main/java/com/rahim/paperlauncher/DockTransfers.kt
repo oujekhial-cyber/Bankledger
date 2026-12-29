@@ -26,6 +26,7 @@ internal object DockTransfers {
         val members=sourceFolder?.members ?: listOf(id)
         if(sourceFolder==null && id !in s.pinned)return null
         val targetFolder=target?.let(content::folder)
+        if(targetFolder==null && id !in content.items && content.items.size>=DockAdmission.limit(s.dock))return null
         var next=content
         if(sourceFolder!=null) {
             if(targetFolder!=null) {

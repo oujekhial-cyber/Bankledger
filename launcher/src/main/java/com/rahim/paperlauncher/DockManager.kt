@@ -28,7 +28,7 @@ internal fun DockManager(apps:List<AppEntry>,s:LauncherSettings,workspace:Worksp
     ModalBottomSheet(onDismissRequest=onClose,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(dockText("مدیریت داک"),style=MaterialTheme.typography.titleLarge)
-            Text("${workspace.dock.size} / ${DockLayout.CAPACITY} "+dockText("جایگاه؛ پوشه یک جایگاه است."))
+            Text("${workspace.dock.size} / ${DockAdmission.limit(s.dock)} "+dockText("جایگاه؛ پوشه یک جایگاه است."))
             Text(dockText("واگرد فقط ویرایش محتوای داک در همین نشست است؛ انتقال بین خانه و داک تاریخچه را پاک می‌کند."))
             TextButton(onClick={onClose();onSettings()}) {Text(dockText("تنظیمات و ظاهر داک"))}
             if(s.dock.locked)Text(dockText("چیدمان داک قفل است؛ برای تغییر، قفل را در تنظیمات داک بردارید."))
@@ -39,8 +39,8 @@ internal fun DockManager(apps:List<AppEntry>,s:LauncherSettings,workspace:Worksp
                     TextButton(enabled=workspace.canUndoDock,onClick=workspace::undoDock){Text(dockText("واگرد داک"))}
                     TextButton(enabled=workspace.canRedoDock,onClick=workspace::redoDock){Text(dockText("ازنو داک"))}
                 }
-                TextButton(enabled=workspace.dock.size<DockLayout.CAPACITY,onClick={picker=true}){Text(dockText("افزودن برنامه به داک"))}
-                TextButton(enabled=workspace.dock.size<DockLayout.CAPACITY,onClick={newFolder=true}){Text(dockText("ساخت پوشه در داک"))}
+                TextButton(enabled=workspace.dock.size<DockAdmission.limit(s.dock),onClick={picker=true}){Text(dockText("افزودن برنامه به داک"))}
+                TextButton(enabled=workspace.dock.size<DockAdmission.limit(s.dock),onClick={newFolder=true}){Text(dockText("ساخت پوشه در داک"))}
                 workspace.dock.forEachIndexed {index,id ->
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                         val folder=workspace.dockFolders.firstOrNull {it.key==id}
@@ -56,13 +56,13 @@ internal fun DockManager(apps:List<AppEntry>,s:LauncherSettings,workspace:Worksp
         }
     }
     if(picker) DockAppPicker(apps.filter {it.component.flattenToString() !in s.hidden},workspace.dock.filterNot {it.startsWith(DOCK_FOLDER_PREFIX)}.toSet(),
-        DockLayout.CAPACITY-workspace.dock.count {it.startsWith(DOCK_FOLDER_PREFIX)},onClose={picker=false}) {selected ->
+        (DockAdmission.limit(s.dock)-workspace.dock.count {it.startsWith(DOCK_FOLDER_PREFIX)}).coerceAtLeast(0),onClose={picker=false}) {selected ->
         workspace.dock.filterNot {it.startsWith(DOCK_FOLDER_PREFIX)}.filterNot {it in selected}.forEach(workspace::removeFromDock)
-        selected.forEach(workspace::addToDock);picker=false
+        selected.forEach {workspace.addToDock(it,DockAdmission.limit(s.dock))};picker=false
     }
     if(newFolder) AlertDialog(onDismissRequest={newFolder=false},title={Text(dockText("پوشهٔ داک"))},text={
         OutlinedTextField(folderName,{folderName=it.take(30)},label={Text(dockText("نام پوشه"))},singleLine=true)
-    },confirmButton={TextButton(onClick={workspace.createDockFolder(folderName.ifBlank {defaultFolderName})?.let(onFolder);newFolder=false}){Text(dockText("ساخت"))}},
+    },confirmButton={TextButton(onClick={if(workspace.dock.size<DockAdmission.limit(s.dock))workspace.createDockFolder(folderName.ifBlank {defaultFolderName})?.let(onFolder);newFolder=false}){Text(dockText("ساخت"))}},
         dismissButton={TextButton(onClick={newFolder=false}){Text(dockText("انصراف"))}})
 }
 
@@ -116,8 +116,8 @@ internal fun DockFolderDialog(key:String,apps:List<AppEntry>,s:LauncherSettings,
                     }
                     if(!s.dock.locked) {
                         TextButton(onClick={workspace.editDockFolder(key,name,id)}){Text(dockText(if(folder.cover==id)"جلد ✓" else "جلد"))}
-                        TextButton(enabled=workspace.dock.size<DockLayout.CAPACITY || id in workspace.dock,
-                            onClick={workspace.extractFromDockFolder(key,id)}){Text(dockText("به داک"))}
+                        TextButton(enabled=workspace.dock.size<DockAdmission.limit(s.dock) || id in workspace.dock,
+                            onClick={if(id in workspace.dock || workspace.dock.size<DockAdmission.limit(s.dock))workspace.extractFromDockFolder(key,id)}){Text(dockText("به داک"))}
                     }
                 }
             }

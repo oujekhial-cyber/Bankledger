@@ -376,7 +376,12 @@ class MainActivity : ComponentActivity() {
                     LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
                             {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome,smartPanel={SmartPanel(apps,s,drawerUsage,onlineWeather,weatherNow,open,{smartSearch=true},{settingsSection=4;settings=true},surfaces)}) {home=false;searchRequest=0}
-                        else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
+                        else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")},onExternalDrop={id,destination ->
+                            val plan=DrawerDrops.plan(settingsStore.value,workspace.snapshot(),id,destination,workspace.page,apps.map {it.component.flattenToString()}.toSet())
+                            val saved=plan!=null && WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)
+                            if(saved) {homeHistory.clear();historyRevision++;home=true;query="";searchRequest=0}
+                            saved
+                        },dockCount=workspace.dock.size)
                     }
                 }
                 key(home) {

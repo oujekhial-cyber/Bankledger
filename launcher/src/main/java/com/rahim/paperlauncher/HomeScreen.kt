@@ -88,8 +88,9 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             }
         }
     }
-    LaunchedEffect(editing,s.dock.locked,s.homeLocked) {
-        if(!editing || s.dock.locked || s.homeLocked)drag.cancel()
+    val touchActive=LocalLauncherMotion.current.active
+    LaunchedEffect(editing,s.dock.locked,s.homeLocked,touchActive) {
+        if(!editing || s.dock.locked || s.homeLocked || !touchActive)drag.cancel()
         if(s.homeLocked) {selectedWidget=null;picker=false;removePage=false}
     }
     BackHandler(enabled=homeMenu || selectedWidget!=null || editing) {homeMenu=false;selectedWidget=null;editing=false;drag.cancel()}
