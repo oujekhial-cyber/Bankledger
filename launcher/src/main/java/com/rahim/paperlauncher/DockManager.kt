@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,7 +25,7 @@ internal fun DockManager(apps:List<AppEntry>,s:LauncherSettings,workspace:Worksp
     var folderName by remember {mutableStateOf("")}
     val defaultFolderName=dockText("پوشه")
     val names=apps.associate {it.component.flattenToString() to it.label}
-    ModalBottomSheet(onDismissRequest=onClose) {
+    ModalBottomSheet(onDismissRequest=onClose,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(dockText("مدیریت داک"),style=MaterialTheme.typography.titleLarge)
             Text("${workspace.dock.size} / ${DockLayout.CAPACITY} "+dockText("جایگاه؛ پوشه یک جایگاه است."))
@@ -76,7 +78,7 @@ internal fun DockAppPicker(apps:List<AppEntry>,initial:Set<String>,limit:Int,onC
                     val id=app.component.flattenToString()
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                         Checkbox(checked=id in selected,enabled=id in selected || selected.size<limit,
-                            onCheckedChange={selected=if(it)selected+id else selected-id},modifier=Modifier.testTag("dock-pick:$id"))
+                            onCheckedChange={selected=if(it)selected+id else selected-id},modifier=Modifier.testTag("dock-pick:$id").semantics {contentDescription=app.label})
                         Image(app.icon.asImageBitmap(),null,Modifier.size(28.dp))
                         Text(app.label,modifier=Modifier.padding(start=8.dp).weight(1f))
                     }

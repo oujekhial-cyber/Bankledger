@@ -139,7 +139,7 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
 }
 
 @Composable
-internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onClose:()->Unit,onInfo:()->Unit) {
+internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onClose:()->Unit,onTransfer:((String)->Unit)?=null,onInfo:()->Unit) {
     val id=app.component.flattenToString()
     var folderMode by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -171,8 +171,8 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                     TextButton(enabled=!s.dock.locked && workspace.dock.indexOf(id)<workspace.dock.lastIndex,onClick={workspace.moveInDock(id,1)}){Text("بعدی در داک")}
                 }
             }
-            if(inDock)TextButton(enabled=!s.dock.locked && canPin,onClick={
-                pin();workspace.moveApp(id,workspace.page);workspace.removeFromDock(id);workspace.clearDockHistory();onClose()
+            if(inDock && onTransfer!=null)TextButton(enabled=!s.dock.locked && canPin,onClick={
+                onTransfer(id);onClose()
             }) {Text("انتقال میان‌بر داک به خانه")}
             if(s.dock.locked)Text("چیدمان داک قفل است")
             workspace.dockFolders.forEach {folder ->

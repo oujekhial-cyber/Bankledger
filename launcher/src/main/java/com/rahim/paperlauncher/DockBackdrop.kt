@@ -30,7 +30,7 @@ internal val LocalDockWallpaper=staticCompositionLocalOf<DockWallpaperFrame?> {n
 
 /** Blur only the aligned wallpaper layer, never icons/text. Does not capture private screen content. */
 @Composable
-internal fun BoxScope.DockBackdrop(config:DockSettings,bounds:Rect,reference:Boolean) {
+internal fun BoxScope.DockBackdrop(config:DockSettings,bounds:Rect,reference:Boolean,dim:Float) {
     if(config.background=="none")return
     val source=LocalDockWallpaper.current
     val shape=RoundedCornerShape(config.panelCorner.dp)
@@ -56,6 +56,7 @@ internal fun BoxScope.DockBackdrop(config:DockSettings,bounds:Rect,reference:Boo
                             drawCircle(Brush.radialGradient(listOf(color.copy(alpha=.19f),color.copy(alpha=.04f),Color.Transparent),center,viewport.width*r),viewport.width*r,center)
                         }
                     }
+                    drawRect(Color.Black.copy(alpha=dim),size=androidx.compose.ui.geometry.Size(viewport.width,viewport.height))
                 }
             }
         }

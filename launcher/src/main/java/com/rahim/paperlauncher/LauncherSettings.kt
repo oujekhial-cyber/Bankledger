@@ -59,6 +59,7 @@ internal class LauncherSettingsStore(context: Context) {
         }
     }
     fun update(next: LauncherSettings) { value=next.validated(); prefs.edit().putString("json",encode(value)).apply() }
+    fun flush():Boolean = prefs.edit().putString("json",encode(value)).commit()
     fun reset() = update(LauncherSettings())
     companion object {
         fun encode(s: LauncherSettings): String {

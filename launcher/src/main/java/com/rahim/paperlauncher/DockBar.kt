@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -48,7 +49,8 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
     surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean,
     editing:Boolean,onEditingChange:(Boolean)->Unit,drag:DockDragController?,onToHome:((String)->Unit)?,onSettings:()->Unit) {
     val config=settings.dock.validated()
-    val effectiveRows=minOf(config.rows,((LocalConfiguration.current.screenHeightDp*.4f)/(config.cellHeight+config.gap)).toInt().coerceAtLeast(1))
+    val renderedHeight=maxOf(config.cellHeight,config.iconSize+12+(if(config.showLabels)(16*LocalDensity.current.fontScale).roundToInt() else 0))
+    val effectiveRows=minOf(config.rows,((LocalConfiguration.current.screenHeightDp*.4f)/(renderedHeight+config.gap)).toInt().coerceAtLeast(1))
     val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
     val entries=workspace.dock.filter {id -> if(id.startsWith(DOCK_FOLDER_PREFIX)) workspace.dockFolders.any {it.key==id}
         else id !in settings.hidden && id in byId}
@@ -104,7 +106,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
         folderKey?.let {DockFolderDialog(it,apps,settings,workspace,onOpen,onToHome,{folderKey=null})}
         return
     }
-    val presentation=settings.copy(showLabels=config.showLabels,iconSize=config.iconSize,cardHeight=config.cellHeight,
+    val presentation=settings.copy(showLabels=config.showLabels,iconSize=config.iconSize,cardHeight=renderedHeight,
         cardOpacity=config.opacity,corner=config.corner,gap=config.gap)
     Column(Modifier.fillMaxWidth().pointerInput(Unit) {
         awaitPointerEventScope {while(true) {
@@ -127,7 +129,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                 Box(Modifier.width(visibleWidth).clip(RoundedCornerShape(config.panelCorner.dp))
                     .onGloballyPositioned {panelBounds=it.boundsInRoot()}
                     .animateContentSize(tween(duration))) {
-                    DockBackdrop(config,panelBounds,settings.reference)
+                    DockBackdrop(config,panelBounds,settings.reference,settings.homeDim)
                     Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
                         .semantics {contentDescription=dockDescription}
                         .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}

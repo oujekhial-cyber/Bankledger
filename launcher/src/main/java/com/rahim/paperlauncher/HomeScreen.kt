@@ -42,7 +42,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
-    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onApps: () -> Unit) {
+    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onApps: () -> Unit) {
     var homeMenu by remember {mutableStateOf(false)}
     var selectedWidget by remember {mutableStateOf<Int?>(null)}
     var picker by remember { mutableStateOf(false) }
@@ -51,35 +51,11 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     val drag=remember {DockDragController()}
     var rootOrigin by remember {mutableStateOf(Offset.Zero)}
     var transferError by remember {mutableStateOf<String?>(null)}
-    fun transferToHome(id:String) {
-        if(s.dock.locked)return
-        val folder=workspace.dockFolders.firstOrNull {it.key==id}
-        val members=folder?.members ?: listOf(id)
-        val pins=(s.pinned+members).distinct()
-        if(pins.size>64 || (folder!=null && workspace.folders.size>=30)) {
-            transferError="خانه جای کافی ندارد؛ انتقال انجام نشد و محتوا در داک محفوظ است.";return
-        }
-        onChange(s.copy(pinned=pins))
-        if(folder!=null) {
-            val homeFolder=workspace.createFolder(folder.name)
-            members.forEach {workspace.addToFolder(it,homeFolder.id)}
-        } else workspace.moveApp(id,workspace.page)
-        workspace.removeFromDock(id)
-        // Cross-container changes also affect settings.pinned: local-only dock undo must not undo half a transfer.
-        workspace.clearDockHistory()
+    fun applyTransfer(plan:DockTransferPlan?) {
+        if(plan==null) {transferError="جای کافی وجود ندارد یا چیدمان قفل است؛ انتقال انجام نشد.";return}
+        if(!onTransferPlan(plan))transferError="ثبت پایدار انتقال کامل نشد. برای بازیابی خودکار، لانچر را دوباره باز کنید؛ پشتیبان را نگه دارید."
     }
-    fun homeFolderToDock(folderId:String,target:String?=null) {
-        if(s.dock.locked)return
-        val folder=workspace.folders.firstOrNull {it.id==folderId} ?: return
-        val targetFolder=workspace.dockFolders.firstOrNull {it.key==target}
-        if(targetFolder==null && workspace.dock.size>=DockLayout.CAPACITY) {transferError="داک پر است؛ پوشه در خانه محفوظ ماند.";return}
-        if(targetFolder!=null && (targetFolder.members+folder.members).distinct().size>64) {transferError="پوشهٔ مقصد جای کافی ندارد.";return}
-        val key=targetFolder?.key ?: workspace.createDockFolder(folder.name) ?: return
-        folder.members.forEach {workspace.addToDockFolder(key,it)}
-        workspace.deleteFolder(folderId)
-        onChange(s.copy(pinned=s.pinned-folder.members.toSet()))
-        workspace.clearDockHistory()
-    }
+    fun transferToHome(id:String) {applyTransfer(DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page))}
     SideEffect {
         drag.onDrop={item,point ->
             if(!item.fromDock && drag.homeBounds.contains(point)) {
@@ -91,18 +67,11 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             } else if(!s.dock.locked) {
                 if(drag.dockBounds.contains(point)) {
                     val target=drag.cells.entries.firstOrNull {it.value.contains(point)}?.key
-                    if(item.id.startsWith("home-folder:"))homeFolderToDock(item.id.removePrefix("home-folder:"),target)
+                    if(!item.fromDock)applyTransfer(DockTransfers.toDock(s,workspace.snapshot(),item.id,target))
                     else if(target!=null && target.startsWith(DOCK_FOLDER_PREFIX) && target!=item.id && !item.id.startsWith(DOCK_FOLDER_PREFIX)) {
                         workspace.addToDockFolder(target,item.id)
-                        val added=workspace.dockFolders.firstOrNull {it.key==target}?.members?.contains(item.id)==true
-                        if(added && !item.fromDock) {onChange(s.copy(pinned=s.pinned-item.id));workspace.removeFromFolder(item.id);workspace.clearDockHistory()}
-                        else if(!added)transferError="پوشه پر است؛ انتقال انجام نشد."
-                    } else {
-                        workspace.insertInDock(item.id,workspace.dock.indexOf(target).takeIf {it>=0} ?: workspace.dock.size)
-                        if(item.id in workspace.dock && !item.fromDock) {
-                            onChange(s.copy(pinned=s.pinned-item.id));workspace.removeFromFolder(item.id);workspace.clearDockHistory()
-                        } else if(item.id !in workspace.dock)transferError="داک پر است؛ میان‌بر در خانه محفوظ ماند."
-                    }
+                        if(workspace.dockFolders.firstOrNull {it.key==target}?.members?.contains(item.id)!=true)transferError="پوشه پر است؛ انتقال انجام نشد."
+                    } else workspace.insertInDock(item.id,workspace.dock.indexOf(target).takeIf {it>=0} ?: workspace.dock.size)
                 } else if(item.fromDock && drag.homeBounds.contains(point))transferToHome(item.id)
             }
         }

@@ -98,8 +98,9 @@ internal class WorkspaceStore(context:Context) {
         val updated=folders.map {it.copy(members=it.members.filter {id->id in pinned})}
         if(updated!=folders) {folders=updated;persist()}
     }
+    fun snapshot()=WorkspaceSnapshot(pages,assignments,folders,dock,dockFolders)
     fun exportJson(includeWidgets:Boolean=true):JSONObject =
-        WorkspaceCodec.encode(WorkspaceSnapshot(pages,assignments,folders,dock,dockFolders),includeWidgets)
+        WorkspaceCodec.encode(snapshot(),includeWidgets)
     fun importJson(json:JSONObject) {
         // Decode the entire document first: unknown versions must not partially mutate live state.
         val snapshot=WorkspaceCodec.decode(json)
@@ -116,10 +117,10 @@ internal class WorkspaceStore(context:Context) {
         WorkspaceCodec.decode(JSONObject().put("pages",pages)
             .put("folders",JSONArray(prefs.getString("folders","[]")!!))).folders
     }.getOrDefault(emptyList())
-    private fun persist() {
-        prefs.edit().putInt("pages",pages).putString("assignments",JSONObject(assignments).toString())
+    fun flush():Boolean = writeState().commit()
+    private fun persist() {writeState().apply()}
+    private fun writeState() = prefs.edit().putInt("pages",pages).putString("assignments",JSONObject(assignments).toString())
             .putString("folders",exportJson().getJSONArray("folders").toString())
             .putString("dock",JSONArray(dock).toString())
-            .putString("dockFolders",exportJson().getJSONArray("dockFolders").toString()).apply()
-    }
+            .putString("dockFolders",exportJson().getJSONArray("dockFolders").toString())
 }

@@ -3,6 +3,8 @@ package com.rahim.paperlauncher
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -257,12 +259,14 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
 }
 @Composable private fun SettingTitle(text:String) { Text(dockText(text),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }
 @Composable private fun SettingToggle(title:String,value:Boolean,onChange:(Boolean)->Unit) {
+    val spoken=dockText(title)
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text(dockText(title),modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange,modifier=Modifier.testTag("toggle:$title"))
+        Text(spoken,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange,modifier=Modifier.testTag("toggle:$title").semantics {contentDescription=spoken})
     }
 }
 @Composable private fun SettingSlider(title:String,value:Float,range:ClosedFloatingPointRange<Float>,onChange:(Float)->Unit) {
-    Column { Text("${dockText(title)}: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title"),value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
+    val spoken=dockText(title)
+    Column { Text("$spoken: ${value.roundToInt()}"); Slider(modifier=Modifier.testTag("slider:$title").semantics {contentDescription=spoken},value=value.coerceIn(range.start,range.endInclusive),onValueChange=onChange,valueRange=range) }
 }
 @Composable private fun SettingChoices(title:String,value:String,choices:List<Pair<String,String>>,onChange:(String)->Unit) {
     var expanded by remember(title){mutableStateOf(false)}

@@ -53,6 +53,24 @@ class DockAndroidTest {
         restarted.removeFromDock(key);assertTrue(restarted.dockFolders.isEmpty())
         restarted.undoDock();assertEquals(listOf("a","b"),restarted.dockFolders.single().members)
     }
+    @Test fun interruptedTransferJournalReplaysIdempotently() {
+        val ids=apps();assertTrue(ids.isNotEmpty())
+        val settings=LauncherSettings(pinned=ids.take(1))
+        val plan=DockTransfers.toDock(settings,WorkspaceSnapshot(),ids.first(),null)!!
+        val journal=context.getSharedPreferences("workspace_transfer_journal",Context.MODE_PRIVATE)
+        try {
+            // Simulate process death after writing intent and only one of the destination stores.
+            journal.edit().putString("settings",LauncherSettingsStore.encode(plan.settings))
+                .putString("workspace",WorkspaceCodec.encode(plan.workspace).toString()).commit()
+            context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit()
+                .putString("json",LauncherSettingsStore.encode(plan.settings)).commit()
+            assertTrue(WorkspaceTransferJournal.recover(context))
+            assertEquals(plan.settings,LauncherSettingsStore(context).value)
+            assertEquals(plan.workspace,WorkspaceStore(context).snapshot())
+            assertTrue(WorkspaceTransferJournal.recover(context))
+            assertTrue(journal.all.isEmpty())
+        } finally {journal.edit().clear().commit()}
+    }
     @Test fun folderOpensRenamesAndUsesOriginalAppCover() {
         val ids=apps();assertTrue(ids.size>=2)
         val store=WorkspaceStore(context);ids.take(2).forEach(store::addToDock)

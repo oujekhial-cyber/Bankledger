@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if(!WorkspaceTransferJournal.recover(this))Toast.makeText(this,"بازیابی انتقال قبلی کامل نشد؛ پشتیبان را نگه دارید",Toast.LENGTH_LONG).show()
         updates = UpdateInstaller(this)
         workspace = WorkspaceStore(this)
         widgets = WidgetController(this)
@@ -267,7 +268,8 @@ class MainActivity : ComponentActivity() {
                     }
                     androidx.compose.animation.Crossfade(targetState=home,animationSpec=androidx.compose.animation.core.tween(if(s.animations)180 else 0),
                         modifier=Modifier.weight(1f),label="launcher pages") { showHome ->
-                        if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action) {home=false;searchRequest=0}
+                        if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
+                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)}) {home=false;searchRequest=0}
                         else AppsScreen(visibleApps,s,surfaces,query,{query=it},searchRequest,open,menu)
                     }
                 }
@@ -277,7 +279,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        selected?.let { app -> AppActions(app,s,workspace,settingsStore::update,{selected=null}) {
+        selected?.let { app -> AppActions(app,s,workspace,settingsStore::update,{selected=null},onTransfer={id ->
+            val plan=DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page)
+            if(plan==null || !WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan))
+                Toast.makeText(this@MainActivity,"انتقال انجام نشد یا ذخیره کامل نیست؛ پشتیبان را نگه دارید",Toast.LENGTH_LONG).show()
+        }) {
             safelyStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+app.component.packageName)))
         } }
         pendingImport?.let { candidate -> AlertDialog(onDismissRequest={pendingImport=null},title={Text("بازیابی تنظیمات؟")},
