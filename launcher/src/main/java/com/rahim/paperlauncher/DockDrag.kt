@@ -57,7 +57,15 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
                 while(true) {
                     val event=awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
-                    if(event.changes.count {it.pressed}>1) {event.changes.forEach {it.consume()};break}
+                    if(event.changes.count {it.pressed}>1) {
+                        var canceled=event
+                        while(true) {
+                            canceled.changes.forEach {it.consume()}
+                            if(canceled.changes.none {it.pressed})break
+                            canceled=awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        }
+                        break
+                    }
                     if(change.isConsumed)break
                     val point=origin+change.position
                     travel=maxOf(travel,(point-start).getDistance())

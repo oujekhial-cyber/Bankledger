@@ -90,7 +90,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
         if(preview || drag==null)return@LaunchedEffect
         var previous=0L
         while(drag.item!=null) {
-            val now=withFrameNanos {it}
+            val now=awaitTouchFrame()
             val dt=if(previous==0L)0f else ((now-previous)/1_000_000_000f).coerceIn(0f,.032f)
             previous=now
             val bounds=drag.dockBounds

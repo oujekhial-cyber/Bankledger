@@ -9,3 +9,11 @@ internal object TouchScroll {
         return factor.coerceIn(-1f,1f)*speed.coerceAtLeast(0f)*seconds.coerceAtMost(.032f)
     }
 }
+
+/** Native vsync, independent of Compose's animation test clock. Cancellation removes the callback. */
+internal suspend fun awaitTouchFrame():Long=kotlinx.coroutines.suspendCancellableCoroutine {continuation ->
+    val scheduler=android.view.Choreographer.getInstance()
+    val callback=android.view.Choreographer.FrameCallback {time ->if(continuation.isActive)continuation.resumeWith(Result.success(time))}
+    continuation.invokeOnCancellation {scheduler.removeFrameCallback(callback)}
+    scheduler.postFrameCallback(callback)
+}

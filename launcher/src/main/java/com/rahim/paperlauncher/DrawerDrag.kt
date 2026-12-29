@@ -75,7 +75,15 @@ internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boo
                     // A Main-pass detector on an ancestor loses upward/downward drags to it.
                     val event=awaitPointerEvent(PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
-                    if(event.changes.count {it.pressed}>1) {event.changes.forEach {it.consume()};break}
+                    if(event.changes.count {it.pressed}>1) {
+                        var canceled=event
+                        while(true) {
+                            canceled.changes.forEach {it.consume()}
+                            if(canceled.changes.none {it.pressed})break
+                            canceled=awaitPointerEvent(PointerEventPass.Initial)
+                        }
+                        break
+                    }
                     if(change.isConsumed)break
                     controller.moveTo(origin+change.position)
                     change.consume()
@@ -98,7 +106,7 @@ internal fun DrawerDragLifecycle(controller:DrawerDragController,enabled:Boolean
     LaunchedEffect(controller.item!=null,enabled,density,state) {
         var previous=0L
         while(enabled && controller.item!=null) {
-            val now=withFrameNanos {it}
+            val now=awaitTouchFrame()
             val dt=if(previous==0L)0f else ((now-previous)/1_000_000_000f).coerceIn(0f,.032f)
             previous=now
             val bounds=controller.viewport
