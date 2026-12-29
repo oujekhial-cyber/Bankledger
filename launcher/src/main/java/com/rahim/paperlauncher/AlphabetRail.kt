@@ -62,7 +62,7 @@ internal fun AlphabetRail(letters:List<String>,onSelect:(Int)->Unit) {
             }
         }
         selected?.takeIf {letters.isNotEmpty()}?.coerceIn(0,letters.lastIndex.coerceAtLeast(0))?.let {index->
-            Surface(color=Color(0xEE416596),shape=RoundedCornerShape(18.dp),modifier=Modifier.testTag("alphabet-bubble").offset(x=(-60).dp,y=with(androidx.compose.ui.platform.LocalDensity.current){(height.toFloat()*(index+.5f)/letters.size).toDp()-24.dp}).size(48.dp)) {
+            Surface(color=Color(0xEE416596),shape=RoundedCornerShape(18.dp),modifier=Modifier.testTag("alphabet-bubble").absoluteOffset(x=(-60).dp,y=with(androidx.compose.ui.platform.LocalDensity.current){(height.toFloat()*(index+.5f)/letters.size).toDp()-24.dp}).size(48.dp)) {
                 Box(contentAlignment=Alignment.Center){Text(letters[index],fontSize=27.sp,color=Color.White)}
             }
         }
