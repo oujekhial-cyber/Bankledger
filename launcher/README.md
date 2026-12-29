@@ -47,3 +47,7 @@ See [Drawer guide, architecture, acceptance evidence and limits](docs/DRAWER.md)
 ## FasaLauncher 0.13.0 — paired Home management + local notes
 
 [Architecture, owner guide and acceptance evidence](docs/HOME-NOTES.md). Adds a Home layout lock and journaled bulk shortcut management, plus editable local note widgets with page/size/order controls, save/cancel/confirmed-delete and real weather surfaces. Settings reset preserves notes. JSON backups include note text and are not encrypted; explicit restoration replaces current notes. Build/JVM/lint/stable-signing checks and all **36 API-31 tests** passed. These are not an app-security lock, a free-cell Home grid or the full built-in widget suite. Physical-device/OEM/upgrade/a11y/performance acceptance remains open.
+
+## FasaLauncher 0.14.0 — paired Home history + internal clock/date
+
+[Guide, pre-code architecture and acceptance evidence](docs/HISTORY-CLOCK.md). Adds guarded session undo/redo for bulk Home edits/page removal; digital/analog internal clock, ICU Persian/Gregorian dates and explicit timezone/language controls. Dock defaults/migrates to a bottom-centered horizontal five-slot row with responsive cells and retained scrollable overflow; phone orientation remains automatic. Build/JVM/lint/stable-signing checks and all **41 API-31 tests** passed. Full Home history/grid, owner-device upgrade, a11y/OEM and hardware-performance acceptance remain open.

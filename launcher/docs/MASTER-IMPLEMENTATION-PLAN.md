@@ -188,3 +188,11 @@ Source `b37e8f0` adds a Home layout lock, validated multi-shortcut selection/pag
 Build `52482890043` SUCCESS; API31 `52482890042` SUCCESS, **36 tests, zero failures/errors**, all capture/reinstall phases complete. Eleven new JVM policy cases and six new device cases supplement existing regressions. Both modules ship together as `0.13.0-fasa`; financial module/application ID/permanent signing identity are unchanged.
 
 Full Home free-cell grid/history, remaining built-in widgets, full MASTER acceptance, owner-device upgrade/OEM/a11y/active-motion and physical performance acceptance remain open. Continue the owner's rule: two scoped modules per coherent user-facing delivery, not tiny separate APKs or unverified claims of completing whole MASTER phases.
+
+## Paired 0.14.0 — guarded Home history + internal clock/date; requested Dock correction
+
+Source `b18551d` adds 20-step session history for journaled bulk Home operations/last-page deletion, preserving newer note text/icons and refusing incompatible structural replay. The internal clock/date now has digital/analog presentation, ICU Persian/Gregorian calendar, language/timezone controls and a lifecycle-aware ticker. This is not universal Home history, an alarm suite or an exported clock AppWidget.
+
+The owner-requested Dock preset is one horizontal row/five visible slots, bottom-centered, with responsive full touch targets, centered short rows and retained scrollable overflow. Old geometry migrates once without removing stored items. Device orientation remains automatic; no arbitrary apps are selected.
+
+Build `52486080501` SUCCESS; API31 `52486080477` SUCCESS, **41 tests, zero failures/errors**, all capture/reinstall phases complete. Both scoped modules and the Dock correction share release `0.14.0-fasa`. Architecture-before-code record, usage, evidence and exact limits: [HISTORY-CLOCK.md](HISTORY-CLOCK.md). Financial app/signing identity remain unchanged; full MASTER and physical-device/OEM/a11y/performance acceptance remain open.
