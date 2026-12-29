@@ -375,7 +375,7 @@ class MainActivity : ComponentActivity() {
                     }
                     LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
-                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome,smartPanel={SmartPanel(apps,s,drawerUsage,onlineWeather,weatherNow,open,{smartSearch=true},{settingsSection=4;settings=true})}) {home=false;searchRequest=0}
+                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome,smartPanel={SmartPanel(apps,s,drawerUsage,onlineWeather,weatherNow,open,{smartSearch=true},{settingsSection=4;settings=true},surfaces)}) {home=false;searchRequest=0}
                         else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
                     }
                 }

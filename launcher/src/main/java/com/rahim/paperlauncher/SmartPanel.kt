@@ -6,14 +6,21 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun SmartPanel(apps:List<AppEntry>,s:LauncherSettings,usage:Map<String,DrawerUsage>,weather:WeatherController,now:Long,
-    onOpen:(AppEntry)->Unit,onSearch:()->Unit,onWeather:()->Unit) {
+    onOpen:(AppEntry)->Unit,onSearch:()->Unit,onWeather:()->Unit,surfaces:MutableMap<String,RainSurface>?=null) {
+    val density=LocalDensity.current.density
+    DisposableEffect(surfaces) {onDispose {surfaces?.remove("home:smart-panel")}}
     val byId=apps.associateBy {it.component.flattenToString()}
     val suggestions=SmartCatalog.suggestions(byId.keys.toList(),s.hidden,usage,now)
-    Surface(tonalElevation=2.dp,modifier=Modifier.fillMaxWidth().testTag("smart-panel")) {
+    Surface(tonalElevation=2.dp,modifier=Modifier.fillMaxWidth().testTag("smart-panel").onGloballyPositioned {c ->
+        val b=c.boundsInRoot();surfaces?.set("home:smart-panel",RainSurface("home:smart-panel",b.left/density,b.top/density,b.right/density,b.bottom/density,0f))
+    }) {
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text("پنل محلی",style=MaterialTheme.typography.titleMedium)
             TextButton(onClick=onSearch,modifier=Modifier.testTag("smart-search-open")){Text("جست‌وجوی برنامه، تنظیمات و یادداشت")}
