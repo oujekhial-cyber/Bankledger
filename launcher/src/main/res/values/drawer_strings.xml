@@ -1,0 +1,61 @@
+<resources>
+    <string name="drawer_text_0" formatted="false">همه</string>
+    <string name="drawer_text_1" formatted="false">اخیر</string>
+    <string name="drawer_text_2" formatted="false">پرتکرار</string>
+    <string name="drawer_text_3" formatted="false">نمای فهرستی</string>
+    <string name="drawer_text_4" formatted="false">نمای شبکه‌ای</string>
+    <string name="drawer_text_5" formatted="false">پوشهٔ جدید</string>
+    <string name="drawer_text_6" formatted="false">تنظیمات فهرست</string>
+    <string name="drawer_text_7" formatted="false">جستجو</string>
+    <string name="drawer_text_8" formatted="false">اخیر و پرتکرار فقط بر اساس اجرا از همین لانچر است؛ دسترسی مصرف سیستم درخواست نمی‌شود.</string>
+    <string name="drawer_text_9" formatted="false">برنامه‌ای پیدا نشد</string>
+    <string name="drawer_text_10" formatted="false">جستجوی برنامه‌ها</string>
+    <string name="drawer_text_11" formatted="false">پاک‌کردن</string>
+    <string name="drawer_text_12" formatted="false">نام پوشه</string>
+    <string name="drawer_text_13" formatted="false">ذخیرهٔ نام</string>
+    <string name="drawer_text_14" formatted="false">انتخاب برنامه‌های پوشه</string>
+    <string name="drawer_text_15" formatted="false">پوشه خالی است یا اعضای آن فعلاً در دسترس نیستند.</string>
+    <string name="drawer_text_16" formatted="false">حذف پوشه و حفظ برنامه‌ها</string>
+    <string name="drawer_text_17" formatted="false">بستن پوشه</string>
+    <string name="drawer_text_18" formatted="false">حذف پوشه؟</string>
+    <string name="drawer_text_19" formatted="false">فقط گروه‌بندی برداشته می‌شود؛ برنامه‌ها به فهرست اصلی برمی‌گردند و حذف نمی‌شوند.</string>
+    <string name="drawer_text_20" formatted="false">حذف پوشه</string>
+    <string name="drawer_text_21" formatted="false">انصراف</string>
+    <string name="drawer_text_22" formatted="false">پوشه</string>
+    <string name="drawer_text_23" formatted="false">ساخت پوشه</string>
+    <string name="drawer_text_24" formatted="false">فهرست برنامه‌ها</string>
+    <string name="drawer_text_25" formatted="false">زبان فهرست</string>
+    <string name="drawer_text_26" formatted="false">این تنظیمات مستقل از خانه و داک‌اند؛ نام برنامه‌ها از سیستم گرفته می‌شود.</string>
+    <string name="drawer_text_27" formatted="false">نوع نمایش</string>
+    <string name="drawer_text_28" formatted="false">شبکه‌ای</string>
+    <string name="drawer_text_29" formatted="false">فهرستی</string>
+    <string name="drawer_text_30" formatted="false">مرتب‌سازی فهرست</string>
+    <string name="drawer_text_31" formatted="false">نام</string>
+    <string name="drawer_text_32" formatted="false">تازه نصب‌شده</string>
+    <string name="drawer_text_33" formatted="false">آخرین اجرا در لانچر</string>
+    <string name="drawer_text_34" formatted="false">پرتکرار در لانچر</string>
+    <string name="drawer_text_35" formatted="false">دسته‌بندی خودکار</string>
+    <string name="drawer_text_36" formatted="false">دسته‌بندی از اطلاعات اعلام‌شدهٔ برنامه در اندروید است؛ موارد بدون اطلاعات در «سایر» قرار می‌گیرند.</string>
+    <string name="drawer_text_37" formatted="false">ستون‌های فهرست</string>
+    <string name="drawer_text_38" formatted="false">آیکون فهرست (dp)</string>
+    <string name="drawer_text_39" formatted="false">ارتفاع کارت فهرست (dp)</string>
+    <string name="drawer_text_40" formatted="false">نوشتهٔ فهرست (sp)</string>
+    <string name="drawer_text_41" formatted="false">فاصلهٔ فهرست (dp)</string>
+    <string name="drawer_text_42" formatted="false">نام برنامه‌ها در شبکه</string>
+    <string name="drawer_text_43" formatted="false">سرصفحه‌های الفبایی</string>
+    <string name="drawer_text_44" formatted="false">ریل حروف با بزرگ‌نمایی</string>
+    <string name="drawer_text_45" formatted="false">جستجوی همیشگی فهرست</string>
+    <string name="drawer_text_46" formatted="false">مدت ورود و خروج فهرست (ms)</string>
+    <string name="drawer_text_47" formatted="false">خاموشی انیمیشن سیستم و لانچر رعایت می‌شود. آمار اخیر/پرتکرار محلی است و مجوز مصرف سیستم نمی‌خواهد.</string>
+    <string name="drawer_text_48" formatted="false">بازنشانی ظاهر فهرست بدون حذف پوشه‌ها</string>
+    <string name="drawer_text_49" formatted="false">بازی‌ها</string>
+    <string name="drawer_text_50" formatted="false">صدا و موسیقی</string>
+    <string name="drawer_text_51" formatted="false">ویدیو</string>
+    <string name="drawer_text_52" formatted="false">عکس</string>
+    <string name="drawer_text_53" formatted="false">اجتماعی</string>
+    <string name="drawer_text_54" formatted="false">خبر</string>
+    <string name="drawer_text_55" formatted="false">نقشه</string>
+    <string name="drawer_text_56" formatted="false">بهره‌وری</string>
+    <string name="drawer_text_57" formatted="false">دسترس‌پذیری</string>
+    <string name="drawer_text_58" formatted="false">سایر</string>
+</resources>

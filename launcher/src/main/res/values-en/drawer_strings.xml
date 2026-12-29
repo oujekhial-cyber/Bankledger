@@ -1,0 +1,61 @@
+<resources>
+    <string name="drawer_text_0" formatted="false">All</string>
+    <string name="drawer_text_1" formatted="false">Recent</string>
+    <string name="drawer_text_2" formatted="false">Frequent</string>
+    <string name="drawer_text_3" formatted="false">List view</string>
+    <string name="drawer_text_4" formatted="false">Grid view</string>
+    <string name="drawer_text_5" formatted="false">New folder</string>
+    <string name="drawer_text_6" formatted="false">Drawer settings</string>
+    <string name="drawer_text_7" formatted="false">Search</string>
+    <string name="drawer_text_8" formatted="false">Recent and frequent apps reflect launches from this launcher only. System usage access is not requested.</string>
+    <string name="drawer_text_9" formatted="false">No apps found</string>
+    <string name="drawer_text_10" formatted="false">Search apps</string>
+    <string name="drawer_text_11" formatted="false">Clear</string>
+    <string name="drawer_text_12" formatted="false">Folder name</string>
+    <string name="drawer_text_13" formatted="false">Save name</string>
+    <string name="drawer_text_14" formatted="false">Choose folder apps</string>
+    <string name="drawer_text_15" formatted="false">This folder is empty or its apps are temporarily unavailable.</string>
+    <string name="drawer_text_16" formatted="false">Remove folder, keep apps</string>
+    <string name="drawer_text_17" formatted="false">Close folder</string>
+    <string name="drawer_text_18" formatted="false">Remove folder?</string>
+    <string name="drawer_text_19" formatted="false">Only the grouping is removed. Apps return to the main list and are not uninstalled.</string>
+    <string name="drawer_text_20" formatted="false">Remove folder</string>
+    <string name="drawer_text_21" formatted="false">Cancel</string>
+    <string name="drawer_text_22" formatted="false">Folder</string>
+    <string name="drawer_text_23" formatted="false">Create folder</string>
+    <string name="drawer_text_24" formatted="false">App drawer</string>
+    <string name="drawer_text_25" formatted="false">Drawer language</string>
+    <string name="drawer_text_26" formatted="false">These settings are independent of Home and Dock. App names come from Android.</string>
+    <string name="drawer_text_27" formatted="false">Layout</string>
+    <string name="drawer_text_28" formatted="false">Grid</string>
+    <string name="drawer_text_29" formatted="false">List</string>
+    <string name="drawer_text_30" formatted="false">Drawer sorting</string>
+    <string name="drawer_text_31" formatted="false">Name</string>
+    <string name="drawer_text_32" formatted="false">Recently installed</string>
+    <string name="drawer_text_33" formatted="false">Last launched here</string>
+    <string name="drawer_text_34" formatted="false">Most launched here</string>
+    <string name="drawer_text_35" formatted="false">Automatic categories</string>
+    <string name="drawer_text_36" formatted="false">Categories use metadata declared by apps in Android. Apps without metadata appear in Other.</string>
+    <string name="drawer_text_37" formatted="false">Drawer columns</string>
+    <string name="drawer_text_38" formatted="false">Drawer icon size (dp)</string>
+    <string name="drawer_text_39" formatted="false">Drawer card height (dp)</string>
+    <string name="drawer_text_40" formatted="false">Drawer label size (sp)</string>
+    <string name="drawer_text_41" formatted="false">Drawer spacing (dp)</string>
+    <string name="drawer_text_42" formatted="false">App labels in grid</string>
+    <string name="drawer_text_43" formatted="false">Alphabetical headers</string>
+    <string name="drawer_text_44" formatted="false">Magnifying alphabet rail</string>
+    <string name="drawer_text_45" formatted="false">Always show drawer search</string>
+    <string name="drawer_text_46" formatted="false">Drawer transition duration (ms)</string>
+    <string name="drawer_text_47" formatted="false">System and launcher motion settings are respected. Recent/frequent statistics stay local and need no usage permission.</string>
+    <string name="drawer_text_48" formatted="false">Reset drawer appearance, keep folders</string>
+    <string name="drawer_text_49" formatted="false">Games</string>
+    <string name="drawer_text_50" formatted="false">Audio and music</string>
+    <string name="drawer_text_51" formatted="false">Video</string>
+    <string name="drawer_text_52" formatted="false">Photos</string>
+    <string name="drawer_text_53" formatted="false">Social</string>
+    <string name="drawer_text_54" formatted="false">News</string>
+    <string name="drawer_text_55" formatted="false">Maps</string>
+    <string name="drawer_text_56" formatted="false">Productivity</string>
+    <string name="drawer_text_57" formatted="false">Accessibility</string>
+    <string name="drawer_text_58" formatted="false">Other</string>
+</resources>

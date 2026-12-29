@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 private val Ink = androidx.compose.ui.graphics.Color(0xFF101216)
-internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap)
+internal data class AppEntry(val label: String, val component: ComponentName, val icon: Bitmap, val installedAt:Long=0, val category:Int=-1)
 
 class MainActivity : ComponentActivity() {
     private lateinit var updates:UpdateInstaller
@@ -177,7 +177,9 @@ class MainActivity : ComponentActivity() {
                     val bitmap = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
                     drawable.setBounds(0, 0, 120, 120)
                     drawable.draw(AndroidCanvas(bitmap))
-                    AppEntry(info.loadLabel(packageManager).toString(), ComponentName(info.activityInfo.packageName, info.activityInfo.name), bitmap)
+                    AppEntry(info.loadLabel(packageManager).toString(), ComponentName(info.activityInfo.packageName, info.activityInfo.name), bitmap,
+                        runCatching {packageManager.getPackageInfo(info.activityInfo.packageName,0).firstInstallTime}.getOrDefault(0L),
+                        if(Build.VERSION.SDK_INT>=26)info.activityInfo.applicationInfo.category else -1)
                 } catch (_: Exception) { null }
             }.distinctBy { it.component }.sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
@@ -207,12 +209,19 @@ class MainActivity : ComponentActivity() {
                 "search" -> { home=false;searchRequest++ }
                 "settings" -> {settingsSection=-1;settings=true}
                 "dockSettings" -> {settingsSection=7;settings=true}
+                "drawerSettings" -> {settingsSection=8;settings=true}
                 "default" -> chooseHome()
                 "wallpaper" -> wallpaperPicker.launch(arrayOf("image/*"))
             }
         }
         val open:(AppEntry)->Unit = { app ->
-            haptic();recent.edit().putLong(app.component.flattenToString(),System.currentTimeMillis()).apply();recentRevision++;openApp(app)
+            haptic()
+            if(openApp(app)) {
+                val id=app.component.flattenToString()
+                val count=recent.getLong("count:$id",0L).coerceAtLeast(0)
+                recent.edit().putLong(id,System.currentTimeMillis()).putLong("count:$id",if(count==Long.MAX_VALUE)count else count+1).apply()
+                recentRevision++
+            }
         }
         val menu:(AppEntry)->Unit = { haptic();selected=it }
         DisposableEffect(Unit) {
@@ -239,10 +248,11 @@ class MainActivity : ComponentActivity() {
             when { selected!=null -> selected=null; settings -> settings=false; query.isNotEmpty() -> query=""; else -> {home=true;searchRequest=0} }
         }
         LaunchedEffect(s.pinned) {workspace.prunePinned(s.pinned)}
-        val visibleApps=remember(apps,query,s.hidden,s.sort,recentRevision) {
-            val filtered=apps.filter {it.component.flattenToString() !in s.hidden && it.label.contains(query,true)}
-            if(s.sort=="recent") filtered.sortedByDescending {recent.getLong(it.component.flattenToString(),0L)} else filtered
-        }
+        val drawerUsage=remember(apps,recentRevision) {apps.associate {app ->
+            val id=app.component.flattenToString()
+            id to DrawerUsage(recent.getLong(id,0L),recent.getLong("count:$id",0L))
+        }}
+        val motion=rememberDockEnvironment()
         if(settings) {
             Surface(Modifier.fillMaxSize(),color=Ink) {
                 SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
@@ -263,11 +273,11 @@ class MainActivity : ComponentActivity() {
                         TextButton(onClick={home=!home;query="";searchRequest=0}) {Text(if(home)"برنامه‌ها" else "خانه",color=accentColor(s.palette))}
                         TextButton(onClick={settings=true}) {Text("تنظیمات",color=accentColor(s.palette))}
                     }
-                    androidx.compose.animation.Crossfade(targetState=home,animationSpec=androidx.compose.animation.core.tween(if(s.animations)180 else 0),
+                    androidx.compose.animation.Crossfade(targetState=home,animationSpec=androidx.compose.animation.core.tween(if(s.animations && motion.motion)s.drawer.animationMs else 0),
                         modifier=Modifier.weight(1f),label="launcher pages") { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
                             {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)}) {home=false;searchRequest=0}
-                        else AppsScreen(visibleApps,s,surfaces,query,{query=it},searchRequest,open,menu)
+                        else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
                     }
                 }
                 key(home) {
@@ -301,7 +311,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private fun openApp(app: AppEntry) {
-        safelyStart(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+    private fun openApp(app: AppEntry):Boolean = try {
+        startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+        true
+    } catch(_:Exception) {
+        Toast.makeText(this,"امکان باز کردن این برنامه نیست",Toast.LENGTH_SHORT).show();false
     }
 }

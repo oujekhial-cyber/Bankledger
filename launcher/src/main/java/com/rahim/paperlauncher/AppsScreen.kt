@@ -55,51 +55,114 @@ internal fun referenceCardColors(id:String):List<Color> = when((id.hashCode() an
     else -> listOf(Color(0xFFC3B0CA),Color(0xFFB994AC),Color(0xFFE48680))
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
-    query:String,onQuery:(String)->Unit,searchRequest:Int,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit) {
-    val s=settings.cardPresentation()
-    val focus=remember { FocusRequester() }
-    val showSearch=s.searchBar || searchRequest>0 || query.isNotEmpty()
+    query:String,onQuery:(String)->Unit,searchRequest:Int,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,
+    usage:Map<String,DrawerUsage> = emptyMap(),onChange:(LauncherSettings)->Unit={},onSettings:()->Unit={}) {
+    val d=settings.drawer
+    CompositionLocalProvider(LocalDockLanguage provides d.language,
+        LocalLayoutDirection provides if(d.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val availableWidth=maxWidth.value
+    val focus=remember {FocusRequester()}
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf(false)}
+    var category by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf("all")}
+    var quick by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf("all")}
+    var newFolder by remember {mutableStateOf(false)}
+    var openFolder by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf<String?>(null)}
+    val showSearch=d.searchBar || searchRequest>0 || query.isNotEmpty() || expanded
     val state=rememberLazyListState()
-    LaunchedEffect(searchRequest) { if(searchRequest>0) focus.requestFocus() }
-    val groups=remember(apps,s.alphabet,s.sort,s.visualStyle) {
-        if(s.alphabet && s.sort=="name") apps.groupBy { appSection(it.label) }
-        else mapOf("" to apps)
-    }
     val scope=rememberCoroutineScope()
-    val rail=s.alphabetRail && s.alphabet && s.sort=="name" && groups.size>1
+    val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
+    val catalog=remember(apps) {apps.map {DrawerItem(it.component.flattenToString(),it.label,it.installedAt,it.category)}}
+    val activeCategory=if(d.categories)category else "all"
+    val selected=remember(catalog,settings.hidden,query,d,usage,activeCategory,quick) {
+        DrawerCatalog.select(catalog,settings.hidden,query,d,usage,activeCategory,quick)
+    }
+    val matchingIds=selected.map {it.id}.toSet()
+    val folders=if(query.isBlank() && quick=="all")d.folders.filter {activeCategory=="all" || it.members.any {id->id in matchingIds}} else emptyList()
+    val groupedIds=folders.flatMap {it.members}.toSet()
+    val entries=selected.filterNot {it.id in groupedIds}.mapNotNull {byId[it.id]}
+    val alphabet=d.alphabet && d.sort=="name" && (quick=="all" || query.isNotBlank())
+    val groups=remember(entries,alphabet) {if(alphabet)entries.groupBy {appSection(it.label)} else mapOf("" to entries)}
+    val rail=d.rail && alphabet && groups.size>1
+    val columns=DrawerGeometry.columns(d.columns,availableWidth,d.gap,rail,d.layout=="list")
+    val fontScale=LocalDensity.current.fontScale
+    val s=settings.copy(columns=columns,iconSize=d.iconSize,cardHeight=maxOf(d.cardHeight,d.iconSize+12,(d.labelSize*fontScale+12).toInt()),
+        labelSize=d.labelSize,gap=d.gap,showLabels=d.showLabels || d.layout=="list")
     val letters=groups.keys.toList()
-    val offsets=sectionOffsets(groups.values.map {it.size},s.columns)
+    val folderRows=(folders.size+columns-1)/columns
+    val offsets=sectionOffsets(groups.values.map {it.size},columns).map {it+folderRows}
+    LaunchedEffect(showSearch,searchRequest) {if(showSearch && (searchRequest>0 || expanded))focus.requestFocus()}
+    LaunchedEffect(query,d.sort,d.layout,activeCategory,quick) {state.scrollToItem(0)}
     Column(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalLayoutDirection provides if(s.reference) LayoutDirection.Ltr else LocalLayoutDirection.current) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-        LazyColumn(state=state,modifier=Modifier.fillMaxSize().testTag("apps-list").absolutePadding(right=if(rail)40.dp else 0.dp),contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(s.gap.dp)) {
-            groups.forEach { (letter,entries)->
-                if(letter.isNotEmpty()) item("letter:$letter") {
-                    Text(letter,color=accentColor(s.palette),modifier=Modifier.fillMaxWidth().padding(top=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-                }
-                entries.chunked(s.columns).forEach { row->
-                    item("row:"+row.first().component.flattenToString()) {
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
-                            val empty=s.columns-row.size
-                            if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
-                            row.forEach { app-> Box(Modifier.weight(1f)) { AppCard(app,s,surfaces,onOpen,onMenu) } }
-                            if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
-                            if(!s.reference) repeat(empty) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
+            listOf("all" to "همه","recent" to "اخیر","frequent" to "پرتکرار").forEach {(id,title)->
+                FilterChip(selected=quick==id,onClick={quick=id},label={Text(drawerText(title))},modifier=Modifier.testTag("drawer-quick:$id").padding(horizontal=3.dp))
             }
-            if(apps.isEmpty()) item("empty") { Text("برنامه‌ای پیدا نشد",modifier=Modifier.padding(20.dp)) }
+            TextButton(onClick={onChange(settings.copy(drawer=d.copy(layout=if(d.layout=="grid")"list" else "grid")))},modifier=Modifier.testTag("drawer-layout")) {
+                Text(drawerText(if(d.layout=="grid")"نمای فهرستی" else "نمای شبکه‌ای"))
+            }
+            TextButton(enabled=d.folders.size<20,onClick={newFolder=true},modifier=Modifier.testTag("drawer-new-folder")){Text(drawerText("پوشهٔ جدید"))}
+            TextButton(onClick=onSettings,modifier=Modifier.testTag("drawer-settings")){Text(drawerText("تنظیمات فهرست"))}
+            if(!showSearch)TextButton(onClick={expanded=true}){Text(drawerText("جستجو"))}
         }
-        if(rail) Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight)) {
-            AlphabetRail(letters) {index->scope.launch {state.scrollToItem(offsets[index])}}
+        if(d.categories)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            DrawerCatalog.categories.forEach {id ->
+                FilterChip(selected=activeCategory==id,onClick={category=id},label={Text(drawerText(drawerCategoryTitle(id)))},modifier=Modifier.testTag("drawer-category:$id").padding(horizontal=3.dp))
+            }
         }
+        if(quick!="all" || d.sort in listOf("recent","frequent"))Text(drawerText("اخیر و پرتکرار فقط بر اساس اجرا از همین لانچر است؛ دسترسی مصرف سیستم درخواست نمی‌شود."),style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(horizontal=14.dp))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(state=state,modifier=Modifier.fillMaxSize().testTag("apps-list").absolutePadding(right=if(rail)40.dp else 0.dp),
+                contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(d.gap.dp)) {
+                folders.chunked(columns).forEach {row -> item("drawer-folder-row:"+row.first().id) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(d.gap.dp)) {
+                        row.forEach {folder ->
+                            val key="drawer:folder:"+folder.id
+                            val density=LocalDensity.current.density
+                            DisposableEffect(key) {onDispose {surfaces.remove(key)}}
+                            Column(Modifier.weight(1f).height(s.cardHeight.dp).testTag("drawer-folder:"+folder.id)
+                                .onGloballyPositioned {coordinates ->
+                                    val b=coordinates.boundsInRoot()
+                                    if(b.width>0f && b.height>0f)surfaces[key]=RainSurface(key,b.left/density,b.top/density,b.right/density,b.bottom/density,s.corner.toFloat())
+                                    else surfaces.remove(key)
+                                }.background(accentColor(s.palette).copy(alpha=.22f),RoundedCornerShape(s.corner.dp))
+                                .combinedClickable(onClick={openFolder=folder.id},onLongClick={openFolder=folder.id}).padding(6.dp),
+                                horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+                                Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
+                                    folder.members.filterNot {it in settings.hidden}.mapNotNull {byId[it]}.take(3).forEach {Image(it.icon.asImageBitmap(),null,Modifier.size(20.dp))}
+                                }
+                                Text(folder.name,maxLines=1,style=MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        repeat(columns-row.size) {Spacer(Modifier.weight(1f))}
+                    }
+                }}
+                groups.forEach {(letter,group) ->
+                    if(letter.isNotEmpty())item("letter:$letter") {Text(letter,color=accentColor(s.palette),modifier=Modifier.fillMaxWidth().padding(top=8.dp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)}
+                    group.chunked(columns).forEach {row -> item("row:"+row.first().component.flattenToString()) {
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(d.gap.dp)) {
+                            val empty=columns-row.size
+                            if(s.reference && empty>0)Spacer(Modifier.weight(empty/2f))
+                            row.forEach {app -> Box(Modifier.weight(1f)) {AppCard(app,s,surfaces,onOpen,onMenu)}}
+                            if(s.reference && empty>0)Spacer(Modifier.weight(empty/2f))
+                            if(!s.reference)repeat(empty) {Spacer(Modifier.weight(1f))}
+                        }
+                    }}
+                }
+                if(entries.isEmpty() && folders.isEmpty())item("empty") {Text(drawerText("برنامه‌ای پیدا نشد"),modifier=Modifier.padding(20.dp))}
+            }
+            if(rail)Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.CenterRight)) {AlphabetRail(letters) {index->scope.launch {state.scrollToItem(offsets[index])}}}
         }
-        }
-        if(showSearch) OutlinedTextField(value=query,onValueChange=onQuery,singleLine=true,
-            placeholder={Text("جستجوی برنامه‌ها")},modifier=Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus),shape=RoundedCornerShape(24.dp))
+        if(showSearch)OutlinedTextField(query,onQuery,singleLine=true,placeholder={Text(drawerText("جستجوی برنامه‌ها"))},
+            modifier=Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus).testTag("drawer-search"),shape=RoundedCornerShape(24.dp),
+            trailingIcon={if(query.isNotEmpty())TextButton(onClick={onQuery("")}){Text(drawerText("پاک‌کردن"))}})
+    }
+    if(newFolder)NewDrawerFolder(settings,onChange,{openFolder=it},{newFolder=false})
+    openFolder?.let {DrawerFolderDialog(it,apps,settings,onChange,onOpen,onMenu,{openFolder=null})}
+    }
     }
 }
 

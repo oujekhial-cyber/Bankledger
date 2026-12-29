@@ -37,8 +37,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled=section>=0) {section=-1}
-    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک")
-    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک")
+    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک","فهرست برنامه‌ها")
+    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک","شبکه/فهرست، جستجو، دسته‌بندی و پوشه‌ها")
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -76,6 +76,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 when(section) {
                     0 -> {
                         SettingTitle("چیدمان و کارت‌ها")
+                        Text("اندازه‌های این صفحه برای خانه‌اند؛ فهرست برنامه‌ها تنظیمات مستقل دارد.",style=MaterialTheme.typography.bodySmall)
+                        TextButton(onClick={section=8}){Text("تنظیمات مستقل فهرست برنامه‌ها")}
                         SettingChoices("سبک نمایش",s.visualStyle,listOf("reference" to "کارت‌های مرجع فیلم (پیش‌فرض)","classic" to "کارت‌های قبلی")) {onChange(s.copy(visualStyle=it))}
                         Text("کارت‌های رنگی، آیکون اصلی و وسط‌چین‌بودن ردیف‌های ناقص؛ سبک کپسولی جایگزین شده است.",style=MaterialTheme.typography.bodySmall)
                         SettingChoices("بستهٔ آیکون",s.iconPack,listOf("" to "آیکون اصلی برنامه")+iconPacks.map {it.key to it.value}) {onChange(s.copy(iconPack=it))}
@@ -88,12 +90,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingSlider("فاصلهٔ کارت‌ها (dp)",s.gap.toFloat(),4f..20f) { onChange(s.copy(gap=it.roundToInt())) }
                         SettingSlider("میزان شیشه‌ای‌بودن آیکون و کارت (%)",s.iconGlass*100,0f..100f) {onChange(s.copy(iconGlass=it/100))}
                         Text("شفافیت لایه، بازتاب روشن و شفافیت ملایم خود آیکون؛ متن خوانا می‌ماند. این افکت شکست نور سه‌بعدی نیست.",style=MaterialTheme.typography.bodySmall)
-                        SettingToggle("نوار حروف و بزرگ‌نمایی هنگام لمس",s.alphabetRail) {onChange(s.copy(alphabetRail=it))}
                         SettingSlider("شفافیت کارت (%)",s.cardOpacity*100,15f..100f) { onChange(s.copy(cardOpacity=it/100)) }
                         SettingToggle("نمایش نام برنامه‌ها",s.showLabels) { onChange(s.copy(showLabels=it)) }
-                        SettingToggle("گروه‌بندی الفبایی",s.alphabet) { onChange(s.copy(alphabet=it)) }
-                        SettingToggle("نوار جستجوی همیشگی",s.searchBar) { onChange(s.copy(searchBar=it)) }
-                        SettingChoices("مرتب‌سازی",s.sort,listOf("name" to "نام","recent" to "آخرین اجرای این لانچر")) { onChange(s.copy(sort=it)) }
                         SettingChoices("رنگ کارت‌ها و تأکید",s.palette,listOf("rose" to "رز مرجع","ocean" to "اقیانوسی","forest" to "جنگلی")) { onChange(s.copy(palette=it)) }
                     }
                     1 -> {
@@ -176,6 +174,31 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                             }
                         }
                         Text("برای افزودن به خانه، مخفی‌کردن یا اطلاعات سیستم، روی برنامه نگه دارید.")
+                    }
+                    8 -> {
+                        val d=s.drawer
+                        CompositionLocalProvider(LocalDockLanguage provides d.language,
+                            LocalLayoutDirection provides if(d.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
+                            SettingTitle(drawerText("فهرست برنامه‌ها"))
+                            SettingChoices(drawerText("زبان فهرست"),d.language,listOf("fa" to "فارسی","en" to "English")) {onChange(s.copy(drawer=d.copy(language=it)))}
+                            Text(drawerText("این تنظیمات مستقل از خانه و داک‌اند؛ نام برنامه‌ها از سیستم گرفته می‌شود."))
+                            SettingChoices(drawerText("نوع نمایش"),d.layout,listOf("grid" to drawerText("شبکه‌ای"),"list" to drawerText("فهرستی"))) {onChange(s.copy(drawer=d.copy(layout=it)))}
+                            SettingChoices(drawerText("مرتب‌سازی فهرست"),d.sort,listOf("name" to drawerText("نام"),"install" to drawerText("تازه نصب‌شده"),"recent" to drawerText("آخرین اجرا در لانچر"),"frequent" to drawerText("پرتکرار در لانچر"))) {onChange(s.copy(drawer=d.copy(sort=it)))}
+                            SettingToggle(drawerText("دسته‌بندی خودکار"),d.categories) {onChange(s.copy(drawer=d.copy(categories=it)))}
+                            Text(drawerText("دسته‌بندی از اطلاعات اعلام‌شدهٔ برنامه در اندروید است؛ موارد بدون اطلاعات در «سایر» قرار می‌گیرند."),style=MaterialTheme.typography.bodySmall)
+                            SettingSlider(drawerText("ستون‌های فهرست"),d.columns.toFloat(),2f..8f) {onChange(s.copy(drawer=d.copy(columns=it.roundToInt())))}
+                            SettingSlider(drawerText("آیکون فهرست (dp)"),d.iconSize.toFloat(),24f..64f) {onChange(s.copy(drawer=d.copy(iconSize=it.roundToInt())))}
+                            SettingSlider(drawerText("ارتفاع کارت فهرست (dp)"),d.cardHeight.toFloat(),52f..110f) {onChange(s.copy(drawer=d.copy(cardHeight=it.roundToInt())))}
+                            SettingSlider(drawerText("نوشتهٔ فهرست (sp)"),d.labelSize.toFloat(),9f..20f) {onChange(s.copy(drawer=d.copy(labelSize=it.roundToInt())))}
+                            SettingSlider(drawerText("فاصلهٔ فهرست (dp)"),d.gap.toFloat(),4f..20f) {onChange(s.copy(drawer=d.copy(gap=it.roundToInt())))}
+                            SettingToggle(drawerText("نام برنامه‌ها در شبکه"),d.showLabels) {onChange(s.copy(drawer=d.copy(showLabels=it)))}
+                            SettingToggle(drawerText("سرصفحه‌های الفبایی"),d.alphabet) {onChange(s.copy(drawer=d.copy(alphabet=it)))}
+                            SettingToggle(drawerText("ریل حروف با بزرگ‌نمایی"),d.rail) {onChange(s.copy(drawer=d.copy(rail=it)))}
+                            SettingToggle(drawerText("جستجوی همیشگی فهرست"),d.searchBar) {onChange(s.copy(drawer=d.copy(searchBar=it)))}
+                            SettingSlider(drawerText("مدت ورود و خروج فهرست (ms)"),d.animationMs.toFloat(),0f..600f) {onChange(s.copy(drawer=d.copy(animationMs=it.roundToInt())))}
+                            Text(drawerText("خاموشی انیمیشن سیستم و لانچر رعایت می‌شود. آمار اخیر/پرتکرار محلی است و مجوز مصرف سیستم نمی‌خواهد."),style=MaterialTheme.typography.bodySmall)
+                            OutlinedButton(onClick={onChange(s.copy(drawer=DrawerSettings(folders=d.folders)))}) {Text(drawerText("بازنشانی ظاهر فهرست بدون حذف پوشه‌ها"))}
+                        }
                     }
                     7 -> {
                         val initialDock=remember {s.dock}
