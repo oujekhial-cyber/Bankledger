@@ -10,6 +10,7 @@ import org.json.JSONObject
 internal val weatherModes = listOf("rain","snow","sunny","lightning","storm","fog")
 internal val gestureActions = listOf("none", "apps", "search", "settings", "wallpaper")
 internal data class LauncherSettings(
+    val dock:DockSettings = DockSettings(),
     val visualStyle: String = "reference",
     val iconGlass:Float=.25f,val alphabetRail:Boolean=true,val homeTouchMenu:Boolean=true,
     val columns: Int = 3, val cardHeight: Int = 60, val iconSize: Int = 34,
@@ -30,7 +31,7 @@ internal data class LauncherSettings(
 ) {
     val reference: Boolean get() = visualStyle == "reference"
     fun cardPresentation() = this
-    fun validated() = copy(visualStyle=visualStyle.takeIf {it in listOf("reference","classic")} ?: "reference",
+    fun validated() = copy(dock=dock.validated(),visualStyle=visualStyle.takeIf {it in listOf("reference","classic")} ?: "reference",
         iconGlass=iconGlass.finite(.25f,0f,1f),weather=weather.takeIf {it in weatherModes} ?: "rain",weatherAmount=weatherAmount.finite(.6f,0f,1f),
         columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
         iconSize=iconSize.coerceIn(24,56), labelSize=labelSize.coerceIn(9,18), corner=corner.coerceIn(0,28),
@@ -61,7 +62,7 @@ internal class LauncherSettingsStore(context: Context) {
     fun reset() = update(LauncherSettings())
     companion object {
         fun encode(s: LauncherSettings): String {
-            val j=JSONObject().put("version",1)
+            val j=JSONObject().put("version",1).put("dockSettings",s.dock.encode())
             // Explicit public schema. No reflection and no permissions, widget tokens or filesystem paths.
             j.put("iconGlass",s.iconGlass).put("alphabetRail",s.alphabetRail).put("homeTouchMenu",s.homeTouchMenu).put("visualStyle",s.visualStyle).put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
                 .put("corner",s.corner).put("gap",s.gap).put("showLabels",s.showLabels).put("alphabet",s.alphabet)
@@ -84,7 +85,7 @@ internal class LauncherSettingsStore(context: Context) {
                 (0 until a.length().coerceAtMost(1000)).mapNotNull { a.opt(it) as? String }.filter { it.length in 1..300 }
             } ?: emptyList()
             val d=LauncherSettings()
-            return d.copy(iconGlass=j.optDouble("iconGlass",.25).toFloat(),alphabetRail=j.optBoolean("alphabetRail",true),homeTouchMenu=j.optBoolean("homeTouchMenu",true),visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
+            return d.copy(dock=DockSettings.decode(j.optJSONObject("dockSettings")),iconGlass=j.optDouble("iconGlass",.25).toFloat(),alphabetRail=j.optBoolean("alphabetRail",true),homeTouchMenu=j.optBoolean("homeTouchMenu",true),visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
                 iconSize=j.optInt("iconSize",d.iconSize),labelSize=j.optInt("labelSize",d.labelSize),corner=j.optInt("corner",d.corner),gap=j.optInt("gap",d.gap),
                 showLabels=j.optBoolean("showLabels",d.showLabels),alphabet=j.optBoolean("alphabet",d.alphabet),searchBar=j.optBoolean("searchBar",d.searchBar),
                 iconPack=j.optString("iconPack",""),sort=j.optString("sort",d.sort),palette=j.optString("palette",d.palette),cardOpacity=j.optDouble("cardOpacity",1.0).toFloat(),

@@ -366,6 +366,45 @@ class Android12Test {
             context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().remove("dock").commit()
         }
     }
+    @Test fun dockSettingsPreviewAndRowsSurviveRecreation() {
+        context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().clear().commit()
+        val query=Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val ids=context.packageManager.queryIntentActivities(query,0).filter {it.activityInfo.packageName!=context.packageName}
+            .map {android.content.ComponentName(it.activityInfo.packageName,it.activityInfo.name).flattenToString()}.distinct().take(2)
+        assertEquals(2,ids.size)
+        val store=WorkspaceStore(context);ids.forEach(store::addToDock)
+        context.getSharedPreferences("launcher_settings",Context.MODE_PRIVATE).edit()
+            .putString("json",LauncherSettingsStore.encode(LauncherSettings(rainEnabled=false,animations=false))).commit()
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        try {
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("home-dock").fetchSemanticsNodes().isNotEmpty()}
+            val height=compose.onNodeWithTag("home-dock").fetchSemanticsNode().boundsInRoot.height
+            openHomeAction("تنظیمات")
+            compose.onNodeWithTag("settings-categories").performScrollToNode(hasText("داک"))
+            compose.onNodeWithText("داک").performClick()
+            compose.onNodeWithTag("slider:ردیف‌های داک").performScrollTo()
+                .performSemanticsAction(SemanticsActions.SetProgress) {it(2f)}
+            compose.waitForIdle()
+            assertEquals(2,LauncherSettingsStore(context).value.dock.rows)
+            compose.onNodeWithTag("dock-preview").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("toggle:نمایش داک").performScrollTo().performClick()
+            compose.waitForIdle()
+            assertFalse(LauncherSettingsStore(context).value.dock.enabled)
+            assertEquals(ids,WorkspaceStore(context).dock)
+            compose.onNodeWithTag("dock-preview-empty").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("toggle:نمایش داک").performScrollTo().performClick()
+            compose.onNodeWithText("دسته‌ها").performClick()
+            compose.onNodeWithText("بستن").performClick()
+            scenario.recreate()
+            compose.waitUntil(15_000) {compose.onAllNodesWithTag("home-dock").fetchSemanticsNodes().isNotEmpty()}
+            assertTrue(compose.onNodeWithTag("home-dock").fetchSemanticsNode().boundsInRoot.height>height*1.5f)
+            assertEquals(34,LauncherSettingsStore(context).value.iconSize)
+            screenshot("fasa-dock-settings-two-rows.png")
+        } finally {
+            scenario.close()
+            context.getSharedPreferences("workspace",Context.MODE_PRIVATE).edit().remove("dock").commit()
+        }
+    }
     private fun chooseSetting(title:String,id:String) {
         compose.onNodeWithTag("choice:$title").performScrollTo().performClick()
         compose.onNodeWithTag("option:$title:$id").performScrollTo().performClick()

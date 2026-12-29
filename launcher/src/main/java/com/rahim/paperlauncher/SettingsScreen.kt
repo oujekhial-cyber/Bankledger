@@ -28,13 +28,13 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, dockPreview:@Composable ()->Unit = {}) {
     var section by rememberSaveable { mutableIntStateOf(-1) }
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled=section>=0) {section=-1}
-    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان")
-    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی")
+    val sections=listOf("ظاهر برنامه‌ها","پس‌زمینه","خانه و ساعت","حرکات لمسی","باران و سازگاری","برنامه‌های من","سیستم و پشتیبان","داک")
+    val descriptions=listOf("ستون‌ها، آیکون، کارت، رنگ و مرتب‌سازی","والپیپر، تاری و نور پس‌زمینه","ساعت، میان‌برها و صفحه‌های خانه","کشیدن، دو ضربه و نگه‌داشتن","قطرات، وضوح، شدت و باتری","نمایش دوبارهٔ برنامه‌های مخفی","نمایشگر، فایل پشتیبان و بازنشانی","ردیف، اندازه، فاصله، عرض و شفافیت داک")
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -173,6 +173,23 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         }
                         Text("برای افزودن به خانه، مخفی‌کردن یا اطلاعات سیستم، روی برنامه نگه دارید.")
                     }
+                    7 -> {
+                        SettingTitle("داک مستقل")
+                        Text("تغییرات بلافاصله ذخیره می‌شوند؛ میان‌برها با مخفی‌کردن داک حذف نمی‌شوند.")
+                        SettingToggle("نمایش داک",s.dock.enabled) {onChange(s.copy(dock=s.dock.copy(enabled=it)))}
+                        Text("پیش‌نمایش زنده با میان‌برهای واقعی؛ برای افزودن، روی برنامه در خانه یا فهرست برنامه‌ها نگه دارید.",style=MaterialTheme.typography.bodySmall)
+                        dockPreview()
+                        SettingSlider("ردیف‌های داک",s.dock.rows.toFloat(),1f..3f) {onChange(s.copy(dock=s.dock.copy(rows=it.roundToInt())))}
+                        SettingSlider("آیکون داک (dp)",s.dock.iconSize.toFloat(),24f..56f) {onChange(s.copy(dock=s.dock.copy(iconSize=it.roundToInt())))}
+                        SettingSlider("عرض کارت داک (dp)",s.dock.cellWidth.toFloat(),56f..100f) {onChange(s.copy(dock=s.dock.copy(cellWidth=it.roundToInt())))}
+                        SettingSlider("ارتفاع کارت داک (dp)",s.dock.cellHeight.toFloat(),52f..96f) {onChange(s.copy(dock=s.dock.copy(cellHeight=it.roundToInt())))}
+                        SettingSlider("فاصلهٔ داک (dp)",s.dock.gap.toFloat(),4f..20f) {onChange(s.copy(dock=s.dock.copy(gap=it.roundToInt())))}
+                        SettingSlider("عرض داک (%)",s.dock.widthPercent.toFloat(),50f..100f) {onChange(s.copy(dock=s.dock.copy(widthPercent=it.roundToInt())))}
+                        SettingSlider("شفافیت کارت داک (%)",s.dock.opacity*100,15f..100f) {onChange(s.copy(dock=s.dock.copy(opacity=it/100)))}
+                        SettingSlider("گردی کارت داک (dp)",s.dock.corner.toFloat(),0f..28f) {onChange(s.copy(dock=s.dock.copy(corner=it.roundToInt())))}
+                        OutlinedButton(onClick={onChange(s.copy(dock=DockSettings()))}){Text("بازنشانی ظاهر داک بدون حذف میان‌برها")}
+                        Text("اسکرول افقی باقی می‌ماند؛ ترتیب از بالای هر ستون به پایین و سپس ستون بعدی است. Blur مستقل و مخفی‌سازی خودکار هنوز اضافه نشده‌اند.",style=MaterialTheme.typography.bodySmall)
+                    }
                     6 -> {
                         SettingToggle("نمایش نوار وضعیت",s.showStatusBar) { onChange(s.copy(showStatusBar=it)) }
                         SettingToggle("انیمیشن تغییر صفحه",s.animations) { onChange(s.copy(animations=it)) }
@@ -207,7 +224,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
 @Composable private fun SettingTitle(text:String) { Text(text,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }
 @Composable private fun SettingToggle(title:String,value:Boolean,onChange:(Boolean)->Unit) {
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-        Text(title,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange)
+        Text(title,modifier=Modifier.weight(1f)); Switch(checked=value,onCheckedChange=onChange,modifier=Modifier.testTag("toggle:$title"))
     }
 }
 @Composable private fun SettingSlider(title:String,value:Float,range:ClosedFloatingPointRange<Float>,onChange:(Float)->Unit) {
