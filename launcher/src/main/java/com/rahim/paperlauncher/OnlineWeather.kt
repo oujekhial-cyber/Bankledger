@@ -13,7 +13,7 @@ internal data class WeatherCity(val name:String,val region:String,val latitude:D
         fun decode(j:JSONObject):WeatherCity=WeatherCity(j.getString("name"),j.optString("region"),j.getDouble("lat"),j.getDouble("lon")).also {require(it.valid())}
     }
 }
-internal data class WeatherReading(val temperature:Double,val code:Int,val observed:String,val fetchedAt:Long) {
+internal data class WeatherReading(val temperature:Double,val code:Int,val observed:String,val fetchedAt:Long,val day:Boolean=false) {
     fun fresh(now:Long)=fetchedAt<=now && now-fetchedAt<=60*60*1000L
     fun description():String=when(code) {
         0 -> "صاف";1 -> "عمدتاً صاف";2 -> "نیمه‌ابری";3 -> "ابری"
@@ -22,16 +22,16 @@ internal data class WeatherReading(val temperature:Double,val code:Int,val obser
         95,96,99 -> "رعدوبرق";else -> "وضعیت پشتیبانی‌نشده"
     }
     fun effect():String?=when(code) {
-        0,1 -> "sunny"
+        0,1 -> if(day)"sunny" else null
         45,48 -> "fog"
         51,53,55,56,57,61,63,65,66,67,80,81,82 -> "rain"
         71,73,75,77,85,86 -> "snow"
         95,96,99 -> "storm"
         else -> null
     }
-    fun encode()=JSONObject().put("temperature",temperature).put("code",code).put("observed",observed).put("fetchedAt",fetchedAt)
+    fun encode()=JSONObject().put("temperature",temperature).put("code",code).put("observed",observed).put("fetchedAt",fetchedAt).put("day",day)
     companion object {
-        fun decode(j:JSONObject):WeatherReading=WeatherReading(j.getDouble("temperature"),j.getInt("code"),j.getString("observed"),j.getLong("fetchedAt")).also {
+        fun decode(j:JSONObject):WeatherReading=WeatherReading(j.getDouble("temperature"),j.getInt("code"),j.getString("observed"),j.getLong("fetchedAt"),j.optBoolean("day",false)).also {
             require(it.temperature.isFinite() && it.temperature in -100.0..70.0 && it.code in setOf(0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99) && it.observed.matches(Regex("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?")) && it.fetchedAt>=0)
         }
     }
@@ -48,7 +48,8 @@ internal object OpenMeteoCodec {
         val root=JSONObject(text)
         require(root.getJSONObject("current_units").getString("temperature_2m")=="°C")
         val c=root.getJSONObject("current")
-        return WeatherReading.decode(JSONObject().put("temperature",c.getDouble("temperature_2m")).put("code",c.getInt("weather_code")).put("observed",c.getString("time")).put("fetchedAt",now))
+        require(c.getInt("is_day") in 0..1)
+        return WeatherReading.decode(JSONObject().put("temperature",c.getDouble("temperature_2m")).put("code",c.getInt("weather_code")).put("observed",c.getString("time")).put("fetchedAt",now).put("day",c.getInt("is_day")==1))
     }
 }
 internal interface WeatherClient {
@@ -63,7 +64,7 @@ internal class OpenMeteoClient:WeatherClient {
     }
     override fun current(city:WeatherCity,now:Long):WeatherReading {
         require(city.valid())
-        return OpenMeteoCodec.reading(get("https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}&current=temperature_2m,weather_code&timezone=auto&forecast_days=1"),now)
+        return OpenMeteoCodec.reading(get("https://api.open-meteo.com/v1/forecast?latitude=${city.latitude}&longitude=${city.longitude}&current=temperature_2m,weather_code,is_day&timezone=auto&forecast_days=1"),now)
     }
     private fun get(address:String):String {
         val url=URL(address)

@@ -13,7 +13,7 @@ class OnlineWeatherTest {
         assertTrue(OpenMeteoCodec.cities("{}").isEmpty())
     }
     @Test fun realCurrentFieldsAndUnitsAreRequired() {
-        val data="""{"current_units":{"temperature_2m":"°C"},"current":{"temperature_2m":18.5,"weather_code":61,"time":"2026-12-10T12:15"}}"""
+        val data="""{"current_units":{"temperature_2m":"°C"},"current":{"temperature_2m":18.5,"weather_code":61,"is_day":1,"time":"2026-12-10T12:15"}}"""
         val reading=OpenMeteoCodec.reading(data,100)
         assertEquals(18.5,reading.temperature,0.0);assertEquals("rain",reading.effect())
         assertEquals(reading,WeatherReading.decode(reading.encode()))
@@ -23,6 +23,7 @@ class OnlineWeatherTest {
     }
     @Test fun staleFutureAndCloudyConditionsNeverPretendToBeCurrentSunshine() {
         val r=WeatherReading(20.0,3,"2026-12-10T12:00",1000)
+        assertNull(r.copy(code=0,day=false).effect());assertEquals("sunny",r.copy(code=0,day=true).effect())
         assertNull(r.effect());assertFalse(r.fresh(999));assertFalse(r.fresh(3_602_000));assertTrue(r.fresh(1001))
         assertEquals("snow",r.copy(code=75).effect());assertEquals("storm",r.copy(code=95).effect())
         assertTrue(runCatching {WeatherReading.decode(JSONObject("""{"temperature":1000,"code":0,"observed":"bad","fetchedAt":1}"""))}.isFailure)

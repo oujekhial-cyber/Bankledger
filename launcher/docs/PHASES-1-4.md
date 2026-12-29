@@ -41,3 +41,5 @@ Checkpoint A CI: build/JVM/lint/signing passed on `8a47144`, build 52489429455. 
 ### Checkpoint A follow-up
 
 Shortcut placement is now routed through `HomeEdit.Place` → existing coordinated journal → session history. Undo/redo includes slot positions, preserves current theme and refuses stale slot/page structures. Pure planner checks same-page visible membership, hidden/folder exclusions and lock before a write. Full history of widget resize/add and all other interactions remains open. Responsive grid columns keep targets at least 48dp when available width permits, and edit mode adds a spare row for accessible moves even when existing rows are full.
+
+Provider response also requires `is_day`: clear nighttime conditions never select the sun effect. No moon material is fabricated; nighttime clear/cloud-only conditions use the explicit manual fallback. Baseline online implementation `379f89b` passed build/JVM/lint/signing (52491515366) and API31 (52491515416), **45 tests, 0 failures/errors**, including consent/cache fixtures. Grid-journal and subsequent condition-label/daylight changes require the final CI rerun.
