@@ -1,0 +1,4 @@
+<resources>
+    <string name="launcher_system_actions_label">FasaLauncher — lock and notification shade (optional)</string>
+    <string name="launcher_system_actions_description">Only executes your chosen screen-lock and notification-shade commands. Does not collect, store or transmit screen text, notification contents or touches. Does not request window content, gesture injection or screenshots. Does not change your Android lock credentials. You can disable it at any time in Accessibility settings.</string>
+</resources>
