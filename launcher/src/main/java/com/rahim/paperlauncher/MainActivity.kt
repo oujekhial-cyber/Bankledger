@@ -56,6 +56,8 @@ class MainActivity : ComponentActivity() {
         if(uri!=null) lifecycleScope.launch {
             val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson(includeWidgets=false)).toString(2)
             val success=withContext(Dispatchers.IO) {runCatching {
+                // Reject before opening a potentially existing document in truncate mode.
+                require(text.toByteArray(Charsets.UTF_8).size<=LauncherBackupIo.MAX_BYTES)
                 requireNotNull(contentResolver.openOutputStream(uri,"wt")).use {LauncherBackupIo.write(text,it)}
             }.isSuccess}
             Toast.makeText(this@MainActivity,if(success)"تنظیمات ذخیره شد" else "ذخیره انجام نشد",Toast.LENGTH_LONG).show()
