@@ -90,7 +90,19 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         if(plan==null) {transferError="جای کافی وجود ندارد یا چیدمان قفل است؛ انتقال انجام نشد.";return}
         if(!onTransferPlan(plan))transferError="ثبت پایدار انتقال کامل نشد. برای بازیابی خودکار، لانچر را دوباره باز کنید؛ پشتیبان را نگه دارید."
     }
-    fun transferToHome(id:String) {applyTransfer(DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page))}
+    val landingDensity=LocalDensity.current.density
+    fun transferToHome(id:String) {
+        val plan=DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page)
+        if(plan==null) {applyTransfer(null);return}
+        if(drag.item?.id!=id || !drag.homeBounds.contains(drag.position)) {applyTransfer(plan);return}
+        val size=HomeFreePlacement.cardSize(drag.homeBounds.size,s,landingDensity)
+        val position=HomeDropPlacement.free(drag.homePreview()?.topLeft ?: drag.position,drag.homeBounds,size,s.gap*landingDensity,s.homeGrid.alignCards,
+            drag.homeCells.filterKeys {it!=id}.values+drag.homeFolderCells.values)
+        if(position==null) {transferError="خانه جای خالی برای کارت ندارد؛ انتقال انجام نشد.";return}
+        val newFolder=plan.workspace.folders.firstOrNull {folder ->workspace.folders.none {it.id==folder.id}}
+        val key=if(newFolder!=null)"home-folder:${newFolder.id}" else id
+        applyTransfer(HomeEdits.plan(plan.settings,plan.workspace,HomeEdit.FreePlace(key,position)))
+    }
     fun placeShortcut(id:String,slot:Int,ids:List<String>) {
         val edit=HomeEdit.Place(id,slot,ids)
         if(onHomeEdit!=null) {
