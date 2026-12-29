@@ -37,3 +37,6 @@ Added source tests: one complete-Dock/folder-geometry case in HomeTouchMotionTes
 - Empty-region hold versus tap/double-tap, accessible menu action, Back/outside dismissal, reduced/disabled/system/power-save motion.
 - Dock/Home whole-card grab continuity and landing, folder cover/label, cancel/multitouch, edge scroll, cross-surface transfer, full-Dock rejection and no speculative persistence. Home folder's pre-existing editing path is preserved, not redesigned into the app-pin drag owner.
 - Physical-device frame pacing and visual approval remain unverified; no claim of finished MASTER acceptance.
+
+### Subsequent authorized build verification
+After owner authorization for APK delivery, Build `52523092271` and API31 `52523092359` succeeded on source `7fce9d8` (**66 device tests/0 failures**, including HomeNavigation and HomeTouchMotion cases). Home menu test helpers now use long press rather than the explicitly removed single-tap behavior. English service disclosures were added to pass Lint. Earlier source-only notes are historical; real accessibility enable/revoke/notification/lock and user-device visual/performance/security acceptance remain open. Delivery/evidence: `DRAWER-SCROLL-PERFORMANCE.md`.
