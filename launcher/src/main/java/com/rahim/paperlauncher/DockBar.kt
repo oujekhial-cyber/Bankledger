@@ -1,51 +1,168 @@
 package com.rahim.paperlauncher
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
-/** Uses the same renderer in Home and settings; preview surfaces never enter the weather registry. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DockBar(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,
-    surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean=false) {
+    surfaces:MutableMap<String,RainSurface>,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,preview:Boolean=false,
+    editing:Boolean=false,onEditingChange:(Boolean)->Unit={},drag:DockDragController?=null,
+    onToHome:((String)->Unit)?=null,onSettings:()->Unit={}) {
     val config=settings.dock.validated()
+    val effectiveRows=minOf(config.rows,((LocalConfiguration.current.screenHeightDp*.4f)/(config.cellHeight+config.gap)).toInt().coerceAtLeast(1))
     val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
-    val entries=workspace.dock.filterNot {it in settings.hidden}.mapNotNull {byId[it]}
-    // Keep unavailable apps in storage: loading or temporarily missing profiles must not destroy layout.
+    val entries=workspace.dock.filter {id -> if(id.startsWith(DOCK_FOLDER_PREFIX)) workspace.dockFolders.any {it.key==id}
+        else id !in settings.hidden && id in byId}
+    var manager by remember {mutableStateOf(false)}
+    var folderKey by rememberSaveable {mutableStateOf<String?>(null)}
+    var collapsed by rememberSaveable {mutableStateOf(false)}
+    var interaction by remember {mutableLongStateOf(0L)}
+    var panelBounds by remember {mutableStateOf(Rect.Zero)}
+    val scroll=rememberScrollState()
+    val density=LocalDensity.current.density
+    val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
+    val environment=rememberDockEnvironment()
+    val duration=if(settings.animations && environment.motion)config.animationMs else 0
+    val autoHide=config.autoHide && !preview && !environment.touchExploration
+    LaunchedEffect(autoHide,config.hideSeconds,interaction,editing,manager,folderKey,drag?.item) {
+        if(!autoHide || editing || manager || folderKey!=null || drag?.item!=null)collapsed=false
+        else {delay(config.hideSeconds*1000L);collapsed=true}
+    }
+    DisposableEffect(drag) {onDispose {if(!preview)drag?.dockBounds=Rect.Zero}}
+    LaunchedEffect(drag?.item,rtl) {
+        if(preview || drag==null)return@LaunchedEffect
+        while(drag.item!=null) {
+            val bounds=drag.dockBounds
+            if(bounds.contains(drag.position)) {
+                val edge=32*density
+                val direction=when {drag.position.x<bounds.left+edge -> -1;drag.position.x>bounds.right-edge -> 1;else->0}
+                if(direction!=0)scroll.scrollBy(direction*(if(rtl)-1 else 1)*9*density)
+            }
+            delay(16)
+        }
+    }
+    SideEffect {if(!preview && (!config.enabled || collapsed))drag?.dockBounds=Rect.Zero}
     if(!config.enabled || entries.isEmpty()) {
         if(preview) Text(if(!config.enabled)"داک مخفی است؛ میان‌برها محفوظ‌اند." else "داک هنوز میان‌بر قابل‌نمایش ندارد.",
             style=MaterialTheme.typography.bodySmall,modifier=Modifier.testTag("dock-preview-empty"))
+        if(!preview && config.enabled && editing)Box(Modifier.fillMaxWidth().height(72.dp).testTag("dock-empty-drop")
+            .onGloballyPositioned {drag?.dockBounds=it.boundsInRoot()},contentAlignment=Alignment.Center) {
+            TextButton(onClick={manager=true}){Text("میان‌بر را اینجا رها کنید / مدیریت داک خالی")}
+        }
+        if(manager)DockManager(apps,settings,workspace,editing,{onEditingChange(!editing)},onSettings,{folderKey=it},{manager=false})
+        folderKey?.let {DockFolderDialog(it,apps,settings,workspace,onOpen,onToHome,{folderKey=null})}
         return
     }
-    val presentation=settings.copy(showLabels=false,iconSize=config.iconSize,cardHeight=config.cellHeight,
+    val presentation=settings.copy(showLabels=config.showLabels,iconSize=config.iconSize,cardHeight=config.cellHeight,
         cardOpacity=config.opacity,corner=config.corner,gap=config.gap)
-    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-        Row(Modifier.fillMaxWidth(config.widthPercent/100f).testTag(if(preview)"dock-preview" else "home-dock")
-            .semantics {contentDescription=if(preview)"پیش‌نمایش داک" else "داک برنامه‌ها"}
-            .horizontalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=8.dp),
-            horizontalArrangement=Arrangement.spacedBy(config.gap.dp)) {
-            entries.chunked(config.rows).forEach {column ->
-                Column(verticalArrangement=Arrangement.spacedBy(config.gap.dp)) {
-                    column.forEach {app ->
-                        androidx.compose.runtime.key(app.component.flattenToString()) {
-                            Box(Modifier.width(config.cellWidth.dp)) {
-                                AppCard(app,presentation,surfaces,onOpen,onMenu,home=true,
-                                    surfacePrefix="home:dock:")
+    Column(Modifier.fillMaxWidth().pointerInput(Unit) {
+        awaitPointerEventScope {while(true) {
+            val event=awaitPointerEvent(PointerEventPass.Initial)
+            if(event.changes.any {it.changedToDownIgnoreConsumed()})interaction++
+        }}
+    },horizontalAlignment=Alignment.CenterHorizontally) {
+        if(!preview)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+            TextButton(modifier=Modifier.testTag("dock-manager"),onClick={manager=true;collapsed=false;interaction++}){Text("داک ⋯")}
+            if(autoHide)TextButton(modifier=Modifier.testTag("dock-visibility"),onClick={collapsed=!collapsed;interaction++}) {
+                Text(if(collapsed)"نمایش داک" else "پنهان‌کردن داک")
+            }
+            if(editing)TextButton(onClick={onEditingChange(false)}){Text("پایان جابه‌جایی")}
+        }
+        AnimatedVisibility(visible=!collapsed,enter=fadeIn(tween(duration))+expandVertically(tween(duration)),
+            exit=fadeOut(tween(duration))+shrinkVertically(tween(duration))) {
+            BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                val visibleWidth=minOf(maxWidth*(config.widthPercent/100f),
+                    (config.visibleColumns*config.cellWidth+(config.visibleColumns-1)*config.gap+28).dp)
+                Box(Modifier.width(visibleWidth).clip(RoundedCornerShape(config.panelCorner.dp))
+                    .onGloballyPositioned {panelBounds=it.boundsInRoot()}
+                    .animateContentSize(tween(duration))) {
+                    DockBackdrop(config,panelBounds,settings.reference)
+                    Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
+                        .semantics {contentDescription=if(preview)"پیش‌نمایش داک" else "داک برنامه‌ها"}
+                        .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}
+                        .horizontalScroll(scroll).padding(horizontal=14.dp,vertical=8.dp),
+                        horizontalArrangement=Arrangement.spacedBy(config.gap.dp)) {
+                        entries.chunked(effectiveRows).forEach {column ->
+                            Column(verticalArrangement=Arrangement.spacedBy(config.gap.dp)) {
+                                column.forEach {id -> key(id) {
+                                    val folder=workspace.dockFolders.firstOrNull {it.key==id}
+                                    val app=byId[id]
+                                    val label=folder?.name ?: app?.label ?: ""
+                                    DisposableEffect(id,drag) {onDispose {if(!preview)drag?.cells?.remove(id)}}
+                                    Box(Modifier.width(config.cellWidth.dp)
+                                        .onGloballyPositioned {if(!preview)drag?.cells?.set(id,it.boundsInRoot())}
+                                        .graphicsLayer {alpha=if(drag?.item?.id==id && drag.item?.fromDock==true).35f else 1f}
+                                        .dockDraggable(if(preview)null else drag,DockDragItem(id,true,label),editing && !config.locked)) {
+                                        if(folder!=null)DockFolderCard(folder,byId,presentation,surfaces,
+                                            onClick={folderKey=id},onLongClick={folderKey=id},allowMenu=!editing)
+                                        else if(app!=null)AppCard(app,presentation,surfaces,onOpen,onMenu,home=true,
+                                            allowMenu=!editing,surfacePrefix="home:dock:")
+                                    }
+                                }}
                             }
                         }
                     }
                 }
             }
         }
+    }
+    if(manager)DockManager(apps,settings,workspace,editing,{onEditingChange(!editing)},onSettings,{folderKey=it},{manager=false})
+    folderKey?.let {DockFolderDialog(it,apps,settings,workspace,onOpen,onToHome,{folderKey=null})}
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DockFolderCard(folder:DockFolder,byId:Map<String,AppEntry>,s:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
+    onClick:()->Unit,onLongClick:()->Unit,allowMenu:Boolean) {
+    val surface="home:dock:"+folder.key
+    val density=LocalDensity.current.density
+    DisposableEffect(surface) {onDispose {surfaces.remove(surface)}}
+    Column(Modifier.fillMaxWidth().height(s.cardHeight.dp).testTag("dock-folder:"+folder.id)
+        .onGloballyPositioned {
+            val b=it.boundsInRoot()
+            if(b.width>0f && b.height>0f)surfaces[surface]=RainSurface(surface,b.left/density,b.top/density,b.right/density,b.bottom/density,s.corner.toFloat())
+            else surfaces.remove(surface)
+        }.background(accentColor(s.palette).copy(alpha=s.cardOpacity*.22f),RoundedCornerShape(s.corner.dp))
+        .border(.5.dp,Color.White.copy(alpha=.25f),RoundedCornerShape(s.corner.dp))
+        .combinedClickable(onClick=onClick,onLongClick=if(allowMenu)onLongClick else null)
+        .semantics {contentDescription="پوشهٔ ${folder.name}، ${folder.members.size} برنامه"}.padding(6.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        val icons=(if(folder.cover.isNotEmpty())listOf(folder.cover) else folder.members).filterNot {it in s.hidden}.mapNotNull {byId[it]}.take(4)
+        if(icons.isEmpty())Text("▦",style=MaterialTheme.typography.titleLarge)
+        else Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+            icons.take(if(folder.cover.isNotEmpty())1 else 2).forEach {app ->
+                Image(app.icon.asImageBitmap(),null,Modifier.size(if(folder.cover.isNotEmpty())s.iconSize.dp else minOf(22,s.iconSize).dp))
+            }
+        }
+        if(s.showLabels)Text(folder.name,maxLines=1,style=MaterialTheme.typography.labelSmall)
     }
 }

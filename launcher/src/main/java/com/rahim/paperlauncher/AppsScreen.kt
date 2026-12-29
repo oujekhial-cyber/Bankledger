@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,8 +114,12 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
     val colors=cardColors(s.palette)
     val tint=colors[(id.hashCode() and Int.MAX_VALUE)%colors.size]
     BoxWithConstraints(Modifier.testTag("shortcut:"+id).fillMaxWidth().height(s.cardHeight.dp)
-        .onGloballyPositioned { c-> val p=c.positionInRoot(); surfaces[id]=RainSurface(id,p.x/density,p.y/density,
-            (p.x+c.size.width)/density,(p.y+c.size.height)/density,minOf(s.corner.toFloat(),c.size.width/density/2,c.size.height/density/2)) }
+        .onGloballyPositioned { c->
+            val b=c.boundsInRoot()
+            if(b.width>0f && b.height>0f)surfaces[id]=RainSurface(id,b.left/density,b.top/density,b.right/density,b.bottom/density,
+                minOf(s.corner.toFloat(),b.width/density/2,b.height/density/2))
+            else surfaces.remove(id)
+        }
         .background(Brush.linearGradient(if(s.reference) referenceCardColors(id).map {it.copy(alpha=s.cardOpacity*.94f*(1f-s.iconGlass*.65f))} else listOf(tint.copy(alpha=s.cardOpacity*.7f*(1f-s.iconGlass*.65f)),tint.copy(alpha=s.cardOpacity*(1f-s.iconGlass*.65f)))),RoundedCornerShape(s.corner.dp))
         .border(.5.dp,Color.White.copy(alpha=.08f+s.iconGlass*.45f),RoundedCornerShape(s.corner.dp))
         .drawWithContent {
@@ -156,15 +161,23 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 onClose()
             }) {Text(if(pinned)"حذف میان‌بر خانه" else if(!canPin)"حداکثر ۶۴ میان‌بر" else "افزودن به صفحهٔ فعلی خانه")}
             val inDock=id in workspace.dock
-            TextButton(enabled=inDock || workspace.dock.size<DockLayout.CAPACITY,onClick={
+            TextButton(enabled=!s.dock.locked && (inDock || workspace.dock.size<DockLayout.CAPACITY),onClick={
                 if(inDock) workspace.removeFromDock(id) else workspace.addToDock(id)
                 onClose()
             }) {Text(if(inDock)"برداشتن از داک" else if(workspace.dock.size>=DockLayout.CAPACITY)"داک پر است (۱۲ میان‌بر)" else "افزودن میان‌بر به داک")}
             if(inDock) {
                 Row {
-                    TextButton(enabled=workspace.dock.indexOf(id)>0,onClick={workspace.moveInDock(id,-1)}){Text("قبلی در داک")}
-                    TextButton(enabled=workspace.dock.indexOf(id)<workspace.dock.lastIndex,onClick={workspace.moveInDock(id,1)}){Text("بعدی در داک")}
+                    TextButton(enabled=!s.dock.locked && workspace.dock.indexOf(id)>0,onClick={workspace.moveInDock(id,-1)}){Text("قبلی در داک")}
+                    TextButton(enabled=!s.dock.locked && workspace.dock.indexOf(id)<workspace.dock.lastIndex,onClick={workspace.moveInDock(id,1)}){Text("بعدی در داک")}
                 }
+            }
+            if(inDock)TextButton(enabled=!s.dock.locked && canPin,onClick={
+                pin();workspace.moveApp(id,workspace.page);workspace.removeFromDock(id);workspace.clearDockHistory();onClose()
+            }) {Text("انتقال میان‌بر داک به خانه")}
+            if(s.dock.locked)Text("چیدمان داک قفل است")
+            workspace.dockFolders.forEach {folder ->
+                TextButton(enabled=!s.dock.locked && (folder.members.size<64 || id in folder.members),
+                    onClick={workspace.addToDockFolder(folder.key,id);onClose()}){Text("افزودن به پوشهٔ داک: ${folder.name}")}
             }
             TextButton(enabled=canPin,onClick={folderMode=true}){Text("افزودن به پوشه / ساخت پوشه")}
             if(pinned) {
@@ -174,7 +187,7 @@ internal fun AppActions(app:AppEntry,s:LauncherSettings,workspace:WorkspaceStore
                 }
                 TextButton(onClick={workspace.removeFromFolder(id);onClose()}) {Text("بیرون آوردن از پوشه")}
             }
-            TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);workspace.removeFromDock(id);onClose()}){Text("مخفی‌کردن از این لانچر")}
+            TextButton(onClick={onChange(s.copy(hidden=s.hidden+id,pinned=s.pinned-id));workspace.removeFromFolder(id);workspace.hideFromDock(id);workspace.clearDockHistory();onClose()}){Text("مخفی‌کردن از این لانچر")}
             TextButton(onClick={onClose();onInfo()}){Text("اطلاعات و مدیریت برنامه در سیستم")}
         }
     }},confirmButton={TextButton(onClick=onClose){Text("بستن")}})

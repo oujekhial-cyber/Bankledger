@@ -15,13 +15,49 @@ internal class WorkspaceStore(context:Context) {
     var page by mutableStateOf(0); private set
     var folders by mutableStateOf(readFolders()); private set
     private var assignments by mutableStateOf(readAssignments())
-    var dock by mutableStateOf(readDock()); private set
-    fun addToDock(id:String) {dock=DockLayout.add(dock,id);persist()}
-    fun removeFromDock(id:String) {dock=dock-id;persist()}
-    fun moveInDock(id:String,offset:Int) {dock=DockLayout.move(dock,id,offset);persist()}
-    private fun readDock()=runCatching {
-        WorkspaceCodec.decode(JSONObject().put("dock",JSONArray(prefs.getString("dock","[]")!!))).dock
-    }.getOrDefault(emptyList())
+    private var dockContent by mutableStateOf(readDockContent())
+    val dock get()=dockContent.items
+    val dockFolders get()=dockContent.folders
+    private val dockUndo=java.util.ArrayDeque<DockContent>()
+    private val dockRedo=java.util.ArrayDeque<DockContent>()
+    var dockHistoryRevision by mutableStateOf(0); private set
+    val canUndoDock get()=dockHistoryRevision>=0 && dockUndo.isNotEmpty()
+    val canRedoDock get()=dockHistoryRevision>=0 && dockRedo.isNotEmpty()
+    private fun setDock(next:DockContent,record:Boolean=true) {
+        val normalized=next.normalized()
+        if(normalized==dockContent)return
+        if(record) {
+            dockUndo.addLast(dockContent);while(dockUndo.size>20)dockUndo.removeFirst()
+            dockRedo.clear()
+        }
+        dockContent=normalized;dockHistoryRevision++;persist()
+    }
+    fun clearDockHistory() {dockUndo.clear();dockRedo.clear();dockHistoryRevision++}
+    fun undoDock() {if(dockUndo.isNotEmpty()) {dockRedo.addLast(dockContent);setDock(dockUndo.removeLast(),false)}}
+    fun redoDock() {if(dockRedo.isNotEmpty()) {dockUndo.addLast(dockContent);setDock(dockRedo.removeLast(),false)}}
+    fun addToDock(id:String) {setDock(dockContent.insert(id))}
+    fun insertInDock(id:String,index:Int) {setDock(dockContent.insert(id,index))}
+    fun removeFromDock(id:String) {setDock(dockContent.remove(id))}
+    fun hideFromDock(id:String) {setDock(dockContent.hideApp(id))}
+    fun moveInDock(id:String,offset:Int) {setDock(dockContent.copy(items=DockLayout.move(dock,id,offset)))}
+    fun createDockFolder(name:String,selected:List<String> = emptyList()):String? {
+        val id=UUID.randomUUID().toString()
+        setDock(dockContent.createFolder(id,name,selected))
+        return dockFolders.firstOrNull {it.id==id}?.key
+    }
+    fun editDockFolder(key:String,name:String,cover:String) {
+        setDock(dockContent.copy(folders=dockFolders.map {if(it.key==key)it.copy(name=name,cover=cover) else it}))
+    }
+    fun addToDockFolder(key:String,app:String) {setDock(dockContent.addMember(key,app))}
+    fun extractFromDockFolder(key:String,app:String) {setDock(dockContent.extractMember(key,app))}
+    fun removeDockMember(key:String,app:String) {
+        setDock(dockContent.copy(folders=dockFolders.map {if(it.key==key)it.copy(members=it.members-app) else it}))
+    }
+    private fun readDockContent()=runCatching {
+        val snapshot=WorkspaceCodec.decode(JSONObject().put("dock",JSONArray(prefs.getString("dock","[]")!!))
+            .put("dockFolders",JSONArray(prefs.getString("dockFolders","[]")!!)))
+        DockContent(snapshot.dock,snapshot.dockFolders)
+    }.getOrDefault(DockContent())
     fun select(index:Int) {page=index.coerceIn(0,pages-1)}
     fun addPage() {if(pages<5) {pages++;page=pages-1;persist()}}
     fun removeLastPage() {
@@ -63,13 +99,14 @@ internal class WorkspaceStore(context:Context) {
         if(updated!=folders) {folders=updated;persist()}
     }
     fun exportJson(includeWidgets:Boolean=true):JSONObject =
-        WorkspaceCodec.encode(WorkspaceSnapshot(pages,assignments,folders,dock),includeWidgets)
+        WorkspaceCodec.encode(WorkspaceSnapshot(pages,assignments,folders,dock,dockFolders),includeWidgets)
     fun importJson(json:JSONObject) {
         // Decode the entire document first: unknown versions must not partially mutate live state.
         val snapshot=WorkspaceCodec.decode(json)
         pages=snapshot.pages;page=0
         assignments=snapshot.assignments
-        folders=snapshot.folders;dock=snapshot.dock;persist()
+        folders=snapshot.folders;dockContent=DockContent(snapshot.dock,snapshot.dockFolders)
+        dockUndo.clear();dockRedo.clear();dockHistoryRevision++;persist()
     }
     private fun readAssignments()=runCatching {
         WorkspaceCodec.decode(JSONObject().put("pages",pages)
@@ -82,6 +119,7 @@ internal class WorkspaceStore(context:Context) {
     private fun persist() {
         prefs.edit().putInt("pages",pages).putString("assignments",JSONObject(assignments).toString())
             .putString("folders",exportJson().getJSONArray("folders").toString())
-            .putString("dock",JSONArray(dock).toString()).apply()
+            .putString("dock",JSONArray(dock).toString())
+            .putString("dockFolders",exportJson().getJSONArray("dockFolders").toString()).apply()
     }
 }

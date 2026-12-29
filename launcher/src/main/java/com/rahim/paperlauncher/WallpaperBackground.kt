@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -79,8 +81,10 @@ internal class WallpaperStore(private val context:Context) {
 
 @Composable
 internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSettings) {
-    var original by remember(store) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(store.revision) { original = store.load() }
+    val frame=LocalDockWallpaper.current
+    var standalone by remember(store) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(store.revision,frame) {if(frame==null)standalone=store.load()}
+    val original=frame?.original ?: standalone
     val radius=if(home) 0 else s.drawerBlur
     var blurred by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(original,radius) {
@@ -99,7 +103,7 @@ internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSet
             }
         }
     }
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF301323),Color(0xFF100D16),Color(0xFF230F1A))))) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned {frame?.bounds=it.boundsInRoot()}.background(Brush.linearGradient(listOf(Color(0xFF301323),Color(0xFF100D16),Color(0xFF230F1A))))) {
         if(original==null && s.reference) Canvas(Modifier.fillMaxSize()) {
             // Subdued photographic-style light falloff, behind content, never over labels.
             val lights=listOf(Triple(.13f,.22f,.22f),Triple(.81f,.43f,.15f),Triple(.24f,.77f,.13f),Triple(.65f,.08f,.23f))

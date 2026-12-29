@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -27,7 +28,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,editing:Boolean,
-    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit) {
+    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null) {
     val s=settings.cardPresentation()
     var openFolder by remember {mutableStateOf<String?>(null)}
     val appMap=remember(apps){apps.associateBy {it.component.flattenToString()}}
@@ -65,21 +66,22 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                 val empty=s.columns-row.size
                 if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
                 row.forEachIndexed {column,id->
+                    DisposableEffect(id,drag) {onDispose {drag?.homeCells?.remove(id)}}
                     var dx by remember(id){mutableFloatStateOf(0f)}
                     var dy by remember(id){mutableFloatStateOf(0f)}
                     var width by remember(id){mutableFloatStateOf(1f)}
                     Box(Modifier.weight(1f).zIndex(if(dx!=0f || dy!=0f)1f else 0f)
-                        .onGloballyPositioned {width=it.size.width.toFloat()+s.gap*density}
+                        .onGloballyPositioned {width=it.size.width.toFloat()+s.gap*density;drag?.homeCells?.set(id,it.boundsInRoot())}
                         .graphicsLayer {translationX=dx;translationY=dy}
                         .pointerInput(id,editing,pinned,s.columns) {
-                            if(editing) detectDragGesturesAfterLongPress(onDrag={change,drag->change.consume();dx+=drag.x;dy+=drag.y},onDragCancel={dx=0f;dy=0f},onDragEnd={
+                            if(editing && drag==null) detectDragGesturesAfterLongPress(onDrag={change,drag->change.consume();dx+=drag.x;dy+=drag.y},onDragCancel={dx=0f;dy=0f},onDragEnd={
                                 val targetColumn=(column+(dx/width).roundToInt()).coerceIn(0,s.columns-1)
                                 val targetRow=(rowIndex+(dy/((s.cardHeight+s.gap)*density)).roundToInt()).coerceIn(0,(pinned.size-1)/s.columns)
                                 val target=pinned[(targetRow*s.columns+targetColumn).coerceAtMost(pinned.lastIndex)]
                                 val all=s.pinned.toMutableList();java.util.Collections.swap(all,all.indexOf(id),all.indexOf(target));onChange(settings.copy(pinned=all))
                                 dx=0f;dy=0f
                             })
-                        }) {
+                        }.dockDraggable(drag,DockDragItem(id,false,appMap.getValue(id).label),editing)) {
                         AppCard(appMap.getValue(id),s,surfaces,onOpen,onMenu,home=true,allowMenu=!editing)
                     }
                 }

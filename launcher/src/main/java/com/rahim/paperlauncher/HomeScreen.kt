@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,6 +22,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -42,14 +48,62 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
     var picker by remember { mutableStateOf(false) }
     var removePage by remember {mutableStateOf(false)}
     var editing by remember { mutableStateOf(false) }
-    BackHandler(enabled=homeMenu || selectedWidget!=null || editing) {homeMenu=false;selectedWidget=null;editing=false}
+    val drag=remember {DockDragController()}
+    var rootOrigin by remember {mutableStateOf(Offset.Zero)}
+    var transferError by remember {mutableStateOf<String?>(null)}
+    fun transferToHome(id:String) {
+        if(s.dock.locked)return
+        val folder=workspace.dockFolders.firstOrNull {it.key==id}
+        val members=folder?.members ?: listOf(id)
+        val pins=(s.pinned+members).distinct()
+        if(pins.size>64 || (folder!=null && workspace.folders.size>=30)) {
+            transferError="خانه جای کافی ندارد؛ انتقال انجام نشد و محتوا در داک محفوظ است.";return
+        }
+        onChange(s.copy(pinned=pins))
+        if(folder!=null) {
+            val homeFolder=workspace.createFolder(folder.name)
+            members.forEach {workspace.addToFolder(it,homeFolder.id)}
+        } else workspace.moveApp(id,workspace.page)
+        workspace.removeFromDock(id)
+        // Cross-container changes also affect settings.pinned: local-only dock undo must not undo half a transfer.
+        workspace.clearDockHistory()
+    }
+    SideEffect {
+        drag.onDrop={item,point ->
+            if(!item.fromDock && drag.homeBounds.contains(point)) {
+                val target=drag.homeCells.entries.firstOrNull {it.value.contains(point)}?.key
+                if(target!=null && target!=item.id && target in s.pinned && item.id in s.pinned) {
+                    val pins=s.pinned.toMutableList()
+                    java.util.Collections.swap(pins,pins.indexOf(item.id),pins.indexOf(target));onChange(s.copy(pinned=pins))
+                }
+            } else if(!s.dock.locked) {
+                if(drag.dockBounds.contains(point)) {
+                    val target=drag.cells.entries.firstOrNull {it.value.contains(point)}?.key
+                    if(target!=null && target.startsWith(DOCK_FOLDER_PREFIX) && target!=item.id && !item.id.startsWith(DOCK_FOLDER_PREFIX)) {
+                        workspace.addToDockFolder(target,item.id)
+                        val added=workspace.dockFolders.firstOrNull {it.key==target}?.members?.contains(item.id)==true
+                        if(added && !item.fromDock) {onChange(s.copy(pinned=s.pinned-item.id));workspace.removeFromFolder(item.id);workspace.clearDockHistory()}
+                        else if(!added)transferError="پوشه پر است؛ انتقال انجام نشد."
+                    } else {
+                        workspace.insertInDock(item.id,workspace.dock.indexOf(target).takeIf {it>=0} ?: workspace.dock.size)
+                        if(item.id in workspace.dock && !item.fromDock) {
+                            onChange(s.copy(pinned=s.pinned-item.id));workspace.removeFromFolder(item.id);workspace.clearDockHistory()
+                        } else if(item.id !in workspace.dock)transferError="داک پر است؛ میان‌بر در خانه محفوظ ماند."
+                    }
+                } else if(item.fromDock && drag.homeBounds.contains(point))transferToHome(item.id)
+            }
+        }
+    }
+    LaunchedEffect(editing,s.dock.locked) {if(!editing || s.dock.locked)drag.cancel()}
+    BackHandler(enabled=homeMenu || selectedWidget!=null || editing) {homeMenu=false;selectedWidget=null;editing=false;drag.cancel()}
     var now by remember { mutableStateOf(Date()) }
     val density = LocalDensity.current.density
     val currentAction by rememberUpdatedState(onAction)
     LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 60000-System.currentTimeMillis()%60000) } }
+    Box(Modifier.fillMaxSize().onGloballyPositioned {rootOrigin=it.boundsInRoot().topLeft}) {
     Column(Modifier.fillMaxSize()) {
         if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text("پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
-        LazyColumn(Modifier.weight(1f).testTag("home-surface")
+        LazyColumn(Modifier.weight(1f).onGloballyPositioned {drag.homeBounds=it.boundsInRoot()}.testTag("home-surface")
             .pointerInput(s.homeTouchMenu) {detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onLongPress={homeMenu=true})},contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             item("clock") {
                 var horizontal by remember {mutableFloatStateOf(0f)}
@@ -79,7 +133,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     if(s.showDate) Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=accentColor(s.palette))
                 }
             }
-            item("workspace:${workspace.page}") {HomeShortcuts(apps,s,workspace,editing && selectedWidget==null,surfaces,onChange,onOpen,onMenu)}
+            item("workspace:${workspace.page}") {HomeShortcuts(apps,s,workspace,editing && selectedWidget==null,surfaces,onChange,onOpen,onMenu,drag)}
             items(widgets.ids.filter {workspace.pageOf("widget:$it")==workspace.page},key={ it }) { id ->
                 EditableWidget(id,widgets,workspace,selectedWidget==id,{selectedWidget=id;editing=true},{selectedWidget=null},surfaces)
             }
@@ -98,10 +152,22 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 TextButton(enabled=workspace.pages>1,onClick={removePage=true}){Text("− صفحه")}
             }
         }
-        DockBar(apps,s,workspace,surfaces,onOpen,onMenu)
+        DockBar(apps,s,workspace,surfaces,onOpen,onMenu,editing=editing,onEditingChange={editing=it},drag=drag,
+            onToHome=::transferToHome,onSettings={onAction("dockSettings")})
         if(editing) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
 
     }
+    drag.item?.let {item ->
+        val app=apps.firstOrNull {it.component.flattenToString()==item.id}
+        Surface(Modifier.offset {IntOffset((drag.position.x-rootOrigin.x-28*density).roundToInt(),(drag.position.y-rootOrigin.y-28*density).roundToInt())}.size(56.dp),
+            shape=RoundedCornerShape(14.dp),color=accentColor(s.palette).copy(alpha=.8f),shadowElevation=8.dp) {
+            Box(contentAlignment=Alignment.Center) {
+                if(app!=null)Image(app.icon.asImageBitmap(),item.label,Modifier.size(s.dock.iconSize.dp)) else Text("▦")
+            }
+        }
+    }
+    }
+    if(transferError!=null)AlertDialog(onDismissRequest={transferError=null},title={Text("انتقال انجام نشد")},text={Text(transferError!!)},confirmButton={TextButton(onClick={transferError=null}){Text("متوجه شدم")}})
     if(homeMenu) ModalBottomSheet(onDismissRequest={homeMenu=false},containerColor=Color(0xFF1C202C)) {
         Column(Modifier.fillMaxWidth().padding(horizontal=20.dp).verticalScroll(rememberScrollState())) {
             Text("FasaLauncher",style=MaterialTheme.typography.headlineSmall)

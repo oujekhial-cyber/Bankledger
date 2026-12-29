@@ -134,7 +134,9 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(16, 13, 22)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = accentColor(settingsStore.value.palette), background = Ink, surface = Ink)) {
-                Launcher(homeSignal)
+                val dockWallpaper=remember {DockWallpaperFrame()}
+                LaunchedEffect(wallpaperStore.revision) {dockWallpaper.original=wallpaperStore.load()}
+                CompositionLocalProvider(LocalDockWallpaper provides dockWallpaper) {Launcher(homeSignal)}
             }
         }
     }
@@ -189,6 +191,7 @@ class MainActivity : ComponentActivity() {
         var query by rememberSaveable { mutableStateOf("") }
         var home by rememberSaveable { mutableStateOf(true) }
         var settings by rememberSaveable { mutableStateOf(false) }
+        var settingsSection by remember {mutableIntStateOf(-1)}
         var searchRequest by rememberSaveable { mutableIntStateOf(0) }
         var selected by remember { mutableStateOf<AppEntry?>(null) }
         var active by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -204,7 +207,8 @@ class MainActivity : ComponentActivity() {
             when(name) {
                 "apps" -> { home=false;query="" }
                 "search" -> { home=false;searchRequest++ }
-                "settings" -> settings=true
+                "settings" -> {settingsSection=-1;settings=true}
+                "dockSettings" -> {settingsSection=7;settings=true}
                 "default" -> chooseHome()
                 "wallpaper" -> wallpaperPicker.launch(arrayOf("image/*"))
             }
@@ -249,7 +253,7 @@ class MainActivity : ComponentActivity() {
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset=settingsStore::reset,
-                    dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
+                    initialSection=settingsSection,dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)})
             }
         } else {
             Box(Modifier.fillMaxSize()) {

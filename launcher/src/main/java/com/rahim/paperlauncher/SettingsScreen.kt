@@ -28,8 +28,8 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, dockPreview:@Composable ()->Unit = {}) {
-    var section by rememberSaveable { mutableIntStateOf(-1) }
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,dockPreview:@Composable ()->Unit = {}) {
+    var section by rememberSaveable { mutableIntStateOf(initialSection) }
     var reset by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     BackHandler(enabled=section>=0) {section=-1}
@@ -174,21 +174,48 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         Text("برای افزودن به خانه، مخفی‌کردن یا اطلاعات سیستم، روی برنامه نگه دارید.")
                     }
                     7 -> {
+                        val initialDock=remember {s.dock}
                         SettingTitle("داک مستقل")
                         Text("تغییرات بلافاصله ذخیره می‌شوند؛ میان‌برها با مخفی‌کردن داک حذف نمی‌شوند.")
                         SettingToggle("نمایش داک",s.dock.enabled) {onChange(s.copy(dock=s.dock.copy(enabled=it)))}
+                        SettingToggle("قفل چیدمان داک",s.dock.locked) {onChange(s.copy(dock=s.dock.copy(locked=it)))}
                         Text("پیش‌نمایش زنده با میان‌برهای واقعی؛ برای افزودن، روی برنامه در خانه یا فهرست برنامه‌ها نگه دارید.",style=MaterialTheme.typography.bodySmall)
                         dockPreview()
                         SettingSlider("ردیف‌های داک",s.dock.rows.toFloat(),1f..3f) {onChange(s.copy(dock=s.dock.copy(rows=it.roundToInt())))}
+                        SettingSlider("ستون‌های قابل‌نمایش داک",s.dock.visibleColumns.toFloat(),1f..8f) {onChange(s.copy(dock=s.dock.copy(visibleColumns=it.roundToInt())))}
+                        Text("تا ۱۲ جایگاه (برنامه یا پوشه)؛ موارد اضافه بر عرض با اسکرول افقی در دسترس‌اند و با تغییر ابعاد حذف نمی‌شوند.",style=MaterialTheme.typography.bodySmall)
                         SettingSlider("آیکون داک (dp)",s.dock.iconSize.toFloat(),24f..56f) {onChange(s.copy(dock=s.dock.copy(iconSize=it.roundToInt())))}
+                        SettingToggle("نمایش نام در داک",s.dock.showLabels) {onChange(s.copy(dock=s.dock.copy(showLabels=it)))}
                         SettingSlider("عرض کارت داک (dp)",s.dock.cellWidth.toFloat(),56f..100f) {onChange(s.copy(dock=s.dock.copy(cellWidth=it.roundToInt())))}
                         SettingSlider("ارتفاع کارت داک (dp)",s.dock.cellHeight.toFloat(),52f..96f) {onChange(s.copy(dock=s.dock.copy(cellHeight=it.roundToInt())))}
                         SettingSlider("فاصلهٔ داک (dp)",s.dock.gap.toFloat(),4f..20f) {onChange(s.copy(dock=s.dock.copy(gap=it.roundToInt())))}
                         SettingSlider("عرض داک (%)",s.dock.widthPercent.toFloat(),50f..100f) {onChange(s.copy(dock=s.dock.copy(widthPercent=it.roundToInt())))}
                         SettingSlider("شفافیت کارت داک (%)",s.dock.opacity*100,15f..100f) {onChange(s.copy(dock=s.dock.copy(opacity=it/100)))}
                         SettingSlider("گردی کارت داک (dp)",s.dock.corner.toFloat(),0f..28f) {onChange(s.copy(dock=s.dock.copy(corner=it.roundToInt())))}
+                        SettingTitle("پس‌زمینهٔ داک")
+                        SettingChoices("جنس پس‌زمینهٔ داک",s.dock.background,listOf("none" to "بدون لایهٔ پس‌زمینه","color" to "رنگی / مات","glass" to "شیشه‌ای با تاری والپیپر")) {onChange(s.copy(dock=s.dock.copy(background=it)))}
+                        if(s.dock.background!="none") {
+                            SettingSlider("شفافیت پس‌زمینهٔ داک (%)",s.dock.backgroundOpacity*100,0f..100f) {onChange(s.copy(dock=s.dock.copy(backgroundOpacity=it/100)))}
+                            SettingSlider("گردی پنل داک (dp)",s.dock.panelCorner.toFloat(),0f..48f) {onChange(s.copy(dock=s.dock.copy(panelCorner=it.roundToInt())))}
+                            listOf("قرمز" to 16,"سبز" to 8,"آبی" to 0).forEach {(name,shift) ->
+                                SettingSlider("$name پس‌زمینهٔ داک",((s.dock.backgroundColor ushr shift) and 255).toFloat(),0f..255f) {
+                                    val color=(s.dock.backgroundColor and (255 shl shift).inv()) or (it.roundToInt() shl shift) or (255 shl 24)
+                                    onChange(s.copy(dock=s.dock.copy(backgroundColor=color)))
+                                }
+                            }
+                            if(s.dock.background=="glass") {
+                                SettingSlider("تاری والپیپر زیر داک (dp)",s.dock.blur.toFloat(),0f..25f) {onChange(s.copy(dock=s.dock.copy(blur=it.roundToInt())))}
+                                Text("در Android 12+ فقط لایهٔ والپیپر داخلی محو می‌شود، نه آیکون‌ها یا نوشته‌ها. محتوای برنامه‌های دیگر/والپیپر زنده نمونه‌برداری نمی‌شود؛ نسخه‌های قدیمی‌تر لایهٔ نیمه‌شفاف دارند.",style=MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        SettingTitle("رفتار و حرکت")
+                        SettingToggle("مخفی‌سازی خودکار داک",s.dock.autoHide) {onChange(s.copy(dock=s.dock.copy(autoHide=it)))}
+                        if(s.dock.autoHide)SettingSlider("زمان بی‌کاری داک (ثانیه)",s.dock.hideSeconds.toFloat(),3f..30f) {onChange(s.copy(dock=s.dock.copy(hideSeconds=it.roundToInt())))}
+                        Text("دکمهٔ نمایش همیشه در دسترس است. هنگام ویرایش، بازبودن پوشه یا TalkBack مخفی‌سازی خودکار متوقف می‌شود.",style=MaterialTheme.typography.bodySmall)
+                        SettingSlider("مدت انیمیشن داک (ms)",s.dock.animationMs.toFloat(),0f..600f) {onChange(s.copy(dock=s.dock.copy(animationMs=it.roundToInt())))}
+                        Text("صفر یعنی بدون انیمیشن؛ خاموش‌کردن انیمیشن در سیستم یا لانچر هم رعایت می‌شود. برای جابه‌جایی لمسی، از منوی «داک ⋯» وارد حالت ویرایش شوید.",style=MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick={onChange(s.copy(dock=initialDock))}){Text("برگرداندن تنظیمات داک هنگام ورود")}
                         OutlinedButton(onClick={onChange(s.copy(dock=DockSettings()))}){Text("بازنشانی ظاهر داک بدون حذف میان‌برها")}
-                        Text("اسکرول افقی باقی می‌ماند؛ ترتیب از بالای هر ستون به پایین و سپس ستون بعدی است. Blur مستقل و مخفی‌سازی خودکار هنوز اضافه نشده‌اند.",style=MaterialTheme.typography.bodySmall)
                     }
                     6 -> {
                         SettingToggle("نمایش نوار وضعیت",s.showStatusBar) { onChange(s.copy(showStatusBar=it)) }

@@ -8,15 +8,16 @@ internal data class WorkspaceSnapshot(
     val pages:Int = 1,
     val assignments:Map<String,Int> = emptyMap(),
     val folders:List<HomeFolder> = emptyList(),
-    val dock:List<String> = emptyList()
+    val dock:List<String> = emptyList(),
+    val dockFolders:List<DockFolder> = emptyList()
 )
 
 /** Pure schema boundary: no Context, persistence or UI mutations. Missing version is legacy v1. */
 internal object WorkspaceCodec {
-    const val VERSION = 1
+    const val VERSION = 2
 
     fun decode(json:JSONObject):WorkspaceSnapshot {
-        require(!json.has("version") || json.get("version") == VERSION) { "Unsupported workspace version" }
+        require(!json.has("version") || json.get("version") in listOf(1,VERSION)) { "Unsupported workspace version" }
         val pages = json.optInt("pages",1).coerceIn(1,5)
         val rawAssignments = json.optJSONObject("assignments")
         val assignments = rawAssignments?.keys()?.asSequence()?.take(500)
@@ -41,14 +42,26 @@ internal object WorkspaceCodec {
         val dockArray=json.optJSONArray("dock")
         val dock=DockLayout.normalize((0 until (dockArray?.length() ?: 0).coerceAtMost(500))
             .mapNotNull {dockArray?.opt(it) as? String})
-        return WorkspaceSnapshot(pages,assignments,folders,dock)
+        val rawFolders=json.optJSONArray("dockFolders")
+        val dockFolders=(0 until (rawFolders?.length() ?: 0).coerceAtMost(12)).mapNotNull {index ->
+            val entry=rawFolders?.optJSONObject(index) ?: return@mapNotNull null
+            val rawMembers=entry.optJSONArray("members")
+            DockFolder(entry.optString("id"),entry.optString("name","پوشه"),
+                (0 until (rawMembers?.length() ?: 0).coerceAtMost(64)).mapNotNull {rawMembers?.opt(it) as? String},entry.optString("cover"))
+        }
+        val content=DockContent(dock,dockFolders).normalized()
+        return WorkspaceSnapshot(pages,assignments,folders,content.items,content.folders)
     }
 
     fun encode(snapshot:WorkspaceSnapshot,includeWidgets:Boolean = true):JSONObject {
+        val content=DockContent(snapshot.dock,snapshot.dockFolders).normalized()
         val assignments = if(includeWidgets) snapshot.assignments else
             snapshot.assignments.filterKeys {!it.startsWith("widget:")}
         return JSONObject().put("version",VERSION).put("pages",snapshot.pages)
-            .put("assignments",JSONObject(assignments)).put("dock",JSONArray(DockLayout.normalize(snapshot.dock)))
+            .put("assignments",JSONObject(assignments)).put("dock",JSONArray(content.items))
+            .put("dockFolders",JSONArray(content.folders.map {folder ->
+                JSONObject().put("id",folder.id).put("name",folder.name).put("members",JSONArray(folder.members)).put("cover",folder.cover)
+            }))
             .put("folders",JSONArray(snapshot.folders.map {folder ->
                 JSONObject().put("id",folder.id).put("name",folder.name).put("page",folder.page)
                     .put("members",JSONArray(folder.members))

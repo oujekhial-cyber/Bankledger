@@ -24,7 +24,7 @@ class WorkspaceCodecTest {
         assertEquals(1,snapshot.assignments["widget:12"])
     }
     @Test(expected=IllegalArgumentException::class) fun rejectsFutureVersion() {
-        WorkspaceCodec.decode(JSONObject("""{"version":2,"pages":5}"""))
+        WorkspaceCodec.decode(JSONObject("""{"version":999,"pages":5}"""))
     }
     @Test(expected=IllegalArgumentException::class) fun rejectsMalformedVersion() {
         WorkspaceCodec.decode(JSONObject("""{"version":"1"}"""))
