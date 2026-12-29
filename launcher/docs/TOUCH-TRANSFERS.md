@@ -22,3 +22,26 @@ These changes address the explicit touch request. They do not complete unrelated
 ## Regression corrections before release
 
 The first device pass found two real integration problems: Compose-clock edge scrolling prevented the existing lazy-source-disposal test from reaching idle, and a second finger could hit the floating ghost outside the gesture owner's subtree. Edge scrolling now uses cancellable native Choreographer vsync with bounded elapsed-time integration. Drawer and Dock owners are ancestors of both source and ghost; all pointers therefore share the same cancellation boundary. Recognition also rejects extra pointers before timeout and drains canceled events until all fingers lift. Existing assertions remain, with extra checks for pre-timeout multitouch and Dock ghost cancellation in both directions. Final CI rerun pending.
+
+## Owner touch acceptance steps
+
+1. Default Dock: horizontal, bottom-center, five visible slots. Hold an icon, move over another Dock slot and release without first entering edit mode; confirm the resulting order survives reopening. Repeat in Persian/RTL and English/LTR.
+2. Drawer: exit folder-organizing mode. Hold an app until its floating preview appears, move to «افزودن به صفحهٔ خانه» or «افزودن به داک» and release. Home means the selected Home page. The real Home screen appears only after a successful persisted drop. A normal tap launches; a stationary hold/release opens options.
+3. Fill five Dock slots. Drop a sixth app onto the Dock target; it must show a full/locked message, preserve all five entries, and leave Home unchanged. Reordering existing entries remains allowed. Legacy overflow is retained rather than truncated; remove entries until below configured capacity before adding new ones.
+4. Cancel outside the screen or add a second finger before/after the hold threshold, including when that finger lands on the floating preview. No shortcut should be added, no app launched and no menu opened by cancellation.
+5. Enable each independent layout lock and repeat the corresponding rejected drop. Hidden/missing apps must not be admitted through a stale gesture.
+6. With TalkBack use app options and the Dock manager's previous/next controls as alternatives to dragging. Review large font, landscape, keyboard and touch-exploration behavior on the actual phone.
+7. On physical 60/90/120Hz hardware measure jank during finger following, edge scroll and post-drop placement, with system animations both enabled/disabled and power saving toggled. API31 functional CI with animations disabled is not this measurement.
+
+Capacity refers to configured top-level slots (`rows × visibleColumns`, hard cap 12); folders are single slots and preserve their separate member-editing behavior. Missing/temporarily unavailable stored entries still consume capacity; the manager can remove them explicitly. No app is inserted or deleted automatically to make room.
+
+## Final release verification — 0.15.0-fasa
+
+Source **398e97b**:
+
+- **Build 52506982198 SUCCESS**: JVM suite (six new pure admission/copy/lock/scroll tests), lint, release assembly and permanent certificate verification. Signed artifact **18139301005** (`launcher-release.apk`).
+- **API31 52506982219 SUCCESS**, check **162442918732**: **56 tests, 0 failures/errors**. Seven new actual-pointer cases cover ordinary Drawer Home/Dock copy through the journal; full five-slot rejection with unchanged stores; actual tap/stationary hold; outside/multitouch cancellation before and after timeout; direct Dock reorder/cancel in LTR and RTL. Existing lazy-source-disposal/folder and all other regressions remain passing.
+- Same-key debug reinstall and captures of all six production weather modes completed. Evidence artifact **18139685444**.
+- Local Python signing guard suite **11 passed**. `app/` and permanent signing pin unchanged from `637c7be`. No release key rotated, no new permission added for gestures.
+- Prior failed device runs were inspected through check annotations and corrected, not accepted as green. The final native-vsync/root-owner corrections resolve both regressions; no existing assertion removed.
+- Physical upgrade, active-animation visual/frame/power acceptance, TalkBack/OEM/large-font/landscape device review remain open. CI uses disabled system animations. This release is not completion of the remaining unrelated MASTER features.
