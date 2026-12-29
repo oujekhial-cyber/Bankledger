@@ -8,7 +8,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-internal data class HomeFolder(val id:String,val name:String,val page:Int,val members:List<String>)
 /** Stable local page/folder metadata. App membership itself remains in settings.pinned for backup. */
 internal class WorkspaceStore(context:Context) {
     private val prefs=context.getSharedPreferences("workspace",Context.MODE_PRIVATE)
@@ -56,27 +55,23 @@ internal class WorkspaceStore(context:Context) {
         val updated=folders.map {it.copy(members=it.members.filter {id->id in pinned})}
         if(updated!=folders) {folders=updated;persist()}
     }
-    fun exportJson(includeWidgets:Boolean=true):JSONObject = JSONObject().put("pages",pages).put("assignments",JSONObject(if(includeWidgets)assignments else assignments.filterKeys {!it.startsWith("widget:")}))
-        .put("folders",JSONArray(folders.map {JSONObject().put("id",it.id).put("name",it.name).put("page",it.page).put("members",JSONArray(it.members))}))
+    fun exportJson(includeWidgets:Boolean=true):JSONObject =
+        WorkspaceCodec.encode(WorkspaceSnapshot(pages,assignments,folders),includeWidgets)
     fun importJson(json:JSONObject) {
-        pages=json.optInt("pages",1).coerceIn(1,5);page=0
-        assignments=parseAssignments(json.optJSONObject("assignments"))
-        folders=parseFolders(json.optJSONArray("folders"));persist()
+        // Decode the entire document first: unknown versions must not partially mutate live state.
+        val snapshot=WorkspaceCodec.decode(json)
+        pages=snapshot.pages;page=0
+        assignments=snapshot.assignments
+        folders=snapshot.folders;persist()
     }
-    private fun readAssignments()=runCatching {parseAssignments(JSONObject(prefs.getString("assignments","{}")!!))}.getOrDefault(emptyMap())
-    private fun parseAssignments(json:JSONObject?):Map<String,Int> = json?.keys()?.asSequence()?.take(500)?.filter {it.length<=300}
-        ?.associateWith {json.optInt(it,0).coerceIn(0,pages-1)} ?: emptyMap()
-    private fun readFolders()=runCatching {parseFolders(JSONArray(prefs.getString("folders","[]")!!))}.getOrDefault(emptyList())
-    private fun parseFolders(array:JSONArray?):List<HomeFolder> {
-        val seen=mutableSetOf<String>()
-        return (0 until (array?.length() ?: 0).coerceAtMost(30)).mapNotNull {i->
-            val j=array?.optJSONObject(i) ?: return@mapNotNull null
-            val id=j.optString("id").take(80).ifEmpty {UUID.randomUUID().toString()}
-            val members=j.optJSONArray("members")
-            HomeFolder(id,j.optString("name","پوشه").take(30),j.optInt("page",0).coerceIn(0,pages-1),
-                (0 until (members?.length() ?: 0).coerceAtMost(64)).mapNotNull {n->(members?.opt(n) as? String)?.takeIf {it.length<=300 && seen.add(it)}})
-        }.distinctBy {it.id}
-    }
+    private fun readAssignments()=runCatching {
+        WorkspaceCodec.decode(JSONObject().put("pages",pages)
+            .put("assignments",JSONObject(prefs.getString("assignments","{}")!!))).assignments
+    }.getOrDefault(emptyMap())
+    private fun readFolders()=runCatching {
+        WorkspaceCodec.decode(JSONObject().put("pages",pages)
+            .put("folders",JSONArray(prefs.getString("folders","[]")!!))).folders
+    }.getOrDefault(emptyList())
     private fun persist() {
         prefs.edit().putInt("pages",pages).putString("assignments",JSONObject(assignments).toString())
             .putString("folders",exportJson().getJSONArray("folders").toString()).apply()

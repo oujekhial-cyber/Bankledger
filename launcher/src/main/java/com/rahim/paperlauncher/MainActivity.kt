@@ -70,7 +70,10 @@ class MainActivity : ComponentActivity() {
                     output.toByteArray()
                 }
                 val text=bytes.toString(Charsets.UTF_8)
-                LauncherSettingsStore.decode(text) to org.json.JSONObject(text).optJSONObject("workspace")
+                val workspaceJson=org.json.JSONObject(text).optJSONObject("workspace")
+                // Validate both documents before showing/applying import confirmation.
+                workspaceJson?.let {WorkspaceCodec.decode(it)}
+                LauncherSettingsStore.decode(text) to workspaceJson
             }}
             result.onSuccess {pendingImport=it.first;pendingWorkspace=it.second}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست",Toast.LENGTH_LONG).show()}
         }
