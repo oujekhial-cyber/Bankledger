@@ -119,4 +119,16 @@ class HomeNotesAndroidTest {
             compose.onNodeWithText("افزودن میان‌بر به داک").performScrollTo().assertIsEnabled()
         } finally {scenario.close()}
     }
+    @Test fun settingsResetPreservesNoteContentAndGeometry() {
+        val note=HomeNote("n","Private title","Keep my writing",2,55,240)
+        val store=LauncherSettingsStore(context)
+        compose.runOnIdle {
+            store.update(LauncherSettings(homeLocked=true,pinned=listOf("a"),notes=HomeNotes(listOf(note))))
+            store.reset()
+            assertEquals(listOf(note),store.value.notes.items)
+            assertTrue(store.value.pinned.isEmpty());assertFalse(store.value.homeLocked)
+            assertEquals(listOf(note),LauncherSettingsStore(context).value.notes.items)
+        }
+    }
+
 }

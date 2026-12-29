@@ -333,7 +333,7 @@ class MainActivity : ComponentActivity() {
             safelyStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+app.component.packageName)))
         } }
         pendingImport?.let { candidate -> AlertDialog(onDismissRequest={pendingImport=null},title={Text("بازیابی تنظیمات؟")},
-            text={Text("تنظیمات فعلی با فایل انتخاب‌شده جایگزین می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. والپیپر و اتصال ویجت‌های اندروید منتقل نمی‌شود؛ آیکون‌های اختصاصی و یادداشت‌های داخلی در فایل موجودند.")},
+            text={Text("تنظیمات و یادداشت‌های فعلی با فایل انتخاب‌شده جایگزین می‌شوند؛ اگر فایل یادداشت نداشته باشد، یادداشت‌های فعلی پاک می‌شوند. چیدمان صفحه‌ها و پوشه‌ها در صورت وجود بازیابی می‌شود. والپیپر و اتصال ویجت‌های اندروید منتقل نمی‌شود؛ آیکون‌های اختصاصی و یادداشت‌های داخلی در فایل موجودند.")},
             confirmButton={TextButton(onClick={
                 val snapshot=pendingWorkspace?.let(WorkspaceCodec::decode) ?: workspace.snapshot()
                 val saved=WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,DockTransferPlan(candidate,snapshot))

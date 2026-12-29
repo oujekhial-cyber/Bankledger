@@ -317,7 +317,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         OutlinedButton(onClick=onExport) { Text("ذخیرهٔ تنظیمات در فایل") }
                         OutlinedButton(onClick=onImport) { Text("بازیابی تنظیمات از فایل") }
                         OutlinedButton(onClick={reset=true}) { Text("بازنشانی تنظیمات لانچر") }
-                        Text("ویجت‌ها، عکس و داده‌های سایر برنامه‌ها با بازنشانی تنظیمات پاک نمی‌شوند.")
+                        Text("یادداشت‌های داخلی، ویجت‌ها، عکس و داده‌های سایر برنامه‌ها با بازنشانی تنظیمات پاک نمی‌شوند.")
                     }
                 }
                 Spacer(Modifier.height(24.dp))
@@ -325,7 +325,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
         }
         }
     }
-    if(reset) AlertDialog(onDismissRequest={reset=false},title={Text("بازنشانی تنظیمات؟")},text={Text("ظاهر، حرکات، باران، میان‌برها و فهرست مخفی به حالت اولیه برمی‌گردند.")},
+    if(reset) AlertDialog(onDismissRequest={reset=false},title={Text("بازنشانی تنظیمات؟")},text={Text("ظاهر، آیکون‌های اختصاصی، حرکات، باران، میان‌برها و فهرست مخفی به حالت اولیه برمی‌گردند. متن و اندازهٔ یادداشت‌ها نگه داشته می‌شود؛ حذف هر یادداشت تأیید جداگانه دارد.")},
         confirmButton={TextButton(onClick={reset=false;onReset()}){Text("بازنشانی")}},dismissButton={TextButton(onClick={reset=false}){Text("انصراف")}})
 }
 @Composable private fun SettingTitle(text:String) { Text(dockText(text),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold) }

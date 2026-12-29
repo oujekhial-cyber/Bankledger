@@ -65,7 +65,7 @@ internal class LauncherSettingsStore(context: Context) {
     }
     fun update(next: LauncherSettings) { value=next.validated(); prefs.edit().putString("json",encode(value)).apply() }
     fun flush():Boolean = prefs.edit().putString("json",encode(value)).commit()
-    fun reset() = update(LauncherSettings())
+    fun reset() = update(LauncherSettings(notes=value.notes))
     companion object {
         fun encode(s: LauncherSettings): String {
             val j=JSONObject().put("version",1).put("dockSettings",s.dock.encode()).put("drawerSettings",s.drawer.encode()).put("icons",s.icons.encode()).put("motion",s.motion.encode()).put("homeLocked",s.homeLocked).put("notes",s.notes.encode())
