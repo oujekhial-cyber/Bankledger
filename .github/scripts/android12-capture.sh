@@ -2,7 +2,12 @@
 set -euo pipefail
 trap 'echo "::error::API31 check failed at line $LINENO; inspect android12-device.log"' ERR
 
-gradle :launcher:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --stacktrace
+# Bound adb calls so a wedged encoder/device fails with a phase instead of consuming the entire job.
+ADB_BIN="$(command -v adb)"
+adb() { timeout 90s "$ADB_BIN" "$@"; }
+echo 'API31_PHASE=instrumentation'
+timeout 10m gradle :launcher:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --stacktrace
+echo 'API31_PHASE=instrumentation-success'
 mkdir -p android12-evidence
 # Instrumentation exports diagnostic PNGs outside app-specific storage before UTP cleanup.
 adb pull /sdcard/Download/launcher-evidence/ android12-evidence/
@@ -33,6 +38,7 @@ ET.ElementTree(root).write('android12-settings-before.xml',encoding='utf-8',xml_
 PY
 adb shell run-as com.rahim.paperlauncher mkdir -p shared_prefs
 adb shell 'run-as com.rahim.paperlauncher sh -c "cat > shared_prefs/launcher_settings.xml"' < android12-settings-before.xml
+echo 'API31_PHASE=reinstall'
 echo 'Checking same-key in-place reinstall.'
 adb install -r -t launcher/build/outputs/apk/debug/launcher-debug.apk
 adb exec-out run-as com.rahim.paperlauncher cat shared_prefs/launcher_settings.xml > android12-settings-after.xml
@@ -41,6 +47,7 @@ echo 'Reinstall preserved launcher settings.'
 adb shell am start -W -n com.rahim.paperlauncher/.MainActivity
 adb shell pidof com.rahim.paperlauncher
 adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity).*com.rahim.paperlauncher'
+echo 'API31_PHASE=capture-rain'
 adb shell screenrecord --time-limit 18 /sdcard/launcher-android12.mp4
 adb shell screencap -p /sdcard/launcher-android12.png
 adb pull /sdcard/launcher-android12.mp4 android12-evidence/
@@ -48,6 +55,7 @@ adb pull /sdcard/launcher-android12.png android12-evidence/
 # Record every additional weather material in the actual populated launcher.
 # This is emulator-only fixture setup, not composited footage or a screenshot overlay.
 for mode in snow sunny lightning storm fog; do
+  echo "API31_PHASE=capture-$mode"
   adb shell am force-stop com.rahim.paperlauncher
   python3 - "$mode" <<'PYWEATHER'
 import json, pathlib, sys, xml.etree.ElementTree as ET
@@ -68,3 +76,5 @@ PYWEATHER
   adb pull "/sdcard/weather-$mode.mp4" android12-evidence/
   adb pull "/sdcard/weather-$mode.png" android12-evidence/
 done
+
+echo 'API31_PHASE=all-complete'

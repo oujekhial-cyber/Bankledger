@@ -38,30 +38,40 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run API 31 tests and capture actual launcher
+        id: device
         uses: reactivecircus/android-emulator-runner@v2
         with:
+          emulator-boot-timeout: 300
           api-level: 31
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
           script: bash .github/scripts/android12-capture.sh > android12-device.log 2>&1
-      - name: Report device test failures
-        if: failure()
+      - name: Report device test results and diagnostic phase
+        if: always()
+        env:
+          DEVICE_OUTCOME: ${{ steps.device.outcome }}
         run: |
           python3 - <<'PYDIAG'
-          import pathlib, xml.etree.ElementTree as ET
+          import os, pathlib, xml.etree.ElementTree as ET
           log=pathlib.Path('android12-device.log')
           if log.exists():
               lines=log.read_text(errors='replace').splitlines()
+              phases=[line for line in lines if 'API31_PHASE=' in line]
+              for phase in phases[-8:]:
+                  print('::notice::'+phase.replace('%','%25'))
               interesting=[line for line in lines if any(word in line for word in ['FAILED','Exception','FAILURE','Error','failed','preserved','passed','INSTALL_'])]
               message='\n'.join(interesting[-20:] or lines[-30:])[-6500:]
-              print('::error::'+message.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+              if os.environ.get('DEVICE_OUTCOME') != 'success':
+                  print('::error::'+message.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
           for path in pathlib.Path('launcher/build/outputs/androidTest-results').rglob('*.xml'):
               try:
                   root=ET.parse(path).getroot()
               except ET.ParseError:
                   continue
+              cases=list(root.iter('testcase'))
+              print('::notice::Device XML '+path.name+': '+str(len(cases))+' tests, '+str(sum(bool(c.findall("failure") or c.findall("error")) for c in cases))+' failures/errors')
               for test in root.iter('testcase'):
                   for failure in test.findall('failure'):
                       message=test.attrib.get('name','test')+': '+(failure.attrib.get('message','')+' '+(failure.text or ''))[:3500]
