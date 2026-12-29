@@ -65,7 +65,7 @@ class TouchTransfersAndroidTest {
     }
     @Test fun normalTapLaunchesAndStationaryHoldRetainsMenuWithoutAdding()=drawer {apps,w,s,launches,menus ->
         val tag="shortcut:"+apps[0].component.flattenToString()
-        compose.onNodeWithTag(tag).performClick()
+        compose.onNodeWithTag(tag).performTouchInput {click()}
         compose.onNodeWithTag(tag).performTouchInput {down(center);advanceEventTime(800);up()}
         compose.runOnIdle {assertEquals(1,launches());assertEquals(1,menus());assertTrue(w.dock.isEmpty());assertTrue(s.value.pinned.isEmpty())}
     }

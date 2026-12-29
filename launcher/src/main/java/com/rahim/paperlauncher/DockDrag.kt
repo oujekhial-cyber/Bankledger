@@ -57,7 +57,8 @@ internal fun Modifier.dockTouchArea(controller:DockDragController?,enabled:Boole
                 while(true) {
                     val event=awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     val change=event.changes.firstOrNull {it.id==held.id} ?: break
-                    if(event.changes.count {it.pressed}>1 || change.isConsumed)break
+                    if(event.changes.count {it.pressed}>1) {event.changes.forEach {it.consume()};break}
+                    if(change.isConsumed)break
                     val point=origin+change.position
                     travel=maxOf(travel,(point-start).getDistance())
                     controller.move(point-controller.position)
