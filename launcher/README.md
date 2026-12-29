@@ -42,3 +42,8 @@ See [Drawer guide, architecture, acceptance evidence and limits](docs/DRAWER.md)
 ## FasaLauncher 0.12.0 — paired Icon + UI Motion delivery
 
 [Paired guide, architecture and exact acceptance limits](docs/ICONS-MOTION.md). Adds per-app launcher-local names and portable custom pictures, global icon shapes/cache controls, and shared configurable UI-motion scenes, folder-entry, card-press and Dock policy. Build/JVM/lint/stable-signing checks and all **30 API-31 tests** passed. JSON backups include selected icon pictures and are not encrypted. Live weather controls remain independent. Physical-device upgrade, active-motion visual quality and hardware profiling remain open; this is not full MASTER completion.
+
+
+## FasaLauncher 0.13.0 — paired Home management + local notes
+
+[Architecture, owner guide and acceptance evidence](docs/HOME-NOTES.md). Adds a Home layout lock and journaled bulk shortcut management, plus editable local note widgets with page/size/order controls, save/cancel/confirmed-delete and real weather surfaces. Settings reset preserves notes. JSON backups include note text and are not encrypted; explicit restoration replaces current notes. Build/JVM/lint/stable-signing checks and all **36 API-31 tests** passed. These are not an app-security lock, a free-cell Home grid or the full built-in widget suite. Physical-device/OEM/upgrade/a11y/performance acceptance remains open.

@@ -179,3 +179,12 @@ Owner now requests **two scoped modules per user-facing delivery**, internally t
 This pair adds portable per-app icon/name overrides, original-name search, global raster masks and bounded bitmap cache; plus persisted shared UI-motion policy, scene/press/folder-entry/Dock integrations and preview/reset. Pre-code architecture review, exact scope, use, backup privacy, budgets and limitations are in [ICONS-MOTION.md](ICONS-MOTION.md).
 
 Source `2debb42`: Build `52478758826` SUCCESS, API31 `52478758906` SUCCESS with **30 tests, zero failures/errors**, all capture/reinstall phases complete. Both modules share release `0.12.0-fasa`; financial module/signing identity remain unchanged. Active-motion visuals, OS app/Recents control, broader weather motion policy, full adaptive-icon layers, physical-device upgrade and performance acceptance are not established. Full MASTER remains incomplete.
+
+
+## Paired 0.13.0 delivery — Home management + local note widgets
+
+Source `b37e8f0` adds a Home layout lock, validated multi-shortcut selection/page/folder/group/removal operations committed through the existing replayable journal, and real editable launcher-local note widgets with page/size/order controls and weather surfaces. Settings reset deliberately preserves notes; confirmed backup restoration explicitly warns about replacing/clearing current notes. This is not a security lock or an Android AppWidget note provider. Pre-code architecture review, guide, budgets/privacy and exact limits: [HOME-NOTES.md](HOME-NOTES.md).
+
+Build `52482890043` SUCCESS; API31 `52482890042` SUCCESS, **36 tests, zero failures/errors**, all capture/reinstall phases complete. Eleven new JVM policy cases and six new device cases supplement existing regressions. Both modules ship together as `0.13.0-fasa`; financial module/application ID/permanent signing identity are unchanged.
+
+Full Home free-cell grid/history, remaining built-in widgets, full MASTER acceptance, owner-device upgrade/OEM/a11y/active-motion and physical performance acceptance remain open. Continue the owner's rule: two scoped modules per coherent user-facing delivery, not tiny separate APKs or unverified claims of completing whole MASTER phases.
