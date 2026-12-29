@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 
 @Composable
-internal fun HomeManager(s:LauncherSettings,w:WorkspaceSnapshot,apps:List<AppEntry>,onEdit:(HomeEdit)->Boolean,onClose:()->Unit) {
+internal fun HomeManager(s:LauncherSettings,w:WorkspaceSnapshot,apps:List<AppEntry>,onEdit:(HomeEdit)->Boolean,onClose:()->Unit,canUndo:Boolean=false,canRedo:Boolean=false,onUndo:()->Boolean={false},onRedo:()->Boolean={false}) {
     var selected by rememberSaveable {mutableStateOf(emptyList<String>())}
     var name by rememberSaveable {mutableStateOf("")}
     var removing by remember {mutableStateOf(false)}
@@ -27,6 +27,11 @@ internal fun HomeManager(s:LauncherSettings,w:WorkspaceSnapshot,apps:List<AppEnt
     fun apply(edit:HomeEdit) {if(onEdit(edit)) {failed=false;selected=emptyList()} else failed=true}
     AlertDialog(onDismissRequest=onClose,title={Text("مدیریت گروهی خانه")},text={
         Column(Modifier.heightIn(max=470.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Row {
+                TextButton(enabled=canUndo,onClick={failed=!onUndo();selected=emptyList()},modifier=Modifier.testTag("home-undo")){Text("واگرد")}
+                TextButton(enabled=canRedo,onClick={failed=!onRedo();selected=emptyList()},modifier=Modifier.testTag("home-redo")){Text("ازنو")}
+            }
+            Text("واگرد/ازنو فقط برای عملیات گروهی این نشست و حذف آخرین صفحه است؛ تغییر ساختاری خارج از آن، سابقهٔ ناسازگار را غیرفعال می‌کند.",style=MaterialTheme.typography.bodySmall)
             Text("${valid.size} میان‌بر انتخاب شده؛ برنامه‌ها حذف یا متوقف نمی‌شوند.")
             if(s.homeLocked)Text("چیدمان خانه قفل است؛ از تنظیمات یا منوی خانه بازش کنید.")
             Row {

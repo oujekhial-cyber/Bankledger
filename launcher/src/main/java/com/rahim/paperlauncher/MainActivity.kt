@@ -219,6 +219,19 @@ class MainActivity : ComponentActivity() {
         var settingsSection by remember {mutableIntStateOf(-1)}
         var searchRequest by rememberSaveable { mutableIntStateOf(0) }
         var selected by remember { mutableStateOf<AppEntry?>(null) }
+        val homeHistory=remember {HomeHistory()}
+        var historyRevision by remember {mutableIntStateOf(0)}
+        fun editHome(edit:HomeEdit):Boolean {
+            val before=DockTransferPlan(settingsStore.value,workspace.snapshot())
+            val plan=HomeEdits.plan(before.settings,before.workspace,edit) ?: return false
+            if(!WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan))return false
+            homeHistory.record(before,DockTransferPlan(settingsStore.value,workspace.snapshot()));historyRevision++
+            return true
+        }
+        fun replayHome(backwards:Boolean):Boolean {
+            val success=homeHistory.apply(settingsStore.value,workspace.snapshot(),backwards) {plan ->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)}
+            historyRevision++;return success
+        }
         var homeManager by remember {mutableStateOf(false)}
         var noteEditor by rememberSaveable {mutableStateOf(false)}
         var noteId by rememberSaveable {mutableStateOf<String?>(null)}
@@ -308,7 +321,7 @@ class MainActivity : ComponentActivity() {
                     }
                     LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
-                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true}) {home=false;searchRequest=0}
+                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome) {home=false;searchRequest=0}
                         else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
                     }
                 }
@@ -318,9 +331,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if(homeManager)HomeManager(s,workspace.snapshot(),apps,{edit ->
-            HomeEdits.plan(settingsStore.value,workspace.snapshot(),edit)?.let {WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,it)} ?: false
-        },{homeManager=false})
+        if(homeManager)HomeManager(s,workspace.snapshot(),apps,::editHome,{homeManager=false},
+            canUndo=historyRevision>=0 && homeHistory.canUndo(s,workspace.snapshot()),canRedo=historyRevision>=0 && homeHistory.canRedo(s,workspace.snapshot()),
+            onUndo={replayHome(true)},onRedo={replayHome(false)})
         if(noteEditor)NoteEditor(noteId,s,workspace.pages,workspace.page,settingsStore::update,{noteEditor=false;noteId=null})
         customizing?.let {id -> apps.firstOrNull {it.component.flattenToString()==id}?.let {app ->
             IconEditor(app,s,settingsStore::update,{pickIcon(id)},{customizing=null})

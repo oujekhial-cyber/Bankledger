@@ -108,12 +108,27 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                     2 -> {
                         SettingTitle("ساعت خانه")
+                        SettingChoices("نوع ساعت",s.clock.style,listOf("digital" to "دیجیتال","analog" to "عقربه‌ای")) {onChange(s.copy(clock=s.clock.copy(style=it)))}
+                        SettingChoices("تقویم تاریخ",s.clock.calendar,listOf("gregorian" to "میلادی","persian" to "هجری خورشیدی")) {onChange(s.copy(clock=s.clock.copy(calendar=it)))}
+                        SettingChoices("زبان ساعت و تاریخ",s.clock.language,listOf("system" to "زبان سیستم","fa" to "فارسی","en" to "English")) {onChange(s.copy(clock=s.clock.copy(language=it)))}
+                        SettingChoices("منطقهٔ زمانی ساعت",s.clock.zone,listOf("system" to "منطقهٔ زمانی سیستم","UTC" to "UTC","Asia/Tehran" to "تهران","Europe/London" to "لندن")+(if(s.clock.zone !in listOf("system","UTC","Asia/Tehran","Europe/London"))listOf(s.clock.zone to s.clock.zone) else emptyList())) {onChange(s.copy(clock=s.clock.copy(zone=it)))}
+                        var clockZone by remember(s.clock.zone) {mutableStateOf(s.clock.zone)}
+                        var zoneError by remember {mutableStateOf(false)}
+                        OutlinedTextField(clockZone,{clockZone=it.take(80)},singleLine=true,label={Text("شناسهٔ منطقهٔ زمانی، مانند Asia/Tehran")},modifier=Modifier.testTag("clock-zone-input"))
+                        TextButton(onClick={
+                            val candidate=s.clock.copy(zone=clockZone.trim())
+                            zoneError=candidate.validated().zone!=candidate.zone
+                            if(!zoneError)onChange(s.copy(clock=candidate))
+                        },modifier=Modifier.testTag("clock-zone-save")){Text("اعمال منطقهٔ زمانی")}
+                        if(zoneError)Text("شناسهٔ منطقهٔ زمانی معتبر نیست؛ تغییر انجام نشد.")
+                        Text("ساعت داخلی از زمان دستگاه استفاده می‌کند؛ منطقهٔ زمانی انتخابی فقط نمایش را تغییر می‌دهد، نه ساعت سیستم را. پس از توقف صفحه، تیک دوره‌ای متوقف می‌شود.",style=MaterialTheme.typography.bodySmall)
+
                         SettingToggle("نمایش ساعت",s.showClock) { onChange(s.copy(showClock=it)) }
                         SettingSlider("اندازهٔ ساعت (sp)",s.clockSize.toFloat(),32f..110f) { onChange(s.copy(clockSize=it.roundToInt())) }
                         SettingToggle("فرمت ۲۴ ساعته",s.clock24) { onChange(s.copy(clock24=it)) }
                         SettingToggle("ساعت و دقیقه زیر هم",s.stackedClock) { onChange(s.copy(stackedClock=it)) }
                         SettingToggle("نمایش ثانیه",s.clockSeconds) { onChange(s.copy(clockSeconds=it)) }
-                        SettingToggle("نمایش تاریخ میلادی",s.showDate) { onChange(s.copy(showDate=it)) }
+                        SettingToggle("نمایش تاریخ",s.showDate) { onChange(s.copy(showDate=it)) }
                         SettingTitle("مدیریت چیدمان خانه")
                         SettingToggle("قفل چیدمان خانه",s.homeLocked) {onChange(s.copy(homeLocked=it))}
                         Text("این قفل فقط جلوی تغییر تصادفی چیدمان را می‌گیرد؛ قفل امنیتی برنامه‌ها نیست. بازنشانی و بازیابیِ تأییدشده همچنان مجاز است.",style=MaterialTheme.typography.bodySmall)

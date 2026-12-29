@@ -42,7 +42,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
-    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onApps: () -> Unit) {
+    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onHomeEdit:((HomeEdit)->Boolean)?=null,onApps: () -> Unit) {
     var homeMenu by remember {mutableStateOf(false)}
     var selectedWidget by remember {mutableStateOf<Int?>(null)}
     var picker by remember { mutableStateOf(false) }
@@ -82,10 +82,8 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         if(s.homeLocked) {selectedWidget=null;picker=false;removePage=false}
     }
     BackHandler(enabled=homeMenu || selectedWidget!=null || editing) {homeMenu=false;selectedWidget=null;editing=false;drag.cancel()}
-    var now by remember { mutableStateOf(Date()) }
     val density = LocalDensity.current.density
     val currentAction by rememberUpdatedState(onAction)
-    LaunchedEffect(s.clockSeconds) { while (true) { now = Date(); delay(if(s.clockSeconds)1000 else 60000-System.currentTimeMillis()%60000) } }
     Box(Modifier.fillMaxSize().onGloballyPositioned {rootOrigin=it.boundsInRoot().topLeft}) {
     Column(Modifier.fillMaxSize()) {
         if(editing && selectedWidget==null) AssistChip(onClick={editing=false;selectedWidget=null},label={Text(if(s.homeLocked)"پایان ویرایش داک" else "پایان ویرایش خانه")},modifier=Modifier.padding(horizontal=14.dp))
@@ -110,13 +108,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     .pointerInput(s.doubleTap,s.homeTouchMenu) {
                         detectTapGestures(onTap={if(s.homeTouchMenu)homeMenu=true},onDoubleTap=if(s.doubleTap=="none")null else ({currentAction(s.doubleTap)}),onLongPress={homeMenu=true})
                     },horizontalAlignment=Alignment.End) {
-                    if(s.showClock) {
-                        val hours=if(s.clock24) "HH" else "hh"
-                        val pattern=hours+(if(s.stackedClock) "\n" else ":")+"mm"+(if(s.clockSeconds) ":ss" else "")+(if(s.clock24) "" else " a")
-                        Text(SimpleDateFormat(pattern,Locale.getDefault()).format(now),fontSize=s.clockSize.sp,lineHeight=s.clockSize.sp,
-                            fontWeight=FontWeight.ExtraLight,color=accentColor(s.palette))
-                    } else Text("محدودهٔ حرکات لمسی خانه",color=accentColor(s.palette),modifier=Modifier.padding(vertical=20.dp))
-                    if(s.showDate) Text(SimpleDateFormat("EEE, MMM d",Locale.getDefault()).format(now),fontSize=12.sp,color=accentColor(s.palette))
+                    ClockWidget(s)
                 }
             }
             item("workspace") {LauncherScene(workspace.page) {page ->
@@ -143,9 +135,9 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 TextButton(enabled=workspace.pages>1,onClick={removePage=true}){Text("− صفحه")}
             }
         }
+        if(editing && !s.homeLocked) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
         DockBar(apps,s,workspace,surfaces,onOpen,onMenu,editing=editing,onEditingChange={editing=it},drag=drag,
             onToHome=::transferToHome,onSettings={onAction("dockSettings")})
-        if(editing && !s.homeLocked) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
 
     }
     drag.item?.let {item ->
@@ -176,7 +168,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         }
     }
     if(removePage) AlertDialog(onDismissRequest={removePage=false},title={Text("حذف آخرین صفحه؟")},text={Text("میان‌برها، پوشه‌ها و ویجت‌های آن به صفحهٔ قبلی منتقل می‌شوند؛ حذف نمی‌شوند.")},
-        confirmButton={TextButton(onClick={applyTransfer(HomeEdits.plan(s,workspace.snapshot(),HomeEdit.RemoveLastPage));removePage=false}){Text("انتقال و حذف صفحه")}},dismissButton={TextButton(onClick={removePage=false}){Text("انصراف")}})
+        confirmButton={TextButton(onClick={if(onHomeEdit!=null) {if(!onHomeEdit(HomeEdit.RemoveLastPage))transferError="حذف صفحه انجام نشد"} else applyTransfer(HomeEdits.plan(s,workspace.snapshot(),HomeEdit.RemoveLastPage));removePage=false}){Text("انتقال و حذف صفحه")}},dismissButton={TextButton(onClick={removePage=false}){Text("انصراف")}})
     if(picker) {
         val providers=remember { widgets.providers() }
         AlertDialog(onDismissRequest={picker=false},title={Text("انتخاب ویجت اندروید")},text={

@@ -130,6 +130,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
             BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
                 val visibleWidth=minOf(maxWidth*(config.widthPercent/100f),
                     (config.visibleColumns*config.cellWidth+(config.visibleColumns-1)*config.gap+28).dp)
+                val viewport=DockViewport.resolve(visibleWidth.value,config.visibleColumns,config.cellWidth,config.gap)
                 Box(Modifier.width(visibleWidth).clip(RoundedCornerShape(config.panelCorner.dp))
                     .onGloballyPositioned {panelBounds=it.boundsInRoot()}
                     .animateContentSize(tween(duration))) {
@@ -137,8 +138,8 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                     Row(Modifier.fillMaxWidth().testTag(if(preview)"dock-preview" else "home-dock")
                         .semantics {contentDescription=dockDescription}
                         .onGloballyPositioned {if(!preview)drag?.dockBounds=it.boundsInRoot()}
-                        .horizontalScroll(scroll).padding(horizontal=14.dp,vertical=8.dp),
-                        horizontalArrangement=Arrangement.spacedBy(config.gap.dp)) {
+                        .horizontalScroll(scroll).padding(horizontal=viewport.padding.dp,vertical=8.dp),
+                        horizontalArrangement=Arrangement.spacedBy(viewport.gap.dp,Alignment.CenterHorizontally)) {
                         entries.chunked(effectiveRows).forEach {column ->
                             Column(verticalArrangement=Arrangement.spacedBy(config.gap.dp)) {
                                 column.forEach {id -> key(id) {
@@ -147,7 +148,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                                     val label=folder?.name ?: app?.label ?: ""
                                     DisposableEffect(id,drag) {onDispose {if(!preview)drag?.cells?.remove(id)}}
                                     val hovered=drag?.item!=null && drag.cells[id]?.contains(drag.position)==true
-                                    Box(Modifier.width(config.cellWidth.dp)
+                                    Box(Modifier.width(viewport.cellWidth.dp)
                                         .dockPlacement(placements.getOrPut(id){DockPlacementState()},workspace.dock,if(policy.settings.placement)duration else 0,placementScope)
                                         .then(if(hovered)Modifier.border(2.dp,accentColor(settings.palette),RoundedCornerShape(config.corner.dp)) else Modifier)
                                         .onGloballyPositioned {if(!preview)drag?.cells?.set(id,it.boundsInRoot())}

@@ -15,3 +15,17 @@ internal object DockLayout {
         return result
     }
 }
+
+
+/** Five complete visible slots on ordinary phones; never shrink below a 48dp touch target. */
+internal data class DockViewportSpec(val cellWidth:Float,val padding:Float,val gap:Float)
+internal object DockViewport {
+    fun resolve(panelWidth:Float,columns:Int,requested:Int,gap:Int):DockViewportSpec {
+        val width=if(panelWidth.isFinite())panelWidth.coerceAtLeast(0f) else 0f
+        val count=columns.coerceIn(1,8)
+        val spacing=if(count==1)0f else minOf(gap.coerceIn(4,20).toFloat(),((width-count*48)/(count-1)).coerceAtLeast(0f))
+        val padding=minOf(14f,((width-count*48-(count-1)*spacing)/2).coerceAtLeast(0f))
+        val cell=minOf(requested.coerceIn(56,100).toFloat(),((width-2*padding-(count-1)*spacing)/count).coerceAtLeast(48f))
+        return DockViewportSpec(cell,padding,spacing)
+    }
+}

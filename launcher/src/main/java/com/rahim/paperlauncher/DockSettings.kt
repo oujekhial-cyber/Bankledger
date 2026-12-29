@@ -19,7 +19,7 @@ internal data class DockSettings(
         hideSeconds=hideSeconds.coerceIn(3,30),animationMs=animationMs.coerceIn(0,600))
     fun encode():JSONObject {
         val s=validated()
-        return JSONObject().put("enabled",s.enabled).put("rows",s.rows).put("iconSize",s.iconSize)
+        return JSONObject().put("bottomPreset",1).put("enabled",s.enabled).put("rows",s.rows).put("iconSize",s.iconSize)
             .put("cellWidth",s.cellWidth).put("cellHeight",s.cellHeight).put("gap",s.gap)
             .put("widthPercent",s.widthPercent).put("opacity",s.opacity).put("corner",s.corner)
             .put("visibleColumns",s.visibleColumns).put("background",s.background).put("backgroundColor",s.backgroundColor)
@@ -31,7 +31,7 @@ internal data class DockSettings(
         fun decode(json:JSONObject?):DockSettings {
             if(json==null)return DockSettings()
             val d=DockSettings()
-            return DockSettings(enabled=json.optBoolean("enabled",true),rows=json.optInt("rows",1),
+            val parsed=DockSettings(enabled=json.optBoolean("enabled",true),rows=json.optInt("rows",1),
                 iconSize=json.optInt("iconSize",34),cellWidth=json.optInt("cellWidth",64),cellHeight=json.optInt("cellHeight",60),
                 gap=json.optInt("gap",8),widthPercent=json.optInt("widthPercent",100),opacity=json.optDouble("opacity",1.0).toFloat(),
                 corner=json.optInt("corner",14),visibleColumns=json.optInt("visibleColumns",5),background=json.optString("background","none"),
@@ -39,6 +39,7 @@ internal data class DockSettings(
                 panelCorner=json.optInt("panelCorner",24),blur=json.optInt("blur",16),autoHide=json.optBoolean("autoHide",false),
                 hideSeconds=json.optInt("hideSeconds",8),animationMs=json.optInt("animationMs",220),locked=json.optBoolean("locked",false),
                 showLabels=json.optBoolean("showLabels",false),language=json.optString("language","fa")).validated()
+            return if(json.optInt("bottomPreset",0)<1)parsed.copy(rows=1,visibleColumns=5,widthPercent=100) else parsed
         }
     }
 }
