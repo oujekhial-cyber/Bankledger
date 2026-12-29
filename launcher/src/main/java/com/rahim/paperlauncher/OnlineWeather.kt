@@ -15,6 +15,12 @@ internal data class WeatherCity(val name:String,val region:String,val latitude:D
 }
 internal data class WeatherReading(val temperature:Double,val code:Int,val observed:String,val fetchedAt:Long) {
     fun fresh(now:Long)=fetchedAt<=now && now-fetchedAt<=60*60*1000L
+    fun description():String=when(code) {
+        0 -> "صاف";1 -> "عمدتاً صاف";2 -> "نیمه‌ابری";3 -> "ابری"
+        45,48 -> "مه";51,53,55 -> "نم‌نم باران";56,57,66,67 -> "بارش یخ‌زن"
+        61,63,65,80,81,82 -> "باران";71,73,75,77,85,86 -> "برف"
+        95,96,99 -> "رعدوبرق";else -> "وضعیت پشتیبانی‌نشده"
+    }
     fun effect():String?=when(code) {
         0,1 -> "sunny"
         45,48 -> "fog"

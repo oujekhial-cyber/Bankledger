@@ -10,6 +10,10 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun OnlineWeatherPanel(controller:WeatherController) {
     val scope=rememberCoroutineScope()
+    var now by remember {mutableLongStateOf(System.currentTimeMillis())}
+    LaunchedEffect(controller.reading) {
+        if(controller.reading!=null)while(true) {now=System.currentTimeMillis();kotlinx.coroutines.delay(60_000)}
+    }
     var query by remember {mutableStateOf("")}
     SettingChoices("منبع آب‌وهوا",if(controller.online)"online" else "manual",listOf("manual" to "دستی (بدون اینترنت)","online" to "Open-Meteo · شهر دستی")) {controller.source(it=="online")}
     if(controller.online) {
@@ -31,8 +35,8 @@ internal fun OnlineWeatherPanel(controller:WeatherController) {
             if(controller.busy)LinearProgressIndicator(Modifier.fillMaxWidth())
             controller.error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
             controller.reading?.let {reading ->
-                Text("${reading.temperature} °C · کد وضعیت WMO: ${reading.code}\nزمان محلیِ گزارش: ${reading.observed}")
-                Text(if(reading.fresh(System.currentTimeMillis()))"دریافت‌شده در یک ساعت اخیر" else "کش قدیمی؛ برای وضعیت تازه دوباره دریافت کنید. جلوهٔ خودکار روی دادهٔ قدیمی اعمال نمی‌شود.",style=MaterialTheme.typography.bodySmall)
+                Text("${reading.temperature} °C · ${reading.description()} · WMO ${reading.code}\nزمان محلیِ گزارش: ${reading.observed}")
+                Text(if(reading.fresh(now))"دریافت‌شده در یک ساعت اخیر" else "کش قدیمی؛ برای وضعیت تازه دوباره دریافت کنید. جلوهٔ خودکار روی دادهٔ قدیمی اعمال نمی‌شود.",style=MaterialTheme.typography.bodySmall)
             }
             Row {
                 Checkbox(controller.manualEffects,{controller.manual(it)},modifier=Modifier.testTag("weather-manual-effects"))
