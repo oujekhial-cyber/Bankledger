@@ -46,12 +46,13 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
-    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onHomeEdit:((HomeEdit)->Boolean)?=null,smartPanel:@Composable (MutableMap<String,RainSurface>)->Unit={},externalDrag:DrawerDragController?=null,onApps: () -> Unit) {
+    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onHomeEdit:((HomeEdit)->Boolean)?=null,smartPanel:@Composable (MutableMap<String,RainSurface>)->Unit={},externalDrag:DrawerDragController?=null,editSignal:Int=0,onApps: () -> Unit) {
     var homeMenu by remember {mutableStateOf(false)}
     var selectedWidget by remember {mutableStateOf<Int?>(null)}
     var picker by remember { mutableStateOf(false) }
     var removePage by remember {mutableStateOf(false)}
     var editing by remember { mutableStateOf(false) }
+    LaunchedEffect(editSignal) {if(editSignal>0)editing=true}
     val drag=remember {DockDragController()}
     val gestureExclusions=remember {mutableMapOf<String,androidx.compose.ui.geometry.Rect>()}
     val surfaceOwners=remember {mutableMapOf<String,Any>()}
@@ -96,17 +97,42 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
             if(!onHomeEdit(edit))transferError="جابه‌جایی ثبت نشد؛ چیدمان تغییر نکرد."
         } else HomeEdits.plan(s,workspace.snapshot(),edit)?.let {onChange(it.settings)}
     }
+    val hoverDensity=LocalDensity.current.density
+    var requestedFolder by remember {mutableStateOf<String?>(null)}
+    val hover=remember {HomeFolderHover()}
+    fun hoverCandidate(point:Offset,source:String):String? = (drag.homeFreeOrder.asReversed()+drag.homeCells.keys).distinct().firstOrNull {
+        it!=source && it in s.pinned && it !in s.hidden && workspace.pageOf(it)==workspace.page && drag.homeCells[it]?.contains(point)==true
+    }
+    LaunchedEffect(drag.item?.id,s.homeLocked,workspace.page) {
+        hover.clear();drag.folderPreviewTarget=null
+        val item=drag.item
+        if(item!=null && !item.fromDock && !s.homeLocked && item.id in s.pinned)try {
+            while(true)withFrameNanos {
+                hover.update(hoverCandidate(drag.position,item.id),drag.position,android.os.SystemClock.uptimeMillis(),12*hoverDensity)
+                drag.folderPreviewTarget=hover.target.takeIf {hover.armed}
+            }
+        } finally {hover.clear();drag.folderPreviewTarget=null}
+    }
     val displayDensity=LocalDensity.current.density
     SideEffect {
         drag.onDrop=drop@{item,point ->
             if(s.homeLocked && (!item.fromDock || !drag.dockBounds.contains(point)))return@drop
             if(!item.fromDock && drag.homeBounds.contains(point)) {
-                val rect=drag.homePreview()
-                val free=rect?.let {HomeFreePlacement.alignedPoint(it.topLeft,drag.homeBounds,HomeFreePlacement.cardSize(drag.homeBounds.size,s,displayDensity),s.gap*displayDensity,s.homeGrid.alignCards)}
-                if(free!=null) {
-                    val edit=HomeEdit.FreePlace(item.id,free)
-                    if(onHomeEdit!=null) {if(!onHomeEdit(edit))transferError="جابه‌جایی ثبت نشد؛ جای قبلی حفظ شد."}
-                    else HomeEdits.plan(s,workspace.snapshot(),edit)?.let(::applyTransfer)
+                val size=HomeFreePlacement.cardSize(drag.homeBounds.size,s,displayDensity)
+                val target=hoverCandidate(point,item.id)
+                hover.update(target,point,android.os.SystemClock.uptimeMillis(),12*displayDensity)
+                val group=target?.takeIf {hover.armed}?.let {id ->drag.homeCells[id]?.let {bounds ->
+                    HomeFreePlacement.point(bounds.topLeft,drag.homeBounds,size)?.let {position ->HomeEdit.Group(listOf(id,item.id),java.util.UUID.randomUUID().toString(),"پوشه",position)}
+                }}
+                val edit=group ?: drag.homePreview()?.let {rect ->
+                    val occupied=drag.homeCells.filterKeys {it!=item.id}.values+drag.homeFolderCells.values
+                    HomeDropPlacement.free(rect.topLeft,drag.homeBounds,size,s.gap*displayDensity,s.homeGrid.alignCards,occupied)?.let {HomeEdit.FreePlace(item.id,it)}
+                }
+                if(edit==null)transferError="جای خالی برای کارت وجود ندارد؛ جای قبلی حفظ شد."
+                else {
+                    val committed=if(onHomeEdit!=null)onHomeEdit(edit) else HomeEdits.plan(s,workspace.snapshot(),edit)?.let(onTransferPlan)==true
+                    if(!committed)transferError="جابه‌جایی ثبت نشد؛ جای قبلی حفظ شد."
+                    if(committed && group!=null)drag.folderCommitted=true
                 }
             } else if(!s.dock.locked) {
                 if(drag.dockBounds.contains(point)) {
@@ -128,12 +154,12 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 applyTransfer(DrawerDrops.plan(s,workspace.snapshot(),id,DrawerDestination.DOCK,workspace.page,apps.map {it.component.flattenToString()}.toSet()))
             } else if(drag.homeBounds.contains(point)) {
                 val size=HomeFreePlacement.cardSize(drag.homeBounds.size,s,displayDensity)
-                val free=HomeFreePlacement.alignedPoint(preview?.topLeft ?: point,drag.homeBounds,size,s.gap*displayDensity,s.homeGrid.alignCards)
+                val free=HomeDropPlacement.free(preview?.topLeft ?: point,drag.homeBounds,size,s.gap*displayDensity,s.homeGrid.alignCards,drag.homeCells.filterKeys {it!=id}.values+drag.homeFolderCells.values)
                 if(free!=null) {
                     val edit=HomeEdit.AddFree(id,workspace.page,free)
                     if(onHomeEdit!=null) {if(!onHomeEdit(edit))transferError="خانه قفل یا پر است؛ انتقال ثبت نشد."}
                     else applyTransfer(HomeEdits.plan(s,workspace.snapshot(),edit))
-                }
+                } else transferError="خانه جای خالی برای کارت ندارد؛ انتقال انجام نشد."
             } else transferError="آیکون را داخل فضای خانه یا داک رها کنید."
         }
     }
@@ -198,7 +224,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 item("clock-reserved-space") {Spacer(Modifier.height(if(s.showClock || s.showDate) s.clock.heightDp.dp else 0.dp))}
                 if(s.smartPanel)item("smart-panel") {Box(Modifier.then(if(current)Modifier.homeGestureExclusion("smart:$page",gestureExclusions) else Modifier)) {smartPanel(pageSurfaces)}}
                 item("workspace") {
-                    HomeShortcuts(apps,s,workspace,editing && !s.homeLocked && selectedWidget==null && current,pageSurfaces,onChange,onOpen,onMenu,pageDrag,page,::placeShortcut,externalDrag?.item?.takeIf {externalDrag.transferring}?.target?.id)
+                    HomeShortcuts(apps,s,workspace,editing && !s.homeLocked && selectedWidget==null && current,pageSurfaces,onChange,onOpen,onMenu,pageDrag,page,::placeShortcut,externalDrag?.item?.takeIf {externalDrag.transferring}?.target?.id,requestedFolder,{requestedFolder=null})
                 }
                 items(s.notes.items.filter {it.page.coerceAtMost(workspace.pages-1)==page},key={"note:"+it.id}) {note ->
                     Box(Modifier.then(if(current)Modifier.homeGestureExclusion("note:${note.id}",gestureExclusions) else Modifier)) {NoteWidget(note,s,pageSurfaces,{onEditNote(note.id)})}
@@ -216,24 +242,26 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 }
             }
             ClockHomeWidget(s,page,workspace.pages,onChange,gestureExclusions,pageSurfaces)
+            HomePositionedFolders(apps,s,workspace,page,pageDrag,pageSurfaces,{requestedFolder=it})
             HomeFreeShortcuts(apps,s,workspace,page,pageSurfaces,pageDrag,onOpen,onMenu,
                 externalDrag?.item?.takeIf {externalDrag.transferring}?.target?.id,externalDrag?.transferring==true)
             }
             }
-        }
-        if(workspace.pages>1)Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-            HomePageDots(pager,motion,{if(drag.item==null)workspace.select(it)})
         }
         if(editing && !s.homeLocked) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center) {
             TextButton(enabled=workspace.pages<5 && !pager.isScrollInProgress,onClick=workspace::addPage){Text("+ صفحه")}
             TextButton(enabled=workspace.pages>1 && !pager.isScrollInProgress,onClick={removePage=true}){Text("− صفحه")}
         }
         if(editing && !s.homeLocked) TextButton(enabled=workspace.folders.size<30,onClick={workspace.createFolder("پوشهٔ جدید")},modifier=Modifier.align(Alignment.CenterHorizontally)){Text("ساخت پوشه در این صفحه")}
+        if(workspace.pages>1)Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+            HomePageDots(pager,motion,{if(drag.item==null)workspace.select(it)})
+        }
         DockBar(apps,s,workspace,surfaces,onOpen,onMenu,editing=editing,onEditingChange={editing=it},drag=drag,
             onToHome=::transferToHome,onSettings={onAction("dockSettings")},acceptExternalDrop=externalDrag?.transferring==true)
 
     }
-    HomeDragPreview(drag,apps,s,workspace,surfaces,rootOrigin)
+    if(drag.folderPreviewTarget==null)HomeDragPreview(drag,apps,s,workspace,surfaces,rootOrigin)
+    HomeFolderHoverPreview(drag.folderPreviewTarget,drag.item?.id,apps,drag,s,rootOrigin)
     drag.item?.takeIf {drag.homeSource==null}?.let {item ->
         val app=apps.firstOrNull {it.component.flattenToString()==item.id}
         Surface(Modifier.absoluteOffset {IntOffset((drag.position.x-rootOrigin.x-28*density).roundToInt(),(drag.position.y-rootOrigin.y-28*density).roundToInt())}.size(56.dp),

@@ -99,7 +99,7 @@ class DockAndroidTest {
             val homeTag="shortcut:home:"+ids[0]
             val dockTag="shortcut:home:dock:"+ids[0]
             await(homeTag)
-            compose.onNodeWithTag("dock-manager").performClick()
+            openDockManagerFromSettings()
             compose.onNodeWithText("جابه‌جایی لمسی خانه و داک").performScrollTo().performClick()
             compose.waitForIdle()
             val source=compose.onNodeWithTag(homeTag).fetchSemanticsNode().boundsInRoot
@@ -120,6 +120,13 @@ class DockAndroidTest {
             assertTrue(ids[0] in LauncherSettingsStore(context).value.pinned)
         } finally {scenario.close()}
     }
+    private fun openDockManagerFromSettings() {
+        compose.onNodeWithTag("home-empty").performScrollTo().performTouchInput {longClick()}
+        compose.onNodeWithText("تنظیمات",useUnmergedTree=true).performScrollTo().performClick()
+        compose.onNodeWithTag("settings-categories").performScrollToNode(hasText("داک"))
+        compose.onNodeWithText("داک").performClick()
+        compose.onNodeWithTag("dock-manager").performScrollTo().performClick()
+    }
     @Test fun englishDockUsesLtrAndTranslatedManagerWithoutChangingAppLocale() {
         val ids=apps();assertTrue(ids.size>=2)
         val store=WorkspaceStore(context);ids.take(2).forEach(store::addToDock)
@@ -129,7 +136,7 @@ class DockAndroidTest {
             val first=compose.onNodeWithTag("shortcut:home:dock:"+ids[0]).fetchSemanticsNode().boundsInRoot
             val second=compose.onNodeWithTag("shortcut:home:dock:"+ids[1]).fetchSemanticsNode().boundsInRoot
             assertTrue(first.left<second.left)
-            compose.onNodeWithTag("dock-manager").performClick()
+            openDockManagerFromSettings()
             compose.onNodeWithText("Manage dock").assertIsDisplayed()
             compose.onNodeWithText("Create dock folder").performScrollTo().assertIsDisplayed()
             assertEquals("en",LauncherSettingsStore(context).value.dock.language)
@@ -143,7 +150,7 @@ class DockAndroidTest {
             await("home-dock")
             compose.waitUntil(9000) {compose.onAllNodesWithTag("home-dock").fetchSemanticsNodes().isEmpty()}
             compose.onNodeWithText("نمایش داک").performClick();await("home-dock")
-            compose.onNodeWithTag("dock-manager").performClick()
+            openDockManagerFromSettings()
             compose.onNodeWithText("چیدمان داک قفل است؛ برای تغییر، قفل را در تنظیمات داک بردارید.").assertIsDisplayed()
             assertTrue(compose.onAllNodesWithText("افزودن برنامه به داک").fetchSemanticsNodes().isEmpty())
             assertEquals(ids.take(1),WorkspaceStore(context).dock)

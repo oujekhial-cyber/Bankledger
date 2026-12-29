@@ -13,6 +13,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -43,12 +46,15 @@ internal class WallpaperStore(private val context:Context) {
                     }
                 }
             }
-            val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
-            BitmapFactory.decodeFile(temp.path,bounds)
-            require(bounds.outWidth in 1..30000 && bounds.outHeight in 1..30000) { "Unsupported image" }
             // Verify a bounded decode before replacing the previous valid wallpaper.
             decode(temp)?.recycle() ?: error("Unsupported image")
-            check(temp.renameTo(file))
+            val atomic=android.util.AtomicFile(file)
+            var output:java.io.FileOutputStream?=null
+            try {
+                output=atomic.startWrite()
+                temp.inputStream().use {it.copyTo(output)}
+                atomic.finishWrite(output)
+            } catch(error:Exception) {atomic.failWrite(output);throw error}
             withContext(Dispatchers.Main) { revision++ }
         } finally { temp.delete() }
     }
@@ -57,6 +63,7 @@ internal class WallpaperStore(private val context:Context) {
     private fun decode(source:File):Bitmap? {
         if(Build.VERSION.SDK_INT>=28) {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(source)) { decoder, info, _ ->
+                require(info.size.width in 1..30000 && info.size.height in 1..30000) {"Unsupported image dimensions"}
                 val scale=(1440f/maxOf(info.size.width,info.size.height)).coerceAtMost(1f)
                 decoder.setTargetSize((info.size.width*scale).roundToInt().coerceAtLeast(1),(info.size.height*scale).roundToInt().coerceAtLeast(1))
                 decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
@@ -64,6 +71,7 @@ internal class WallpaperStore(private val context:Context) {
         }
         val options=BitmapFactory.Options().apply { inJustDecodeBounds=true }
         BitmapFactory.decodeFile(source.path,options)
+        require(options.outWidth in 1..30000 && options.outHeight in 1..30000) {"Unsupported image dimensions"}
         var sample=1
         while(maxOf(options.outWidth,options.outHeight)/sample>1440) sample*=2
         val bitmap=BitmapFactory.decodeFile(source.path,BitmapFactory.Options().apply { inSampleSize=sample }) ?: return null
@@ -83,7 +91,7 @@ internal class WallpaperStore(private val context:Context) {
 internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSettings) {
     val frame=LocalDockWallpaper.current
     var standalone by remember(store) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(store.revision,frame) {if(frame==null)standalone=store.load()}
+    LaunchedEffect(store.revision,frame) {standalone=store.load()}
     val original=frame?.original ?: standalone
     val radius=if(home) 0 else s.drawerBlur
     var blurred by remember { mutableStateOf<Bitmap?>(null) }
@@ -117,4 +125,14 @@ internal fun WallpaperBackground(store:WallpaperStore,home:Boolean,s:LauncherSet
         if(photo!=null) Image(photo.asImageBitmap(),contentDescription=null,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=if(home)s.homeDim else s.drawerDim)))
     }
+}
+
+
+@Composable
+internal fun WallpaperPreview(store:WallpaperStore) {
+    var bitmap by remember(store) {mutableStateOf<Bitmap?>(null)}
+    LaunchedEffect(store.revision) {bitmap=store.load()}
+    val image=bitmap
+    androidx.compose.material3.Text(if(image==null)"پس‌زمینهٔ پیش‌فرض فعال است" else "تصویر شخصی ذخیره شده؛ پس از انتخاب، خانه باز می‌شود.")
+    if(image!=null)Image(image.asImageBitmap(),"پیش‌نمایش پس‌زمینه",modifier=Modifier.fillMaxWidth().height(160.dp),contentScale=ContentScale.Crop)
 }

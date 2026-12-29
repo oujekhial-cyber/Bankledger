@@ -46,13 +46,26 @@ class MainActivity : ComponentActivity() {
     private lateinit var wallpaperStore: WallpaperStore
     private var wallpaperBusy by mutableStateOf(false)
     private var pendingImport by mutableStateOf<LauncherSettings?>(null)
-    private val wallpaperPicker=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
-        if(uri!=null) lifecycleScope.launch {
+    private fun acceptWallpaper(uri:android.net.Uri?) {
+        if(uri==null)return
+        lifecycleScope.launch {
             wallpaperBusy=true
-            try {wallpaperStore.importImage(uri)}
-            catch(e:kotlinx.coroutines.CancellationException) {throw e}
-            catch(_:Exception) {Toast.makeText(this@MainActivity,"عکس قابل خواندن نیست یا بزرگ‌تر از ۲۰ مگابایت است",Toast.LENGTH_LONG).show()}
+            try {
+                wallpaperStore.importImage(uri)
+                homeSignal++
+                Toast.makeText(this@MainActivity,"پس‌زمینه اعمال شد",Toast.LENGTH_SHORT).show()
+            } catch(e:kotlinx.coroutines.CancellationException) {throw e}
+              catch(_:Exception) {Toast.makeText(this@MainActivity,"عکس خوانده نشد؛ تصویر قبلی حفظ شد. از انتخابگر فایل‌ها یک تصویر تا ۲۰ مگابایت انتخاب کنید.",Toast.LENGTH_LONG).show()}
             finally {wallpaperBusy=false}
+        }
+    }
+    private val wallpaperPicker=registerForActivityResult(ActivityResultContracts.OpenDocument(),::acceptWallpaper)
+    private val photoPicker=registerForActivityResult(ActivityResultContracts.PickVisualMedia(),::acceptWallpaper)
+    private fun chooseWallpaper() {
+        try {photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))}
+        catch(_:android.content.ActivityNotFoundException) {
+            try {wallpaperPicker.launch(arrayOf("image/*"))}
+            catch(_:Exception) {Toast.makeText(this,"انتخابگر عکس روی دستگاه موجود نیست",Toast.LENGTH_LONG).show()}
         }
     }
     private var passwordRequest by mutableStateOf<BackupPasswordRequest?>(null)
@@ -286,6 +299,9 @@ class MainActivity : ComponentActivity() {
         val handoff=remember {DrawerDragController()}
         var handoffOrigin by remember {mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)}
         var settings by rememberSaveable { mutableStateOf(false) }
+        var manageDock by remember {mutableStateOf(false)}
+        var settingsDockFolder by remember {mutableStateOf<String?>(null)}
+        var editHomeSignal by remember {mutableIntStateOf(0)}
         var settingsSection by remember {mutableIntStateOf(-1)}
         var smartSearch by remember {mutableStateOf(false)}
         var searchRequest by rememberSaveable { mutableIntStateOf(0) }
@@ -330,7 +346,7 @@ class MainActivity : ComponentActivity() {
                 "manageHome" -> {homeManager=true}
                 "drawerSettings" -> {settingsSection=8;settings=true}
                 "default" -> chooseHome()
-                "wallpaper" -> wallpaperPicker.launch(arrayOf("image/*"))
+                "wallpaper" -> chooseWallpaper()
             }
         }
         SideEffect {
@@ -408,12 +424,18 @@ class MainActivity : ComponentActivity() {
         if(settings) {
             Surface(Modifier.fillMaxSize(),color=Ink) {
                 SettingsScreen(s,settingsStore::update,apps.associate {it.component.flattenToString() to it.label},
-                    iconPacks=remember(refresh){IconPacks.installed(this)},onClose={settings=false},onWallpaper={wallpaperPicker.launch(arrayOf("image/*"))},
+                    iconPacks=remember(refresh){IconPacks.installed(this)},onClose={settings=false},onWallpaper={chooseWallpaper()},
                     onClearWallpaper={wallpaperStore.clear()},onSystemWallpaper={safelyStart(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER),"والپیپر سیستم"))},
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset={onlineWeather.source(false);onlineWeather.allow(false);onlineWeather.manual(true);settingsStore.reset()},
-                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();AppCatalogSnapshot.clear();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)},weatherSource={OnlineWeatherPanel(onlineWeather)},onPrivateExport=::requestPrivateExport,onClearUsage={recent.edit().clear().apply();recentRevision++})
+                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();AppCatalogSnapshot.clear();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)},weatherSource={OnlineWeatherPanel(onlineWeather)},onPrivateExport=::requestPrivateExport,onClearUsage={recent.edit().clear().apply();recentRevision++},onManageDock={manageDock=true},wallpaperPreview={WallpaperPreview(wallpaperStore)})
+                if(manageDock)SettingsTheme(s) {CompositionLocalProvider(LocalDockLanguage provides s.dock.language) {
+                    DockManager(apps,s,workspace,false,{manageDock=false;settings=false;home=true;editHomeSignal++},{manageDock=false;settingsSection=7},{settingsDockFolder=it},{manageDock=false})
+                }}
+                settingsDockFolder?.let {folder ->SettingsTheme(s) {CompositionLocalProvider(LocalDockLanguage provides s.dock.language) {
+                    DockFolderDialog(folder,apps,s,workspace,open,{id ->DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page)?.let {WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,it)}},{settingsDockFolder=null})
+                }}}
             }
         } else {
             Box(Modifier.fillMaxSize().onGloballyPositioned {handoffOrigin=it.positionInRoot()}
@@ -431,7 +453,7 @@ class MainActivity : ComponentActivity() {
                     }
                     LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
-                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome,externalDrag=handoff,smartPanel={pageSurfaces -> SmartPanel(apps,s,drawerUsage,onlineWeather,weatherNow,open,{smartSearch=true},{settingsSection=4;settings=true},pageSurfaces)}) {home=false;searchRequest=0}
+                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome,externalDrag=handoff,editSignal=editHomeSignal,smartPanel={pageSurfaces -> SmartPanel(apps,s,drawerUsage,onlineWeather,weatherNow,open,{smartSearch=true},{settingsSection=4;settings=true},pageSurfaces)}) {home=false;searchRequest=0}
                         else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")},onExternalDrop={id,destination ->
                             val plan=DrawerDrops.plan(settingsStore.value,workspace.snapshot(),id,destination,workspace.page,apps.map {it.component.flattenToString()}.toSet())
                             val saved=plan!=null && WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)

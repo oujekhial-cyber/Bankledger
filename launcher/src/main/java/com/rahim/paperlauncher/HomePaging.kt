@@ -66,7 +66,7 @@ internal fun HomePageDots(pager:PagerState,motion:LauncherMotion,onSelect:(Int)-
     Row(Modifier.testTag("home-page-dots"),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
         repeat(pager.pageCount) {page ->
             val weight=HomePaging.weight(position,page)
-            Box(Modifier.size(48.dp).selectable(selected=pager.settledPage==page,role=Role.Tab,onClick={onSelect(page)})
+            Box(Modifier.width(20.dp).height(36.dp).selectable(selected=pager.settledPage==page,role=Role.Tab,onClick={onSelect(page)})
                 .semantics {contentDescription="صفحهٔ ${page+1} از ${pager.pageCount}"}.testTag("home-page-dot-$page"),contentAlignment=Alignment.Center) {
                 Box(Modifier.size(6.dp).graphicsLayer {
                     scaleX=1f+weight*.5f;scaleY=scaleX;alpha=.35f+.65f*weight

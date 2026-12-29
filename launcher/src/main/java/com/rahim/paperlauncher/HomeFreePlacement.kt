@@ -86,7 +86,7 @@ internal fun HomeFreeShortcuts(apps:List<AppEntry>,s:LauncherSettings,workspace:
             Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {IntOffset(position.x.roundToInt(),position.y.roundToInt())}
                 .size(cellWidth.dp,height.dp).testTag("home-free:$id")
                 .onGloballyPositioned {drag?.homeCells?.set(id,it.boundsInRoot())}
-                .graphicsLayer {alpha=if(drag?.hiddenHomeId==id || hiddenExternalId==id)0f else 1f}) {
+                .graphicsLayer {alpha=if(drag?.hiddenHomeId==id || drag?.folderPreviewTarget==id || hiddenExternalId==id)0f else 1f}) {
                 AppCard(app,s.copy(cardHeight=height.roundToInt()),surfaces,onOpen,onMenu,home=true,
                     allowMenu=drag==null || s.homeLocked,accessibleMenu=drag!=null && !s.homeLocked)
             }

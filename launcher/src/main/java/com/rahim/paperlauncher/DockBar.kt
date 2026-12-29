@@ -108,7 +108,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
         if(!preview && config.enabled && (editing || acceptExternalDrop))Box(Modifier.fillMaxWidth().height(72.dp).testTag("dock-empty-drop")
             .onGloballyPositioned {drag?.dockBounds=it.boundsInRoot()},contentAlignment=Alignment.Center) {
             if(acceptExternalDrop)Text(dockText(if(config.locked)"داک قفل است" else "داک خالی — آیکون را اینجا رها کنید"))
-            else TextButton(onClick={manager=true}){Text(dockText("میان‌بر را اینجا رها کنید / مدیریت داک خالی"))}
+            else Text(dockText("میان‌بر را اینجا رها کنید"))
         }
         if(manager)DockManager(apps,settings,workspace,editing,{onEditingChange(!editing)},onSettings,{folderKey=it},{manager=false})
         folderKey?.let {DockFolderDialog(it,apps,settings,workspace,onOpen,onToHome,{folderKey=null})}
@@ -123,7 +123,6 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
         }}
     },horizontalAlignment=Alignment.CenterHorizontally) {
         if(!preview)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-            TextButton(modifier=Modifier.testTag("dock-manager"),onClick={manager=true;collapsed=false;interaction++}){Text(dockText("داک ⋯"))}
             if(autoHide)TextButton(modifier=Modifier.testTag("dock-visibility"),onClick={collapsed=!collapsed;interaction++}) {
                 Text(dockText(if(collapsed)"نمایش داک" else "پنهان‌کردن داک"))
             }

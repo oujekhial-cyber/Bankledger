@@ -47,7 +47,7 @@ internal fun HomeShortcutGrid(ids:List<String>,apps:Map<String,AppEntry>,s:Launc
                             }) {
                             if(id!=null && !free) {
                                 Box(Modifier.fillMaxSize().dockPlacement(placements.state(id),signature,duration,placementScope)
-                                    .graphicsLayer {alpha=if(drag?.hiddenHomeId==id || hiddenExternalId==id)0f else 1f}) {
+                                    .graphicsLayer {alpha=if(drag?.hiddenHomeId==id || drag?.folderPreviewTarget==id || hiddenExternalId==id)0f else 1f}) {
                                     AppCard(apps.getValue(id),s,surfaces,onOpen,onMenu,home=true,
                                         allowMenu=!editing && (drag==null || s.homeLocked),accessibleMenu=drag!=null && !s.homeLocked)
                                 }

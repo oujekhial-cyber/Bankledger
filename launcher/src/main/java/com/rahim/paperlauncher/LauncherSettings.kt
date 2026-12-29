@@ -31,7 +31,7 @@ internal data class LauncherSettings(
     val stackedClock: Boolean = true, val showDate: Boolean = true, val clockSeconds: Boolean = false,
     val showStatusBar: Boolean = true, val animations: Boolean = true, val haptics: Boolean = true,
     val portrait: Boolean = false, val rainEnabled: Boolean = true, val rainHome: Boolean = true,
-    val tiltRunoff:Boolean=false,val weatherFps:Int=60, val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=true,
+    val settingsTheme:String="system",val tiltRunoff:Boolean=false,val weatherFps:Int=60, val weather:String="rain",val weatherAmount:Float=.6f,val gentleLightning:Boolean=true,
     val rainApps: Boolean = true, val rainPowerSaver: Boolean = true,
     val dropScale:Float=1.15f, val splashStrength:Float=1.25f, val rainContrast: Float = 1.25f, val intensity: Float = .6f, val speed: Float = 1f, val slant: Float = 0f,
     val swipeUp: String = "apps", val swipeDown: String = "notifications",
@@ -41,7 +41,7 @@ internal data class LauncherSettings(
     val reference: Boolean get() = visualStyle == "reference"
     fun cardPresentation() = this
     fun validated() = copy(typography=typography.validated(),homeGrid=homeGrid.validated(),clock=clock.validated(),notes=notes.validated(),icons=icons.validated(),motion=motion.validated(),drawer=drawer.validated(),dock=dock.validated(),visualStyle=visualStyle.takeIf {it in listOf("reference","classic")} ?: "reference",
-        weatherFps=if(weatherFps<=30)30 else 60,iconGlass=iconGlass.finite(.25f,0f,1f),weather=weather.takeIf {it in weatherModes} ?: "rain",weatherAmount=weatherAmount.finite(.6f,0f,1f),
+        settingsTheme=settingsTheme.takeIf {it in listOf("system","light","dark")} ?: "system",weatherFps=if(weatherFps<=30)30 else 60,iconGlass=iconGlass.finite(.25f,0f,1f),weather=weather.takeIf {it in weatherModes} ?: "rain",weatherAmount=weatherAmount.finite(.6f,0f,1f),
         columns=columns.coerceIn(2,5), cardHeight=cardHeight.coerceIn(52,110),
         iconSize=iconSize.coerceIn(24,56), labelSize=labelSize.coerceIn(9,18), corner=corner.coerceIn(0,28),
         gap=gap.coerceIn(4,20), cardOpacity=cardOpacity.finite(1f,.15f,1f),
@@ -81,7 +81,7 @@ internal class LauncherSettingsStore(context: Context) {
                 .put("showClock",s.showClock).put("clockSize",s.clockSize).put("clock24",s.clock24).put("stackedClock",s.stackedClock)
                 .put("showDate",s.showDate).put("clockSeconds",s.clockSeconds).put("showStatusBar",s.showStatusBar)
                 .put("animations",s.animations).put("haptics",s.haptics).put("portrait",s.portrait)
-                .put("tiltRunoff",s.tiltRunoff).put("weather",s.weather).put("weatherAmount",s.weatherAmount).put("gentleLightning",s.gentleLightning)
+                .put("settingsTheme",s.settingsTheme).put("tiltRunoff",s.tiltRunoff).put("weather",s.weather).put("weatherAmount",s.weatherAmount).put("gentleLightning",s.gentleLightning)
                 .put("rainEnabled",s.rainEnabled).put("rainHome",s.rainHome).put("rainApps",s.rainApps)
                 .put("dropScale",s.dropScale).put("splashStrength",s.splashStrength).put("rainContrast",s.rainContrast).put("rainPowerSaver",s.rainPowerSaver).put("intensity",s.intensity).put("speed",s.speed).put("slant",s.slant)
                 .put("homeGestureVersion",1).put("swipeUp",s.swipeUp).put("swipeDown",s.swipeDown).put("doubleTap",s.doubleTap).put("longPress",s.longPress)
@@ -103,7 +103,7 @@ internal class LauncherSettingsStore(context: Context) {
                 showClock=j.optBoolean("showClock",d.showClock),clockSize=j.optInt("clockSize",d.clockSize),clock24=j.optBoolean("clock24",d.clock24),
                 stackedClock=j.optBoolean("stackedClock",d.stackedClock),showDate=j.optBoolean("showDate",d.showDate),clockSeconds=j.optBoolean("clockSeconds",d.clockSeconds),
                 showStatusBar=j.optBoolean("showStatusBar",d.showStatusBar),animations=j.optBoolean("animations",d.animations),haptics=j.optBoolean("haptics",d.haptics),portrait=j.optBoolean("portrait",d.portrait),
-                tiltRunoff=j.optBoolean("tiltRunoff",false),weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",true),
+                settingsTheme=j.optString("settingsTheme","system"),tiltRunoff=j.optBoolean("tiltRunoff",false),weather=j.optString("weather",d.weather),weatherAmount=j.optDouble("weatherAmount",.6).toFloat(),gentleLightning=j.optBoolean("gentleLightning",true),
                 rainEnabled=j.optBoolean("rainEnabled",d.rainEnabled),rainHome=j.optBoolean("rainHome",d.rainHome),rainApps=j.optBoolean("rainApps",d.rainApps),rainPowerSaver=j.optBoolean("rainPowerSaver",d.rainPowerSaver),
                 dropScale=j.optDouble("dropScale",1.15).toFloat(),splashStrength=j.optDouble("splashStrength",1.25).toFloat(),rainContrast=j.optDouble("rainContrast",1.25).toFloat(),intensity=j.optDouble("intensity",.6).toFloat(),speed=j.optDouble("speed",1.0).toFloat(),slant=j.optDouble("slant",0.0).toFloat(),
                 swipeUp=j.optString("swipeUp",d.swipeUp),swipeDown=if(j.optInt("homeGestureVersion",0)==0 && j.optString("swipeDown","search")=="search" && j.optString("doubleTap","none")=="none")"notifications" else j.optString("swipeDown",d.swipeDown),doubleTap=if(j.optInt("homeGestureVersion",0)==0 && j.optString("swipeDown","search")=="search" && j.optString("doubleTap","none")=="none")"lock" else j.optString("doubleTap",d.doubleTap),longPress=j.optString("longPress",d.longPress),

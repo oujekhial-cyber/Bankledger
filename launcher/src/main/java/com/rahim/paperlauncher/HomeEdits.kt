@@ -7,7 +7,7 @@ internal sealed interface HomeEdit {
     data class Place(val id:String,val slot:Int,val visibleIds:List<String>):HomeEdit
     data class Page(val members:List<String>,val page:Int):HomeEdit
     data class Folder(val members:List<String>,val folder:String):HomeEdit
-    data class Group(val members:List<String>,val id:String,val name:String):HomeEdit
+    data class Group(val members:List<String>,val id:String,val name:String,val position:HomePoint?=null):HomeEdit
     data class Remove(val members:List<String>):HomeEdit
     data object RemoveLastPage:HomeEdit
 }
@@ -69,7 +69,9 @@ internal object HomeEdits {
                 if(w.folders.size>=30 || edit.id.length !in 1..80 || w.folders.any {it.id==edit.id})return null
                 val page=(w.folders.firstOrNull {selected.first() in it.members}?.page ?: w.assignments[selected.first()] ?: 0).coerceIn(0,w.pages-1)
                 val folder=HomeFolder(edit.id,edit.name.trim().take(30).ifEmpty {"پوشه"},page,selected)
-                DockTransferPlan(s,w.copy(assignments=w.assignments+selected.associateWith {page},folders=detached+folder))
+                if(edit.position!=null && !edit.position.valid())return null
+                val settings=if(edit.position==null)s else s.copy(homeGrid=s.homeGrid.copy(freePositions=(s.homeGrid.freePositions-ids)+("home-folder:${edit.id}" to edit.position.clamped())))
+                DockTransferPlan(settings,w.copy(assignments=w.assignments+selected.associateWith {page},folders=detached+folder))
             }
             is HomeEdit.Remove -> DockTransferPlan(s.copy(pinned=s.pinned-ids,homeGrid=s.homeGrid.copy(freePositions=s.homeGrid.freePositions-ids)),w.copy(assignments=w.assignments.filterKeys {it !in ids},folders=detached))
             else -> null

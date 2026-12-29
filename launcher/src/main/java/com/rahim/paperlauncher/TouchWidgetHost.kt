@@ -17,6 +17,7 @@ internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
     // mistake a non-clickable RemoteViews surface for empty wallpaper.
     init {isClickable=true}
     var onVisualBounds:(android.graphics.RectF?)->Unit = {}
+    private val backgroundInk=WidgetBackgroundInk()
     private var lastVisual:android.graphics.RectF?=null
     private val visualListener=android.view.ViewTreeObserver.OnPreDrawListener {
         val next=visualBounds()
@@ -27,25 +28,19 @@ internal class TouchWidgetView(context:Context):AppWidgetHostView(context) {
         super.onAttachedToWindow();lastVisual=null
         viewTreeObserver.addOnPreDrawListener(visualListener)
     }
-    /** Provider content, not host touch padding. No pixel capture or provider-data inspection. */
+    /** Provider content, not host touch padding. Background drawable alpha only; no capture of widget content. */
     internal fun visualBounds():android.graphics.RectF? {
         val result=android.graphics.RectF();var visited=0
         fun visit(view:android.view.View) {
             if(++visited>128 || view.visibility!=VISIBLE || view.alpha<=.01f || view.width<=0 || view.height<=0)return
             val background=view.background
-            val opaqueBackground=background!=null && background.alpha>0 &&
-                !(background is android.graphics.drawable.ColorDrawable && android.graphics.Color.alpha(background.color)==0)
+            val ink=background?.takeIf {it.alpha>0}?.let {backgroundInk.bounds(it,view.width,view.height)}
             val group=view as? android.view.ViewGroup
-            if(opaqueBackground || group==null) {
+            if(ink!=null || group==null) {
                 if(view is android.widget.Space)return
                 val rect=android.graphics.Rect(0,0,view.width,view.height)
                 offsetDescendantRectToMyCoords(view,rect)
-                val measured=android.graphics.RectF(rect)
-                if(opaqueBackground && android.os.Build.VERSION.SDK_INT>=29) {
-                    val inset=background!!.opticalInsets
-                    measured.left+=inset.left;measured.top+=inset.top
-                    measured.right-=inset.right;measured.bottom-=inset.bottom
-                }
+                val measured=ink?.let {android.graphics.RectF(it).apply {offset(rect.left.toFloat(),rect.top.toFloat())}} ?: android.graphics.RectF(rect)
                 if(!measured.isEmpty)result.union(measured)
             } else for(i in 0 until group.childCount)visit(group.getChildAt(i))
         }

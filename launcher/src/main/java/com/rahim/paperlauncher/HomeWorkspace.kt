@@ -28,13 +28,14 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,editing:Boolean,
-    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null,page:Int=workspace.page,onGridPlace:((String,Int,List<String>)->Unit)?=null,hiddenExternalId:String?=null) {
+    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null,page:Int=workspace.page,onGridPlace:((String,Int,List<String>)->Unit)?=null,hiddenExternalId:String?=null,openRequested:String?=null,onRequestedHandled:()->Unit={}) {
     val s=settings.cardPresentation()
     var openFolder by remember {mutableStateOf<String?>(null)}
+    LaunchedEffect(openRequested) {if(openRequested!=null) {openFolder=openRequested;onRequestedHandled()}}
     val appMap=remember(apps){apps.associateBy {it.component.flattenToString()}}
     val memberIds=workspace.folders.flatMap {it.members}.toSet()
     val pinned=s.pinned.filter {it !in memberIds && workspace.pageOf(it)==page && it in appMap}
-    val folders=workspace.folders.filter {it.page==page}
+    val folders=workspace.folders.filter {it.page==page && "home-folder:${it.id}" !in s.homeGrid.freePositions}
     val placements=rememberHomePlacements(pinned)
     val placementScope=rememberCoroutineScope()
     val motion=LocalLauncherMotion.current
@@ -49,9 +50,9 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                 if(s.reference && empty>0) Spacer(Modifier.weight(empty/2f))
                 row.forEach {folder->
                     val key="home:folder:${folder.id}"
-                    DisposableEffect(key){onDispose{surfaces.remove(key)}}
+                    DisposableEffect(key){onDispose{surfaces.remove(key);drag?.homeFolderCells?.remove("home-folder:${folder.id}")}}
                     Column(Modifier.weight(1f).height(s.cardHeight.dp).onGloballyPositioned {c->
-                        val p=c.positionInRoot();surfaces[key]=RainSurface(key,p.x/density,p.y/density,(p.x+c.size.width)/density,(p.y+c.size.height)/density,s.corner.toFloat())
+                        drag?.homeFolderCells?.set("home-folder:${folder.id}",c.boundsInRoot());val p=c.positionInRoot();surfaces[key]=RainSurface(key,p.x/density,p.y/density,(p.x+c.size.width)/density,(p.y+c.size.height)/density,s.corner.toFloat())
                     }.dockDraggable(drag,DockDragItem("home-folder:"+folder.id,false,folder.name),editing && !s.homeLocked && !s.dock.locked)
                         .background(accentColor(s.palette).copy(alpha=.22f),RoundedCornerShape(s.corner.dp))
                         .combinedClickable(onClick={openFolder=folder.id},onLongClick=if(editing)null else ({openFolder=folder.id})).padding(6.dp),
@@ -92,7 +93,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
                         }) {
                         Box(Modifier.fillMaxWidth()
                             .dockPlacement(placements.state(id),pinned,placementDuration,placementScope)
-                            .graphicsLayer {alpha=if(drag?.hiddenHomeId==id || hiddenExternalId==id)0f else 1f}) {
+                            .graphicsLayer {alpha=if(drag?.hiddenHomeId==id || drag?.folderPreviewTarget==id || hiddenExternalId==id)0f else 1f}) {
                             if(id in s.homeGrid.freePositions)Spacer(Modifier.height(s.cardHeight.dp))
                             else AppCard(appMap.getValue(id),s,surfaces,onOpen,onMenu,home=true,
                                 allowMenu=!editing && (drag==null || s.homeLocked),accessibleMenu=drag!=null && !s.homeLocked)

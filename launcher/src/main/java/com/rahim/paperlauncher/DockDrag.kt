@@ -24,6 +24,9 @@ internal class DockDragController {
     var dockBounds=Rect.Zero
     val cells=mutableMapOf<String,Rect>()
     val homeCells=mutableMapOf<String,Rect>()
+    val homeFolderCells=mutableMapOf<String,Rect>()
+    var folderCommitted=false
+    var folderPreviewTarget by mutableStateOf<String?>(null)
     var homeFreeOrder:List<String> = emptyList()
     var homeSlotItems:List<String> = emptyList()
     val homeSlots=mutableMapOf<Int,Rect>()
@@ -40,14 +43,14 @@ internal class DockDragController {
     var onDrop:(DockDragItem,Offset)->Unit = {_,_->}
     var onHold:(DockDragItem)->Unit = {}
     fun begin(payload:DockDragItem,point:Offset) {
-        homeFlight=null;item=payload;position=point
+        homeFlight=null;folderCommitted=false;item=payload;position=point
         homeSource=if(payload.fromDock)cells[payload.id] else homeCells[payload.id]
         homeGrab=homeSource?.let {point-it.topLeft} ?: Offset.Zero
     }
     fun move(delta:Offset) {position+=delta}
     fun cancel() {
         val payload=item;val source=homeSource;val from=homePreview()
-        if(payload!=null && source!=null && from!=null)homeFlight=HomeDragFlight(++flightSerial,payload,from,source)
+        if(!folderCommitted && payload!=null && source!=null && from!=null)homeFlight=HomeDragFlight(++flightSerial,payload,from,source)
         item=null;homeSource=null
     }
     fun finish() {val payload=item ?: return;try {onDrop(payload,position)} finally {cancel()}}

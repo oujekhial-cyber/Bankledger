@@ -32,7 +32,14 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {},weatherSource:@Composable ()->Unit = {},onPrivateExport:()->Unit={},onClearUsage:()->Unit={}) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {},weatherSource:@Composable ()->Unit = {},onPrivateExport:()->Unit={},onClearUsage:()->Unit={},onManageDock:()->Unit={},wallpaperPreview:@Composable ()->Unit={}) {
+    SettingsTheme(s) {SettingsContent(s=s,onChange=onChange,appNames=appNames,iconPacks=iconPacks,onClose=onClose,onWallpaper=onWallpaper,onClearWallpaper=onClearWallpaper,onSystemWallpaper=onSystemWallpaper,onDefaultHome=onDefaultHome,onInstallUpdate=onInstallUpdate,onDownloadUpdates=onDownloadUpdates,onPreviewRain=onPreviewRain,onExport=onExport,onImport=onImport,onReset=onReset,initialSection=initialSection,onManageHome=onManageHome,onEditNote=onEditNote,onCustomizeIcon=onCustomizeIcon,onClearIconCache=onClearIconCache,dockPreview=dockPreview,weatherSource=weatherSource,onPrivateExport=onPrivateExport,onClearUsage=onClearUsage,onManageDock=onManageDock,wallpaperPreview=wallpaperPreview)}
+}
+
+@Composable
+private fun SettingsContent(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
+    onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {},weatherSource:@Composable ()->Unit = {},onPrivateExport:()->Unit={},onClearUsage:()->Unit={},onManageDock:()->Unit={},wallpaperPreview:@Composable ()->Unit={}) {
     var section by rememberSaveable { mutableIntStateOf(initialSection) }
     var typeStudio by remember {mutableStateOf(false)}
     if(typeStudio) TypographyStudio(s,onChange) {typeStudio=false}
@@ -45,18 +52,20 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
         Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if(section<0) "تنظیمات لانچر" else sections[section],style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-                Text("FasaLauncher / PERSONAL SPACE",style=MaterialTheme.typography.labelSmall,color=accentColor(s.palette))
+                Text("FasaLauncher / PERSONAL SPACE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             }
             TextButton(onClick={if(section>=0)section=-1 else onClose()}) {Text(if(section>=0)"دسته‌ها" else "بستن")}
         }
         if(section<0) {
             LazyColumn(Modifier.testTag("settings-categories").weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)) {
                 item("overview") {
-                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(accentColor(s.palette).copy(alpha=.22f),Color(0xFF202333))),RoundedCornerShape(16.dp)).padding(18.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha=.22f),MaterialTheme.colorScheme.surfaceContainerHigh)),RoundedCornerShape(16.dp)).padding(18.dp)) {
                         Text("خانه، به سبک شما",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         Text("${s.columns} ستون · ${s.pinned.size} میان‌بر · Android ${android.os.Build.VERSION.RELEASE}")
-                        Text("FasaLauncher · شخصی‌سازی خانه، برنامه‌ها و حرکات",color=accentColor(s.palette),style=MaterialTheme.typography.bodySmall)
+                        Text("FasaLauncher · شخصی‌سازی خانه، برنامه‌ها و حرکات",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(12.dp))
+                        SettingChoices("پوستهٔ تنظیمات",s.settingsTheme,listOf("system" to "همراه سیستم","light" to "روز","dark" to "شب")) {onChange(s.copy(settingsTheme=it))}
                     }
                 }
                 item("search") {OutlinedTextField(value=search,onValueChange={search=it},singleLine=true,label={Text("پیداکردن دستهٔ تنظیمات")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp))}
@@ -65,8 +74,8 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                 itemsIndexed(matches,key={_,index->index}) {_,index->
                     Surface(onClick={section=index},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.fillMaxWidth()) {
                         ListItem(headlineContent={Text(sections[index],fontWeight=FontWeight.Medium)},supportingContent={Text(descriptions[index],style=MaterialTheme.typography.bodySmall)},
-                            leadingContent={Surface(color=accentColor(s.palette).copy(alpha=.13f),shape=RoundedCornerShape(10.dp)) {
-                                SettingsGlyph(index,accentColor(s.palette),Modifier.padding(12.dp))
+                            leadingContent={Surface(color=MaterialTheme.colorScheme.primary.copy(alpha=.13f),shape=RoundedCornerShape(10.dp)) {
+                                SettingsGlyph(index,MaterialTheme.colorScheme.primary,Modifier.padding(12.dp))
                             }},trailingContent={Text("‹",style=MaterialTheme.typography.headlineSmall)},colors=ListItemDefaults.colors(containerColor=Color.Transparent))
                     }
                 }
@@ -100,6 +109,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                     1 -> {
                         SettingTitle("تصویر پس‌زمینه")
+                        wallpaperPreview()
                         Text("انتخاب عکس فقط پس‌زمینهٔ این لانچر را تغییر می‌دهد؛ به دسترسی گالری عمومی نیاز ندارد.")
                         Button(onClick=onWallpaper) { Text("انتخاب عکس از فایل‌ها") }
                         OutlinedButton(onClick=onClearWallpaper) { Text("حذف عکس و بازگشت به پس‌زمینهٔ اصلی") }
@@ -163,7 +173,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     3 -> {
                         SettingTitle("خانه و حرکات لمسی")
                         Text("نگه‌داشتن فضای خالی همیشه منوی خانه را باز می‌کند. نگه‌داشتن خود ویجت: قاب ویرایش؛ کشیدن قاب: جابه‌جایی؛ کشیدن دستگیرهٔ گوشه: تغییر اندازه در محدودهٔ مجاز سازنده.")
-                        Text("سوایپ عمودی روی خانه و میان‌برها، دو ضربه فقط روی ساعت و فضای خالی؛ این حرکات با لمس عادی و پیمایش داخل ویجت‌ها تداخل ندارند. نگه‌داشتن برنامه منوی همان برنامه را باز می‌کند.")
+                        Text("سوایپ عمودی روی خانه و میان‌برها، دو ضربه فقط روی فضای خالی؛ این حرکات با لمس عادی و پیمایش داخل ویجت‌ها تداخل ندارند. نگه‌داشتن برنامه منوی همان برنامه را باز می‌کند.")
                         val actions=gestureActions.map { it to actionLabels.getValue(it) }
                         SettingChoices("کشیدن به بالا",s.swipeUp,actions) { onChange(s.copy(swipeUp=it)) }
                         SettingChoices("کشیدن به پایین",s.swipeDown,actions) { onChange(s.copy(swipeDown=it)) }
@@ -288,6 +298,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         CompositionLocalProvider(LocalDockLanguage provides s.dock.language,
                             LocalLayoutDirection provides if(s.dock.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
                         SettingTitle("داک مستقل")
+                        FilledTonalButton(onClick=onManageDock,modifier=Modifier.testTag("dock-manager")){Text(dockText("مدیریت میان‌برها و پوشه‌های داک"))}
                         SettingChoices("زبان داک",s.dock.language,listOf("fa" to "فارسی","en" to "English")) {onChange(s.copy(dock=s.dock.copy(language=it)))}
                         Text(dockText("تغییرات بلافاصله ذخیره می‌شوند؛ میان‌برها با مخفی‌کردن داک حذف نمی‌شوند."))
                         SettingToggle("نمایش داک",s.dock.enabled) {onChange(s.copy(dock=s.dock.copy(enabled=it)))}
