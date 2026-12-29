@@ -1,5 +1,8 @@
 package com.rahim.paperlauncher
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.geometry.Offset
+import java.util.UUID
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -63,7 +66,8 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     val d=settings.drawer
     CompositionLocalProvider(LocalDockLanguage provides d.language,
         LocalLayoutDirection provides if(d.language=="en")LayoutDirection.Ltr else LayoutDirection.Rtl) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    var rootOrigin by remember {mutableStateOf(Offset.Zero)}
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned {rootOrigin=it.positionInRoot()}) {
     val availableWidth=maxWidth.value
     val focus=remember {FocusRequester()}
     var expanded by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf(false)}
@@ -71,12 +75,35 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     var quick by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf("all")}
     var newFolder by remember {mutableStateOf(false)}
     var openFolder by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf<String?>(null)}
-    val showSearch=d.searchBar || searchRequest>0 || query.isNotEmpty() || expanded
+    var organizing by androidx.compose.runtime.saveable.rememberSaveable {mutableStateOf(false)}
+    var organizeApp by remember {mutableStateOf<AppEntry?>(null)}
+    var editError by remember {mutableStateOf<String?>(null)}
+    val drag=remember {DrawerDragController()}
+    val latestSettings by rememberUpdatedState(settings)
+    val latestApps by rememberUpdatedState(apps)
+    val latestChange by rememberUpdatedState(onChange)
+    val groupName=drawerText("پوشه")
+    fun commit(edit:DrawerEdit) {
+        val current=latestSettings
+        val result=DrawerEdits.apply(current.drawer,edit,latestApps.map {it.component.flattenToString()}.toSet(),current.hidden)
+        if(result.error!=null)editError=result.error
+        else if(result.settings!=current.drawer)latestChange(current.copy(drawer=result.settings))
+    }
+    SideEffect {drag.onDrop={item,target ->
+        when {
+            item.target.kind==DrawerTargetKind.APP && target.kind==DrawerTargetKind.FOLDER -> commit(DrawerEdit.Assign(item.target.id,target.id))
+            item.target.kind==DrawerTargetKind.APP && target.kind==DrawerTargetKind.APP -> commit(DrawerEdit.Group(item.target.id,target.id,UUID.randomUUID().toString(),groupName))
+            item.target.kind==DrawerTargetKind.FOLDER && target.kind==DrawerTargetKind.FOLDER -> commit(DrawerEdit.ReorderFolder(item.target.id,target.id))
+        }
+    }}
+    BackHandler(enabled=organizing && openFolder==null && organizeApp==null) {organizing=false;drag.cancel()}
+    val showSearch=!organizing && (d.searchBar || searchRequest>0 || query.isNotEmpty() || expanded)
     val state=rememberLazyListState()
     val scope=rememberCoroutineScope()
+    DrawerDragLifecycle(drag,organizing && openFolder==null && organizeApp==null,state)
     val byId=remember(apps) {apps.associateBy {it.component.flattenToString()}}
     val catalog=remember(apps) {apps.map {DrawerItem(it.component.flattenToString(),it.label,it.installedAt,it.category)}}
-    val activeCategory=if(d.categories)category else "all"
+    val activeCategory=if(d.categories && !organizing)category else "all"
     val selected=remember(catalog,settings.hidden,query,d,usage,activeCategory,quick) {
         DrawerCatalog.select(catalog,settings.hidden,query,d,usage,activeCategory,quick)
     }
@@ -95,26 +122,31 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
     val folderRows=(folders.size+columns-1)/columns
     val offsets=sectionOffsets(groups.values.map {it.size},columns).map {it+folderRows}
     LaunchedEffect(showSearch,searchRequest) {if(showSearch && (searchRequest>0 || expanded))focus.requestFocus()}
-    LaunchedEffect(query,d.sort,d.layout,activeCategory,quick) {state.scrollToItem(0)}
+    LaunchedEffect(query,d.sort,d.layout,activeCategory,quick) {drag.cancel();state.scrollToItem(0)}
+    LaunchedEffect(settings.hidden,openFolder,organizeApp) {drag.cancel()}
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),verticalAlignment=Alignment.CenterVertically) {
-            listOf("all" to "همه","recent" to "اخیر","frequent" to "پرتکرار").forEach {(id,title)->
+            TextButton(onClick={organizing=!organizing;drag.cancel();onQuery("");quick="all";category="all"},modifier=Modifier.testTag("drawer-organize")) {
+                Text(drawerText(if(organizing)"پایان چیدمان" else "چیدمان پوشه‌ها"))
+            }
+            if(!organizing)listOf("all" to "همه","recent" to "اخیر","frequent" to "پرتکرار").forEach {(id,title)->
                 FilterChip(selected=quick==id,onClick={quick=id},label={Text(drawerText(title))},modifier=Modifier.testTag("drawer-quick:$id").padding(horizontal=3.dp))
             }
-            TextButton(onClick={onChange(settings.copy(drawer=d.copy(layout=if(d.layout=="grid")"list" else "grid")))},modifier=Modifier.testTag("drawer-layout")) {
+            TextButton(enabled=!organizing,onClick={onChange(settings.copy(drawer=d.copy(layout=if(d.layout=="grid")"list" else "grid")))},modifier=Modifier.testTag("drawer-layout")) {
                 Text(drawerText(if(d.layout=="grid")"نمای فهرستی" else "نمای شبکه‌ای"))
             }
             TextButton(enabled=d.folders.size<20,onClick={newFolder=true},modifier=Modifier.testTag("drawer-new-folder")){Text(drawerText("پوشهٔ جدید"))}
-            TextButton(onClick=onSettings,modifier=Modifier.testTag("drawer-settings")){Text(drawerText("تنظیمات فهرست"))}
-            if(!showSearch)TextButton(onClick={expanded=true}){Text(drawerText("جستجو"))}
+            TextButton(enabled=!organizing,onClick=onSettings,modifier=Modifier.testTag("drawer-settings")){Text(drawerText("تنظیمات فهرست"))}
+            if(!showSearch && !organizing)TextButton(onClick={expanded=true}){Text(drawerText("جستجو"))}
         }
-        if(d.categories)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        if(organizing)Text(drawerText("نگه دارید و بکشید: برنامه روی پوشه برای افزودن، برنامه روی برنامه برای پوشهٔ تازه؛ برای گزینه‌های بدون کشیدن ضربه بزنید."),style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(horizontal=14.dp))
+        if(d.categories && !organizing)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
             DrawerCatalog.categories.forEach {id ->
                 FilterChip(selected=activeCategory==id,onClick={category=id},label={Text(drawerText(drawerCategoryTitle(id)))},modifier=Modifier.testTag("drawer-category:$id").padding(horizontal=3.dp))
             }
         }
         if(quick!="all" || d.sort in listOf("recent","frequent"))Text(drawerText("اخیر و پرتکرار فقط بر اساس اجرا از همین لانچر است؛ دسترسی مصرف سیستم درخواست نمی‌شود."),style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(horizontal=14.dp))
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {drag.viewport=it.boundsInRoot()}) {
             LazyColumn(state=state,modifier=Modifier.fillMaxSize().testTag("apps-list").absolutePadding(right=if(rail)40.dp else 0.dp),
                 contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(d.gap.dp)) {
                 folders.chunked(columns).forEach {row -> item("drawer-folder-row:"+row.first().id) {
@@ -123,13 +155,16 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                             val key="drawer:folder:"+folder.id
                             val density=LocalDensity.current.density
                             DisposableEffect(key) {onDispose {surfaces.remove(key)}}
+                            val target=DrawerTarget(DrawerTargetKind.FOLDER,folder.id)
                             Column(Modifier.weight(1f).height(s.cardHeight.dp).testTag("drawer-folder:"+folder.id)
+                                .drawerTarget(drag,target).drawerDragFeedback(drag,target,organizing)
+                                .drawerDraggable(drag,DrawerDragItem(target,folder.name),organizing)
                                 .onGloballyPositioned {coordinates ->
                                     val b=coordinates.boundsInRoot()
                                     if(b.width>0f && b.height>0f)surfaces[key]=RainSurface(key,b.left/density,b.top/density,b.right/density,b.bottom/density,s.corner.toFloat())
                                     else surfaces.remove(key)
                                 }.background(accentColor(s.palette).copy(alpha=.22f),RoundedCornerShape(s.corner.dp))
-                                .combinedClickable(onClick={openFolder=folder.id},onLongClick={openFolder=folder.id}).padding(6.dp),
+                                .combinedClickable(onClick={openFolder=folder.id},onLongClick=if(organizing)null else ({openFolder=folder.id})).padding(6.dp),
                                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                                 Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                                     folder.members.filterNot {it in settings.hidden}.mapNotNull {byId[it]}.take(3).forEach {Image(it.icon.asImageBitmap(),null,Modifier.size(20.dp))}
@@ -146,7 +181,13 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(d.gap.dp)) {
                             val empty=columns-row.size
                             if(s.reference && empty>0)Spacer(Modifier.weight(empty/2f))
-                            row.forEach {app -> Box(Modifier.weight(1f)) {AppCard(app,s,surfaces,onOpen,onMenu)}}
+                            row.forEach {app ->
+                                val target=DrawerTarget(DrawerTargetKind.APP,app.component.flattenToString())
+                                Box(Modifier.weight(1f).drawerTarget(drag,target).drawerDragFeedback(drag,target,organizing)
+                                    .drawerDraggable(drag,DrawerDragItem(target,app.label),organizing)) {
+                                    AppCard(app,s,surfaces,{if(organizing)organizeApp=it else onOpen(it)},onMenu,allowMenu=!organizing)
+                                }
+                            }
                             if(s.reference && empty>0)Spacer(Modifier.weight(empty/2f))
                             if(!s.reference)repeat(empty) {Spacer(Modifier.weight(1f))}
                         }
@@ -160,6 +201,9 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
             modifier=Modifier.fillMaxWidth().padding(12.dp).focusRequester(focus).testTag("drawer-search"),shape=RoundedCornerShape(24.dp),
             trailingIcon={if(query.isNotEmpty())TextButton(onClick={onQuery("")}){Text(drawerText("پاک‌کردن"))}})
     }
+    DrawerDragGhost(drag,rootOrigin,byId)
+    organizeApp?.let {app -> DrawerAppOrganizer(app,settings,::commit,{organizeApp=null})}
+    editError?.let {message -> AlertDialog(onDismissRequest={editError=null},title={Text(drawerText("تغییر انجام نشد"))},text={Text(drawerText(message))},confirmButton={TextButton(onClick={editError=null}){Text(drawerText("بستن"))}})}
     if(newFolder)NewDrawerFolder(settings,onChange,{openFolder=it},{newFolder=false})
     openFolder?.let {DrawerFolderDialog(it,apps,settings,onChange,onOpen,onMenu,{openFolder=null})}
     }

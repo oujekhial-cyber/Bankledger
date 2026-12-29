@@ -55,7 +55,7 @@ class DrawerAndroidTest {
                 var settings by remember {mutableStateOf(latest)}
                 MaterialTheme {AppsScreen(fixture(),settings,remember {mutableStateMapOf()},"",{},0,{}, {},onChange={settings=it;latest=it})}
             }}
-            compose.onNodeWithTag("drawer-layout").performClick()
+            compose.onNodeWithTag("drawer-layout").performScrollTo().performClick()
             compose.runOnIdle {assertEquals("list",latest.drawer.layout);assertEquals(3,latest.columns)}
             compose.onNodeWithTag("drawer-new-folder").performScrollTo().performClick()
             compose.onNodeWithTag("drawer-new-folder-name").performTextInput("Work")
@@ -65,4 +65,65 @@ class DrawerAndroidTest {
             compose.onNodeWithTag("drawer-folder:"+latest.drawer.folders.single().id).assertExists()
         } finally {scenario.close()}
     }
+    private fun drag(sourceTag:String,targetTag:String) {
+        compose.onNodeWithTag(sourceTag).performScrollTo()
+        val source=compose.onNodeWithTag(sourceTag).fetchSemanticsNode().boundsInRoot
+        val target=compose.onNodeWithTag(targetTag).fetchSemanticsNode().boundsInRoot.center
+        compose.onNodeWithTag(sourceTag).performTouchInput {
+            down(center);advanceEventTime(800);moveTo(center+target-source.center,600);up()
+        }
+        compose.waitForIdle()
+    }
+    private fun exerciseFolderDrag(language:String) {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val apps=fixture();val ids=apps.map {it.component.flattenToString()}
+        var latest=LauncherSettings(drawer=DrawerSettings(language=language,alphabet=false,rail=false,
+            folders=listOf(DrawerFolder("one","One",listOf(ids[0])),DrawerFolder("two","Two",emptyList()))))
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
+        try {
+            scenario.onActivity {activity -> activity.setContent {
+                var settings by remember {mutableStateOf(latest)}
+                MaterialTheme {AppsScreen(apps,settings,remember {mutableStateMapOf()},"",{},0,{}, {},onChange={settings=it;latest=it})}
+            }}
+            compose.onNodeWithTag("drawer-organize").performClick()
+            drag("shortcut:"+ids[1],"drawer-folder:one")
+            compose.runOnIdle {assertEquals(listOf(ids[0],ids[1]),latest.drawer.folders[0].members)}
+            drag("drawer-folder:one","drawer-folder:two")
+            compose.runOnIdle {assertEquals(listOf("two","one"),latest.drawer.folders.map {it.id})}
+            compose.onNodeWithTag("drawer-folder:one").performClick()
+            drag("shortcut:drawer:member:"+ids[0],"shortcut:drawer:member:"+ids[1])
+            compose.runOnIdle {assertEquals(listOf(ids[1],ids[0]),latest.drawer.folders.last().members)}
+            drag("shortcut:drawer:member:"+ids[0],"drawer-extract-target")
+            compose.runOnIdle {assertEquals(listOf(ids[1]),latest.drawer.folders.last().members)}
+            compose.onNodeWithTag("drawer-folder-close").performClick()
+            compose.onNodeWithTag("shortcut:"+ids[0]).assertExists()
+            compose.runOnIdle {assertEquals(latest.drawer,LauncherSettingsStore.decode(LauncherSettingsStore.encode(latest)).drawer)}
+        } finally {scenario.close()}
+    }
+    @Test fun realFolderDragLtrAddsReordersAndExtracts() {exerciseFolderDrag("en")}
+    @Test fun realFolderDragRtlAddsReordersAndExtracts() {exerciseFolderDrag("fa")}
+    @Test fun accessibleButtonsCanReorderExtractAndMoveMembersWithoutDragging() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val apps=fixture();val ids=apps.map {it.component.flattenToString()}
+        var latest=LauncherSettings(drawer=DrawerSettings(language="en",alphabet=false,rail=false,
+            folders=listOf(DrawerFolder("one","One",ids.take(2)),DrawerFolder("two","Two",emptyList()))))
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
+        try {
+            scenario.onActivity {activity -> activity.setContent {
+                var settings by remember {mutableStateOf(latest)}
+                MaterialTheme {AppsScreen(apps,settings,remember {mutableStateMapOf()},"",{},0,{}, {},onChange={settings=it;latest=it})}
+            }}
+            compose.onNodeWithTag("drawer-folder:one").performClick()
+            compose.onNodeWithTag("drawer-member-options:"+ids[0]).performScrollTo().performClick()
+            compose.onNodeWithTag("drawer-member-next").performClick()
+            compose.runOnIdle {assertEquals(listOf(ids[1],ids[0]),latest.drawer.folders.first().members)}
+            compose.onNodeWithTag("drawer-member-options:"+ids[0]).performScrollTo().performClick()
+            compose.onNodeWithTag("drawer-assign:two").performClick()
+            compose.runOnIdle {assertEquals(listOf(ids[0]),latest.drawer.folders.last().members)}
+            compose.onNodeWithTag("drawer-member-options:"+ids[1]).performScrollTo().performClick()
+            compose.onNodeWithTag("drawer-member-extract").performClick()
+            compose.runOnIdle {assertTrue(latest.drawer.folders.first().members.isEmpty())}
+        } finally {scenario.close()}
+    }
+
 }

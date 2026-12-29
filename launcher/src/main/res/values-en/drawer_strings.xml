@@ -58,4 +58,25 @@
     <string name="drawer_text_56" formatted="false">Productivity</string>
     <string name="drawer_text_57" formatted="false">Accessibility</string>
     <string name="drawer_text_58" formatted="false">Other</string>
+    <string name="drawer_edit_0" formatted="false">Organize folders</string>
+    <string name="drawer_edit_1" formatted="false">Done organizing</string>
+    <string name="drawer_edit_2" formatted="false">Hold and drag: app onto folder to add, app onto app to create a folder. Tap for non-drag options.</string>
+    <string name="drawer_edit_3" formatted="false">Change not applied</string>
+    <string name="drawer_edit_4" formatted="false">Close</string>
+    <string name="drawer_edit_5" formatted="false">Folder no longer exists</string>
+    <string name="drawer_edit_6" formatted="false">App is unavailable</string>
+    <string name="drawer_edit_7" formatted="false">Folder is full (64 apps)</string>
+    <string name="drawer_edit_8" formatted="false">Folder membership has changed</string>
+    <string name="drawer_edit_9" formatted="false">Maximum of 20 folders</string>
+    <string name="drawer_edit_10" formatted="false">Rename folder</string>
+    <string name="drawer_edit_11" formatted="false">Hold and drop onto another member to reorder. Drop on the area below to return an app to the drawer.</string>
+    <string name="drawer_edit_12" formatted="false">Return to app drawer</string>
+    <string name="drawer_edit_13" formatted="false">Options</string>
+    <string name="drawer_edit_14" formatted="false">Previous</string>
+    <string name="drawer_edit_15" formatted="false">Next</string>
+    <string name="drawer_edit_16" formatted="false">Move to folder</string>
+    <string name="drawer_edit_17" formatted="false">Create a folder first</string>
+    <string name="drawer_edit_18" formatted="false">App options</string>
+    <string name="drawer_edit_19" formatted="false">Previous folder</string>
+    <string name="drawer_edit_20" formatted="false">Next folder</string>
 </resources>

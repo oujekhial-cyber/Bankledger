@@ -58,4 +58,25 @@
     <string name="drawer_text_56" formatted="false">بهره‌وری</string>
     <string name="drawer_text_57" formatted="false">دسترس‌پذیری</string>
     <string name="drawer_text_58" formatted="false">سایر</string>
+    <string name="drawer_edit_0" formatted="false">چیدمان پوشه‌ها</string>
+    <string name="drawer_edit_1" formatted="false">پایان چیدمان</string>
+    <string name="drawer_edit_2" formatted="false">نگه دارید و بکشید: برنامه روی پوشه برای افزودن، برنامه روی برنامه برای پوشهٔ تازه؛ برای گزینه‌های بدون کشیدن ضربه بزنید.</string>
+    <string name="drawer_edit_3" formatted="false">تغییر انجام نشد</string>
+    <string name="drawer_edit_4" formatted="false">بستن</string>
+    <string name="drawer_edit_5" formatted="false">پوشه دیگر موجود نیست</string>
+    <string name="drawer_edit_6" formatted="false">برنامه در دسترس نیست</string>
+    <string name="drawer_edit_7" formatted="false">پوشه پر است (۶۴ برنامه)</string>
+    <string name="drawer_edit_8" formatted="false">عضو پوشه تغییر کرده است</string>
+    <string name="drawer_edit_9" formatted="false">حداکثر ۲۰ پوشه</string>
+    <string name="drawer_edit_10" formatted="false">تغییر نام پوشه</string>
+    <string name="drawer_edit_11" formatted="false">برای ترتیب اعضا نگه دارید و روی عضو دیگر رها کنید. برای بیرون‌آوردن، روی ناحیهٔ زیر رها کنید.</string>
+    <string name="drawer_edit_12" formatted="false">بازگرداندن به فهرست برنامه‌ها</string>
+    <string name="drawer_edit_13" formatted="false">گزینه‌ها</string>
+    <string name="drawer_edit_14" formatted="false">قبلی</string>
+    <string name="drawer_edit_15" formatted="false">بعدی</string>
+    <string name="drawer_edit_16" formatted="false">انتقال به پوشه</string>
+    <string name="drawer_edit_17" formatted="false">ابتدا یک پوشه بسازید</string>
+    <string name="drawer_edit_18" formatted="false">گزینه‌های برنامه</string>
+    <string name="drawer_edit_19" formatted="false">پوشهٔ قبلی</string>
+    <string name="drawer_edit_20" formatted="false">پوشهٔ بعدی</string>
 </resources>
