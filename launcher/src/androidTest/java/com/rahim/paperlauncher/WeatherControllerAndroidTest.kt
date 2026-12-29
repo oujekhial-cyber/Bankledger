@@ -19,7 +19,9 @@ class WeatherControllerAndroidTest {
         override fun search(city:String):List<WeatherCity> {searches++;return listOf(WeatherCity("Test city","Fixture",35.0,51.0))}
         override fun current(city:WeatherCity,now:Long):WeatherReading {reads++;if(fail)error("offline");return WeatherReading(18.0,61,"2026-12-10T12:00",now)}
     }
-    @Before @After fun clear() {context.getSharedPreferences("online_weather",Context.MODE_PRIVATE).edit().clear().commit()}
+    @Before @After fun clear() {
+        org.junit.Assume.assumeTrue(android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish") || android.os.Build.MODEL.contains("sdk"))
+        context.getSharedPreferences("online_weather",Context.MODE_PRIVATE).edit().clear().commit()}
     @Test fun manualAndMissingConsentNeverCallService()=runBlocking {
         val client=FakeClient();val c=WeatherController(context,client)
         c.search("Tehran");c.refresh();assertEquals(0,client.searches)

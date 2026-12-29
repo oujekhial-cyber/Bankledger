@@ -1,10 +1,10 @@
 package com.rahim.paperlauncher
 
-internal data class HomeProjection(val pins:List<String>,val pages:Int,val assignments:Map<String,Int>,val folders:List<HomeFolder>,val notePages:Map<String,Int>) {
+internal data class HomeProjection(val pins:List<String>,val pages:Int,val assignments:Map<String,Int>,val folders:List<HomeFolder>,val notePages:Map<String,Int>,val gridPositions:Map<String,Int>) {
     companion object {
-        fun of(s:LauncherSettings,w:WorkspaceSnapshot)=HomeProjection(s.pinned,w.pages,w.assignments,w.folders,s.notes.items.associate {it.id to it.page})
+        fun of(s:LauncherSettings,w:WorkspaceSnapshot)=HomeProjection(s.pinned,w.pages,w.assignments,w.folders,s.notes.items.associate {it.id to it.page},s.homeGrid.positions)
     }
-    fun merge(s:LauncherSettings,w:WorkspaceSnapshot)=DockTransferPlan(s.copy(pinned=pins,notes=s.notes.copy(items=s.notes.items.map {it.copy(page=notePages[it.id] ?: it.page)})),
+    fun merge(s:LauncherSettings,w:WorkspaceSnapshot)=DockTransferPlan(s.copy(pinned=pins,homeGrid=s.homeGrid.copy(positions=gridPositions),notes=s.notes.copy(items=s.notes.items.map {it.copy(page=notePages[it.id] ?: it.page)})),
         w.copy(pages=pages,assignments=assignments,folders=folders))
 }
 internal class HomeHistory {

@@ -56,13 +56,19 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
         if(!onTransferPlan(plan))transferError="ثبت پایدار انتقال کامل نشد. برای بازیابی خودکار، لانچر را دوباره باز کنید؛ پشتیبان را نگه دارید."
     }
     fun transferToHome(id:String) {applyTransfer(DockTransfers.toHome(s,workspace.snapshot(),id,workspace.page))}
+    fun placeShortcut(id:String,slot:Int,ids:List<String>) {
+        val edit=HomeEdit.Place(id,slot,ids)
+        if(onHomeEdit!=null) {
+            if(!onHomeEdit(edit))transferError="جابه‌جایی ثبت نشد؛ چیدمان تغییر نکرد."
+        } else HomeEdits.plan(s,workspace.snapshot(),edit)?.let {onChange(it.settings)}
+    }
     SideEffect {
         drag.onDrop=drop@{item,point ->
             if(s.homeLocked && (!item.fromDock || !drag.dockBounds.contains(point)))return@drop
             if(!item.fromDock && drag.homeBounds.contains(point)) {
                 if(s.homeGrid.enabled) {
                     val slot=drag.homeSlots.entries.firstOrNull {it.value.contains(point)}?.key
-                    if(slot!=null)HomeGrid.move(s.homeGrid,drag.homeSlotItems,item.id,slot,s.homeLocked)?.let {onChange(s.copy(homeGrid=it))}
+                    if(slot!=null)placeShortcut(item.id,slot,drag.homeSlotItems)
                     return@drop
                 }
                 val target=drag.homeCells.entries.firstOrNull {it.value.contains(point)}?.key
@@ -117,7 +123,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                 }
             }
             item("workspace") {LauncherScene(workspace.page) {page ->
-                HomeShortcuts(apps,s,workspace,editing && !s.homeLocked && selectedWidget==null && page==workspace.page,surfaces,onChange,onOpen,onMenu,if(page==workspace.page)drag else null,page)
+                HomeShortcuts(apps,s,workspace,editing && !s.homeLocked && selectedWidget==null && page==workspace.page,surfaces,onChange,onOpen,onMenu,if(page==workspace.page)drag else null,page,::placeShortcut)
             }}
             items(s.notes.items.filter {it.page.coerceAtMost(workspace.pages-1)==workspace.page},key={"note:"+it.id}) {note ->
                 NoteWidget(note,s,surfaces,{onEditNote(note.id)})

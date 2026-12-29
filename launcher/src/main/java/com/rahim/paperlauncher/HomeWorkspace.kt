@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspace:WorkspaceStore,editing:Boolean,
-    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null,page:Int=workspace.page) {
+    surfaces:MutableMap<String,RainSurface>,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,drag:DockDragController?=null,page:Int=workspace.page,onGridPlace:((String,Int,List<String>)->Unit)?=null) {
     val s=settings.cardPresentation()
     var openFolder by remember {mutableStateOf<String?>(null)}
     val appMap=remember(apps){apps.associateBy {it.component.flattenToString()}}
@@ -63,7 +63,7 @@ internal fun HomeShortcuts(apps:List<AppEntry>,settings:LauncherSettings,workspa
             }
         }
         if(s.homeGrid.enabled) {
-            HomeShortcutGrid(pinned,appMap,s,editing,surfaces,drag,onChange,onOpen,onMenu)
+            HomeShortcutGrid(pinned,appMap,s,editing,surfaces,drag,onChange,onOpen,onMenu,if(onGridPlace==null)null else ({id,slot -> onGridPlace(id,slot,pinned)}))
         } else pinned.chunked(s.columns).forEachIndexed {rowIndex,row->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(s.gap.dp)) {
                 val empty=s.columns-row.size

@@ -34,4 +34,16 @@ class HomeGridTest {
         assertEquals(s.homeGrid,decoded.homeGrid);assertEquals(s.dock,decoded.dock)
         assertEquals(s.notes,decoded.notes)
     }
+    @Test fun placementParticipatesInJournalHistoryWithoutReplacingTheme() {
+        val s=LauncherSettings(pinned=listOf("a","b"),homeGrid=HomeGridSettings(true,4,4,mapOf("a" to 0,"b" to 1)))
+        val w=WorkspaceSnapshot();val h=HomeHistory()
+        val moved=HomeEdits.plan(s,w,HomeEdit.Place("a",5,s.pinned))!!
+        h.record(DockTransferPlan(s,w),moved)
+        var restored:DockTransferPlan?=null
+        assertTrue(h.apply(moved.settings.copy(typography=LauncherTypography("serif",110)),w,true) {restored=it;true})
+        assertEquals(0,restored!!.settings.homeGrid.positions["a"])
+        assertEquals("serif",restored!!.settings.typography.family)
+        assertTrue(h.canRedo(restored!!.settings,w))
+        assertNull(HomeEdits.plan(s,w.copy(assignments=mapOf("b" to 1)),HomeEdit.Place("a",5,s.pinned)))
+    }
 }

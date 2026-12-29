@@ -1,6 +1,7 @@
 package com.rahim.paperlauncher
 
 internal sealed interface HomeEdit {
+    data class Place(val id:String,val slot:Int,val visibleIds:List<String>):HomeEdit
     data class Page(val members:List<String>,val page:Int):HomeEdit
     data class Folder(val members:List<String>,val folder:String):HomeEdit
     data class Group(val members:List<String>,val id:String,val name:String):HomeEdit
@@ -11,6 +12,14 @@ internal object HomeEdits {
     /** The complete plan is checked before either settings or workspace can be mutated. */
     fun plan(s:LauncherSettings,w:WorkspaceSnapshot,edit:HomeEdit):DockTransferPlan? {
         if(s.homeLocked)return null
+        if(edit is HomeEdit.Place) {
+            if(!s.homeGrid.enabled || edit.visibleIds.isEmpty() || edit.visibleIds.size>64 || edit.id !in edit.visibleIds)return null
+            val page=w.assignments[edit.id] ?: 0
+            val folderMembers=w.folders.flatMap {it.members}.toSet()
+            if(edit.visibleIds.any {it !in s.pinned || it in s.hidden || it in folderMembers || (w.assignments[it] ?: 0)!=page})return null
+            val grid=HomeGrid.move(s.homeGrid,edit.visibleIds,edit.id,edit.slot,s.homeLocked) ?: return null
+            return DockTransferPlan(s.copy(homeGrid=grid),w)
+        }
         if(edit==HomeEdit.RemoveLastPage) {
             if(w.pages<=1)return null
             val pages=w.pages-1
