@@ -146,7 +146,11 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
             }
         }
         if(quick!="all" || d.sort in listOf("recent","frequent"))Text(drawerText("اخیر و پرتکرار فقط بر اساس اجرا از همین لانچر است؛ دسترسی مصرف سیستم درخواست نمی‌شود."),style=MaterialTheme.typography.bodySmall,modifier=Modifier.padding(horizontal=14.dp))
-        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {drag.viewport=it.boundsInRoot()}) {
+        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {drag.viewport=it.boundsInRoot()}
+            .drawerDragArea(drag,organizing && openFolder==null && organizeApp==null) {target ->
+                val label=if(target.kind==DrawerTargetKind.FOLDER)d.folders.firstOrNull {it.id==target.id}?.name else byId[target.id]?.label
+                label?.let {DrawerDragItem(target,it)}
+            }) {
             LazyColumn(state=state,modifier=Modifier.fillMaxSize().testTag("apps-list").absolutePadding(right=if(rail)40.dp else 0.dp),
                 contentPadding=PaddingValues(14.dp),verticalArrangement=Arrangement.spacedBy(d.gap.dp)) {
                 folders.chunked(columns).forEach {row -> item("drawer-folder-row:"+row.first().id) {
@@ -158,7 +162,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                             val target=DrawerTarget(DrawerTargetKind.FOLDER,folder.id)
                             Column(Modifier.weight(1f).height(s.cardHeight.dp).testTag("drawer-folder:"+folder.id)
                                 .drawerTarget(drag,target).drawerDragFeedback(drag,target,organizing)
-                                .drawerDraggable(drag,DrawerDragItem(target,folder.name),organizing)
+
                                 .onGloballyPositioned {coordinates ->
                                     val b=coordinates.boundsInRoot()
                                     if(b.width>0f && b.height>0f)surfaces[key]=RainSurface(key,b.left/density,b.top/density,b.right/density,b.bottom/density,s.corner.toFloat())
@@ -184,7 +188,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                             row.forEach {app ->
                                 val target=DrawerTarget(DrawerTargetKind.APP,app.component.flattenToString())
                                 Box(Modifier.weight(1f).drawerTarget(drag,target).drawerDragFeedback(drag,target,organizing)
-                                    .drawerDraggable(drag,DrawerDragItem(target,app.label),organizing)) {
+                                    ) {
                                     AppCard(app,s,surfaces,{if(organizing)organizeApp=it else onOpen(it)},onMenu,allowMenu=!organizing)
                                 }
                             }

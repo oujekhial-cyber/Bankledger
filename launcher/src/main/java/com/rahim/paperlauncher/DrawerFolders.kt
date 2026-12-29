@@ -74,12 +74,14 @@ internal fun DrawerFolderDialog(id:String,apps:List<AppEntry>,s:LauncherSettings
                     val members=folder.members.filterNot {it in s.hidden}.mapNotNull {byId[it]}
                     val localSurfaces=remember {mutableStateMapOf<String,RainSurface>()}
                     LazyColumn(state=state,modifier=Modifier.weight(1f).fillMaxWidth().testTag("drawer-members")
-                        .onGloballyPositioned {drag.viewport=it.boundsInRoot()},verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=8.dp)) {
+                        .onGloballyPositioned {drag.viewport=it.boundsInRoot()}
+                        .drawerDragArea(drag,!picker && !rename && !deleting && selected==null && error==null) {target ->
+                            byId[target.id]?.let {DrawerDragItem(target,it.label)}
+                        },verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=8.dp)) {
                         if(members.isEmpty())item {Text(drawerText("پوشه خالی است یا اعضای آن فعلاً در دسترس نیستند."))}
                         items(members,key={it.component.flattenToString()}) {app ->
                             val target=DrawerTarget(DrawerTargetKind.MEMBER,app.component.flattenToString())
-                            Row(Modifier.fillMaxWidth().drawerTarget(drag,target).drawerDragFeedback(drag,target,true)
-                                .drawerDraggable(drag,DrawerDragItem(target,app.label),true),verticalAlignment=Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().drawerTarget(drag,target).drawerDragFeedback(drag,target,true),verticalAlignment=Alignment.CenterVertically) {
                                 Box(Modifier.weight(1f)) {
                                     AppCard(app,s.copy(showLabels=true,iconSize=s.drawer.iconSize,cardHeight=maxOf(s.drawer.cardHeight,56),labelSize=s.drawer.labelSize),localSurfaces,
                                         {onClose();onOpen(it)},onMenu,allowMenu=false,surfacePrefix="drawer:member:")

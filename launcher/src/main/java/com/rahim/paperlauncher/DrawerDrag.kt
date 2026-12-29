@@ -52,12 +52,18 @@ internal fun Modifier.drawerTarget(controller:DrawerDragController,target:Drawer
     DisposableEffect(controller,target) {onDispose {controller.targets.remove(target)}}
     onGloballyPositioned {controller.targets[target]=it.boundsInRoot()}
 }
-internal fun Modifier.drawerDraggable(controller:DrawerDragController,item:DrawerDragItem,enabled:Boolean):Modifier=composed {
+/** Own the gesture at the viewport, not a lazy cell: edge scrolling may dispose the source cell. */
+internal fun Modifier.drawerDragArea(controller:DrawerDragController,enabled:Boolean,payload:(DrawerTarget)->DrawerDragItem?):Modifier=composed {
     var origin by remember {mutableStateOf(Offset.Zero)}
-    onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,item,enabled) {
+    val currentPayload by rememberUpdatedState(payload)
+    onGloballyPositioned {origin=it.positionInRoot()}.pointerInput(controller,enabled) {
         if(enabled)detectDragGesturesAfterLongPress(
-            onDragStart={controller.begin(item,origin+it)},
-            onDrag={change,amount->change.consume();controller.move(amount)},
+            onDragStart={local ->
+                val point=origin+local
+                val item=controller.targetAt(point)?.let(currentPayload)
+                if(item!=null)controller.begin(item,point)
+            },
+            onDrag={change,amount->if(controller.item!=null) {change.consume();controller.move(amount)}},
             onDragEnd=controller::finish,onDragCancel=controller::cancel)
     }
 }

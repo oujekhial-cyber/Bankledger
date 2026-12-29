@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -123,6 +124,61 @@ class DrawerAndroidTest {
             compose.onNodeWithTag("drawer-member-options:"+ids[1]).performScrollTo().performClick()
             compose.onNodeWithTag("drawer-member-extract").performClick()
             compose.runOnIdle {assertTrue(latest.drawer.folders.first().members.isEmpty())}
+        } finally {scenario.close()}
+    }
+
+    @Test fun rootOwnedDragSurvivesLazySourceDisposalDuringEdgeScroll() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val icon=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
+        val apps=(0 until 40).map {AppEntry("App $it",ComponentName("fixture.many","fixture.many.A$it"),icon)}
+        val ids=apps.map {it.component.flattenToString()}
+        var latest=LauncherSettings(drawer=DrawerSettings(language="en",folders=listOf(DrawerFolder("one","Many",ids))))
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
+        try {
+            scenario.onActivity {activity -> activity.setContent {
+                var settings by remember {mutableStateOf(latest)}
+                MaterialTheme {AppsScreen(apps,settings,remember {mutableStateMapOf()},"",{},0,{}, {},onChange={settings=it;latest=it})}
+            }}
+            compose.onNodeWithTag("drawer-folder:one").performClick()
+            val list=compose.onNodeWithTag("drawer-members").fetchSemanticsNode().boundsInRoot
+            val sourceTag="shortcut:drawer:member:"+ids[0]
+            val start=compose.onNodeWithTag(sourceTag).fetchSemanticsNode().boundsInRoot.center-list.topLeft
+            compose.onNodeWithTag("drawer-members").performTouchInput {
+                down(start);advanceEventTime(800);moveTo(Offset(width/2f,height-8f),600)
+            }
+            compose.waitUntil(5000) {compose.onAllNodesWithTag(sourceTag).fetchSemanticsNodes().isEmpty()}
+            compose.onNodeWithTag("drawer-members").performTouchInput {moveTo(center,100)}
+            compose.waitForIdle()
+            compose.onNodeWithTag("drawer-drag-ghost").assertExists()
+            val target=ids.drop(1).mapNotNull {id ->
+                val node=compose.onAllNodesWithTag("shortcut:drawer:member:"+id).fetchSemanticsNodes().firstOrNull()
+                node?.boundsInRoot?.takeIf {it.height>30 && list.contains(it.center)}?.let {id to it.center}
+            }.last()
+            compose.onNodeWithTag("drawer-members").performTouchInput {moveTo(target.second-list.topLeft,200);up()}
+            compose.runOnIdle {
+                val members=latest.drawer.folders.single().members
+                assertEquals(ids.indexOf(target.first),members.indexOf(ids[0]))
+                assertEquals(ids.toSet(),members.toSet())
+            }
+        } finally {scenario.close()}
+    }
+    @Test fun droppingOutsideCancelsAndAppOnAppCreatesFolder() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val apps=fixture();val ids=apps.map {it.component.flattenToString()}
+        var latest=LauncherSettings(drawer=DrawerSettings(language="en",alphabet=false,rail=false))
+        val scenario=ActivityScenario.launch<MainActivity>(Intent(context,MainActivity::class.java))
+        try {
+            scenario.onActivity {activity -> activity.setContent {
+                var settings by remember {mutableStateOf(latest)}
+                MaterialTheme {AppsScreen(apps,settings,remember {mutableStateMapOf()},"",{},0,{}, {},onChange={settings=it;latest=it})}
+            }}
+            compose.onNodeWithTag("drawer-organize").performClick()
+            compose.onNodeWithTag("shortcut:"+ids[0]).performTouchInput {
+                down(center);advanceEventTime(800);moveTo(Offset(-1000f,-1000f),500);up()
+            }
+            compose.runOnIdle {assertTrue(latest.drawer.folders.isEmpty())}
+            drag("shortcut:"+ids[0],"shortcut:"+ids[1])
+            compose.runOnIdle {assertEquals(listOf(ids[1],ids[0]),latest.drawer.folders.single().members)}
         } finally {scenario.close()}
     }
 
