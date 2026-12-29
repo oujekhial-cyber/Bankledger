@@ -13,11 +13,12 @@ import kotlin.math.abs
 
 /** Pure rotation mapping, in screen coordinates (+Y down), with bounded dead zone. */
 internal fun screenGravity(x:Float,y:Float,rotation:Int):Offset {
+    // Android gravity/accelerometer readings are support acceleration: negate them for downhill.
     val g=when(rotation) {
         Surface.ROTATION_90 -> Offset(y,x)
-        Surface.ROTATION_180 -> Offset(-x,y)
+        Surface.ROTATION_180 -> Offset(x,-y)
         Surface.ROTATION_270 -> Offset(-y,-x)
-        else -> Offset(x,-y)
+        else -> Offset(-x,y)
     } / SensorManager.GRAVITY_EARTH
     fun clean(v:Float)=if(!v.isFinite() || abs(v)<.055f)0f else v.coerceIn(-1f,1f)
     return Offset(clean(g.x),clean(g.y))

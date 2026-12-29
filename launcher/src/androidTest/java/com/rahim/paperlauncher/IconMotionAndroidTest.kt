@@ -46,6 +46,22 @@ class IconMotionAndroidTest {
         LauncherIcons.clearCache();assertEquals(0,LauncherIcons.cachedBytes())
         assertEquals(Color.BLUE,rendered.getPixel(60,60)) // Eviction must not recycle visible bitmaps.
     }
+    @Test fun catalogSnapshotIsBoundedConfigurationAwareAndPackageRevisionInvalidatesBitmap() {
+        val icon=solid(Color.BLUE)
+        val entries=(0 until 160).map {i ->AppEntry("App $i",ComponentName("fixture.catalog","fixture.catalog.A$i"),icon)}
+        val priority=entries.last().component.flattenToString()
+        AppCatalogSnapshot.store("",IconSettings(),entries,setOf(priority))
+        assertEquals(128,AppCatalogSnapshot.peek("",IconSettings()).size)
+        assertEquals(priority,AppCatalogSnapshot.peek("",IconSettings()).first().component.flattenToString())
+        assertTrue(AppCatalogSnapshot.peek("other.pack",IconSettings()).isEmpty())
+        assertTrue(AppCatalogSnapshot.peek("",IconSettings(shape="circle")).isEmpty())
+        val old=LauncherIcons.render("revision-fixture","",IconSettings(),"old") {solid(Color.BLUE)}
+        assertSame(old,LauncherIcons.render("revision-fixture","",IconSettings(),"old") {error("Must reuse")})
+        val updated=LauncherIcons.render("revision-fixture","",IconSettings(),"new") {solid(Color.RED)}
+        assertNotSame(old,updated);assertEquals(Color.RED,updated.getPixel(60,60))
+        AppCatalogSnapshot.clear();assertTrue(AppCatalogSnapshot.peek("",IconSettings()).isEmpty())
+        assertFalse(old.isRecycled)
+    }
     @Test fun pickerImportUsesProviderStreamNormalizesAndRejectsOversizedInput() {
         val dir=File(context.cacheDir,"updates").apply {mkdirs()}
         val file=File(dir,"fixture-icon.png")
