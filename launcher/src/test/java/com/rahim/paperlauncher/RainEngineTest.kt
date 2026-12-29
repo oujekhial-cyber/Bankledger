@@ -94,8 +94,10 @@ class RainEngineTest {
         repeat(15){engine.step(.03f,300f,700f,listOf(card),0f,1f)}
         assertTrue(engine.trails.isNotEmpty())
         engine.beads.clear();engine.beads+=Bead("card",.5f,.99f,2.5f)
-        engine.step(.03f,300f,700f,listOf(card),0f,1f)
+        // Hanging begins at the measured edge, no longer 1.5% above it.
+        repeat(5) {if(engine.beads.single().hanging<=0f)engine.step(.03f,300f,700f,listOf(card),0f,1f)}
         assertTrue(engine.beads.single().hanging>0f)
+        assertEquals(1f,engine.beads.single().y,.0001f)
         assertTrue(engine.drops.isEmpty())
         repeat(10){engine.step(.03f,300f,700f,listOf(card),0f,1f)}
         assertTrue(engine.drops.any {it.runoff})
