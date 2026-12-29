@@ -1,0 +1,92 @@
+<resources>
+    <string name="dock_text_0" formatted="false">داک مخفی است؛ میان‌برها محفوظ‌اند.</string>
+    <string name="dock_text_1" formatted="false">داک هنوز میان‌بر قابل‌نمایش ندارد.</string>
+    <string name="dock_text_2" formatted="false">میان‌بر را اینجا رها کنید / مدیریت داک خالی</string>
+    <string name="dock_text_3" formatted="false">داک ⋯</string>
+    <string name="dock_text_4" formatted="false">نمایش داک</string>
+    <string name="dock_text_5" formatted="false">پنهان‌کردن داک</string>
+    <string name="dock_text_6" formatted="false">پایان جابه‌جایی</string>
+    <string name="dock_text_7" formatted="false">پیش‌نمایش داک</string>
+    <string name="dock_text_8" formatted="false">داک برنامه‌ها</string>
+    <string name="dock_text_9" formatted="false">پوشه</string>
+    <string name="dock_text_10" formatted="false">برنامه</string>
+    <string name="dock_text_11" formatted="false">مدیریت داک</string>
+    <string name="dock_text_12" formatted="false">تنظیمات و ظاهر داک</string>
+    <string name="dock_text_13" formatted="false">چیدمان داک قفل است؛ برای تغییر، قفل را در تنظیمات داک بردارید.</string>
+    <string name="dock_text_14" formatted="false">پایان جابه‌جایی داک</string>
+    <string name="dock_text_15" formatted="false">جابه‌جایی لمسی خانه و داک</string>
+    <string name="dock_text_16" formatted="false">در حالت ویرایش، نگه دارید و بکشید؛ رهاکردن روی پوشه، برنامه را به آن اضافه می‌کند. انتقال بین خانه و داک نیاز به جای خالی دارد.</string>
+    <string name="dock_text_17" formatted="false">واگرد داک</string>
+    <string name="dock_text_18" formatted="false">ازنو داک</string>
+    <string name="dock_text_19" formatted="false">افزودن برنامه به داک</string>
+    <string name="dock_text_20" formatted="false">ساخت پوشه در داک</string>
+    <string name="dock_text_21" formatted="false">قبلی</string>
+    <string name="dock_text_22" formatted="false">بعدی</string>
+    <string name="dock_text_23" formatted="false">ویرایش</string>
+    <string name="dock_text_24" formatted="false">برداشتن</string>
+    <string name="dock_text_25" formatted="false">بستن مدیریت داک</string>
+    <string name="dock_text_26" formatted="false">پوشهٔ داک</string>
+    <string name="dock_text_27" formatted="false">نام پوشه</string>
+    <string name="dock_text_28" formatted="false">ساخت</string>
+    <string name="dock_text_29" formatted="false">انصراف</string>
+    <string name="dock_text_30" formatted="false">انتخاب برنامه‌ها</string>
+    <string name="dock_text_31" formatted="false">جستجوی برنامه</string>
+    <string name="dock_text_32" formatted="false">ذخیرهٔ انتخاب</string>
+    <string name="dock_text_33" formatted="false">نام پوشهٔ داک</string>
+    <string name="dock_text_34" formatted="false">ذخیرهٔ نام پوشه</string>
+    <string name="dock_text_35" formatted="false">انتخاب محتوای پوشه</string>
+    <string name="dock_text_36" formatted="false">روی «جلد» بزنید تا آیکون اصلی همان برنامه، جلد پوشه شود؛ در حالت خودکار چند آیکون دیده می‌شود.</string>
+    <string name="dock_text_37" formatted="false">جلد خودکار پوشه</string>
+    <string name="dock_text_38" formatted="false">پوشه خالی است</string>
+    <string name="dock_text_39" formatted="false">برنامه فعلاً در دسترس نیست</string>
+    <string name="dock_text_40" formatted="false">جلد ✓</string>
+    <string name="dock_text_41" formatted="false">جلد</string>
+    <string name="dock_text_42" formatted="false">به داک</string>
+    <string name="dock_text_43" formatted="false">انتقال پوشه به صفحهٔ فعلی خانه</string>
+    <string name="dock_text_44" formatted="false">حذف پوشهٔ داک</string>
+    <string name="dock_text_45" formatted="false">بستن پوشه</string>
+    <string name="dock_text_46" formatted="false">حذف پوشه؟</string>
+    <string name="dock_text_47" formatted="false">پوشه و میان‌برهای داخل آن از داک برداشته می‌شوند؛ خود برنامه‌ها و میان‌برهای خانه حذف نمی‌شوند. واگرد داک در همین نشست قابل استفاده است.</string>
+    <string name="dock_text_48" formatted="false">تأیید حذف پوشه</string>
+    <string name="dock_text_49" formatted="false">داک مستقل</string>
+    <string name="dock_text_50" formatted="false">تغییرات بلافاصله ذخیره می‌شوند؛ میان‌برها با مخفی‌کردن داک حذف نمی‌شوند.</string>
+    <string name="dock_text_51" formatted="false">قفل چیدمان داک</string>
+    <string name="dock_text_52" formatted="false">پیش‌نمایش زنده با میان‌برهای واقعی؛ برای افزودن، روی برنامه در خانه یا فهرست برنامه‌ها نگه دارید.</string>
+    <string name="dock_text_53" formatted="false">ردیف‌های داک</string>
+    <string name="dock_text_54" formatted="false">ستون‌های قابل‌نمایش داک</string>
+    <string name="dock_text_55" formatted="false">تا ۱۲ جایگاه (برنامه یا پوشه)؛ موارد اضافه بر عرض با اسکرول افقی در دسترس‌اند و با تغییر ابعاد حذف نمی‌شوند.</string>
+    <string name="dock_text_56" formatted="false">آیکون داک (dp)</string>
+    <string name="dock_text_57" formatted="false">نمایش نام در داک</string>
+    <string name="dock_text_58" formatted="false">عرض کارت داک (dp)</string>
+    <string name="dock_text_59" formatted="false">ارتفاع کارت داک (dp)</string>
+    <string name="dock_text_60" formatted="false">فاصلهٔ داک (dp)</string>
+    <string name="dock_text_61" formatted="false">عرض داک (%)</string>
+    <string name="dock_text_62" formatted="false">شفافیت کارت داک (%)</string>
+    <string name="dock_text_63" formatted="false">گردی کارت داک (dp)</string>
+    <string name="dock_text_64" formatted="false">پس‌زمینهٔ داک</string>
+    <string name="dock_text_65" formatted="false">جنس پس‌زمینهٔ داک</string>
+    <string name="dock_text_66" formatted="false">بدون لایهٔ پس‌زمینه</string>
+    <string name="dock_text_67" formatted="false">رنگی / مات</string>
+    <string name="dock_text_68" formatted="false">شیشه‌ای با تاری والپیپر</string>
+    <string name="dock_text_69" formatted="false">شفافیت پس‌زمینهٔ داک (%)</string>
+    <string name="dock_text_70" formatted="false">گردی پنل داک (dp)</string>
+    <string name="dock_text_71" formatted="false">قرمز پس‌زمینهٔ داک</string>
+    <string name="dock_text_72" formatted="false">سبز پس‌زمینهٔ داک</string>
+    <string name="dock_text_73" formatted="false">آبی پس‌زمینهٔ داک</string>
+    <string name="dock_text_74" formatted="false">تاری والپیپر زیر داک (dp)</string>
+    <string name="dock_text_75" formatted="false">در Android 12+ فقط لایهٔ والپیپر داخلی محو می‌شود، نه آیکون‌ها یا نوشته‌ها. محتوای برنامه‌های دیگر/والپیپر زنده نمونه‌برداری نمی‌شود؛ نسخه‌های قدیمی‌تر لایهٔ نیمه‌شفاف دارند.</string>
+    <string name="dock_text_76" formatted="false">رفتار و حرکت</string>
+    <string name="dock_text_77" formatted="false">مخفی‌سازی خودکار داک</string>
+    <string name="dock_text_78" formatted="false">زمان بی‌کاری داک (ثانیه)</string>
+    <string name="dock_text_79" formatted="false">دکمهٔ نمایش همیشه در دسترس است. هنگام ویرایش، بازبودن پوشه یا TalkBack مخفی‌سازی خودکار متوقف می‌شود.</string>
+    <string name="dock_text_80" formatted="false">مدت انیمیشن داک (ms)</string>
+    <string name="dock_text_81" formatted="false">صفر یعنی بدون انیمیشن؛ خاموش‌کردن انیمیشن در سیستم یا لانچر هم رعایت می‌شود. برای جابه‌جایی لمسی، از منوی «داک ⋯» وارد حالت ویرایش شوید.</string>
+    <string name="dock_text_82" formatted="false">برگرداندن تنظیمات داک هنگام ورود</string>
+    <string name="dock_text_83" formatted="false">بازنشانی ظاهر داک بدون حذف میان‌برها</string>
+    <string name="dock_text_84" formatted="false">زبان داک</string>
+    <string name="dock_text_85" formatted="false">فارسی</string>
+    <string name="dock_text_86" formatted="false">English</string>
+    <string name="dock_text_87" formatted="false">ترتیب در صفحهٔ کوتاه برای حفظ فضای خانه به‌صورت خودکار کم‌ردیف می‌شود؛ داده‌ها و تنظیم اصلی محفوظ‌اند.</string>
+    <string name="dock_text_88" formatted="false">واگرد فقط ویرایش محتوای داک در همین نشست است؛ انتقال بین خانه و داک تاریخچه را پاک می‌کند.</string>
+    <string name="dock_text_89" formatted="false">جایگاه؛ پوشه یک جایگاه است.</string>
+</resources>

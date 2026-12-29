@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "BankLedger"
 include(":app")
+
+include(":launcher")
