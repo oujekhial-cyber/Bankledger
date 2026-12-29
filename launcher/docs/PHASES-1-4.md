@@ -43,3 +43,15 @@ Checkpoint A CI: build/JVM/lint/signing passed on `8a47144`, build 52489429455. 
 Shortcut placement is now routed through `HomeEdit.Place` → existing coordinated journal → session history. Undo/redo includes slot positions, preserves current theme and refuses stale slot/page structures. Pure planner checks same-page visible membership, hidden/folder exclusions and lock before a write. Full history of widget resize/add and all other interactions remains open. Responsive grid columns keep targets at least 48dp when available width permits, and edit mode adds a spare row for accessible moves even when existing rows are full.
 
 Provider response also requires `is_day`: clear nighttime conditions never select the sun effect. No moon material is fabricated; nighttime clear/cloud-only conditions use the explicit manual fallback. Baseline online implementation `379f89b` passed build/JVM/lint/signing (52491515366) and API31 (52491515416), **45 tests, 0 failures/errors**, including consent/cache fixtures. Grid-journal and subsequent condition-label/daylight changes require the final CI rerun.
+
+## Final internal checkpoint evidence — 2026-12-10
+
+Source `3bf792c` (still an internal checkpoint, **not** a completed four-phase release):
+
+- Build/JVM/lint/permanent signing: **52493299372 SUCCESS**. 14 added JVM cases in HomeGridTest (6), PhaseFoundationTest (5), OnlineWeatherTest (3).
+- Android API31: **52493299436 SUCCESS**, check **162396615168**, **45 tests, 0 failures/errors** (four new device cases in two classes). Includes actual selector apply/cancel, slot picker persistence/lock and isolated fake-client privacy/cache tests. Existing in-place debug reinstall and all six production weather captures completed.
+- Artifacts retained by CI: signed internal APK **18134080148**, device tests/captures **18132652983**. VersionName intentionally remains the baseline during this internal program; no user-facing four-phase APK release announced.
+- Local signing guard suite: **11 passed**. `app/` and signing pin unchanged from `dcd9da3`; no signing material regenerated.
+- Live Open-Meteo service compatibility **not tested** (provider outside sandbox network allowlist). No provider request was made by these tests. Physical upgrade, motion smoothness, weather quality/battery, accessibility/OEM review and all remaining full-phase gates above remain **unverified/open**.
+
+Next implementation gates: unified Home spans for native widgets/notes/folders; full interaction history and page/Dock acceptance; complete theme modes/RTL-LTR/accessibility; spatial drag/page motion beyond placement fade; multi-day/service resilience/refresh design and real-device weather acceptance. Do not mark phases 1–4 complete on the strength of this checkpoint.
