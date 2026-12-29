@@ -31,14 +31,15 @@ internal fun sectionOffsets(counts:List<Int>,columns:Int):List<Int> {
 
 @Composable
 internal fun AlphabetRail(letters:List<String>,onSelect:(Int)->Unit) {
-    var selected by remember(letters){mutableStateOf<Int?>(null)}
+    var selected by remember {mutableStateOf<Int?>(null)}
+    val currentCount by rememberUpdatedState(letters.size)
     var height by remember {mutableIntStateOf(1)}
     val currentSelect by rememberUpdatedState(onSelect)
     Box(Modifier.fillMaxHeight(.92f).width(40.dp).testTag("alphabet-rail").onSizeChanged {height=it.height}
-        .pointerInput(letters) {
+        .pointerInput(Unit) {
             awaitEachGesture {
                 val down=awaitFirstDown(requireUnconsumed=false)
-                fun choose(y:Float) {val index=alphabetIndex(y,size.height.toFloat(),letters.size);if(selected!=index) {selected=index;currentSelect(index)}}
+                fun choose(y:Float) {if(currentCount<=0)return;val index=alphabetIndex(y,size.height.toFloat(),currentCount);if(selected!=index) {selected=index;currentSelect(index)}}
                 choose(down.position.y);down.consume()
                 do {
                     val event=awaitPointerEvent()
@@ -60,7 +61,7 @@ internal fun AlphabetRail(letters:List<String>,onSelect:(Int)->Unit) {
                 }
             }
         }
-        selected?.let {index->
+        selected?.takeIf {letters.isNotEmpty()}?.coerceIn(0,letters.lastIndex.coerceAtLeast(0))?.let {index->
             Surface(color=Color(0xEE416596),shape=RoundedCornerShape(18.dp),modifier=Modifier.testTag("alphabet-bubble").offset(x=(-60).dp,y=with(androidx.compose.ui.platform.LocalDensity.current){(height.toFloat()*(index+.5f)/letters.size).toDp()-24.dp}).size(48.dp)) {
                 Box(contentAlignment=Alignment.Center){Text(letters[index],fontSize=27.sp,color=Color.White)}
             }

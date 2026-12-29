@@ -67,7 +67,10 @@ class HomeTouchMotionAndroidTest {
         val preview=compose.onNodeWithTag("home-drag-preview").fetchSemanticsNode().boundsInRoot
         val point=HomeFreePlacement.alignedPoint(preview.topLeft,bounds,card,config.gap*density,true)!!
         val expected=HomeFreePlacement.offset(point,bounds.size,card)+bounds.topLeft
+        assertTrue("Release must stay in the measured Home viewport: $preview / $bounds",bounds.contains(preview.center))
         compose.onNodeWithTag("shortcut:home:$id").performTouchInput {up()}
+        compose.waitUntil(15000) {compose.onAllNodesWithTag("home-free:$id").fetchSemanticsNodes().isNotEmpty()}
+        compose.runOnIdle {assertEquals(point,LauncherSettingsStore(context).value.homeGrid.freePositions[id])}
         compose.waitUntil(5000) {compose.onAllNodesWithTag("home-drag-preview").fetchSemanticsNodes().isEmpty()}
         val placed=compose.onNodeWithTag("home-free:$id").fetchSemanticsNode().boundsInRoot
         assertEquals(expected.x,placed.left,2f);assertEquals(expected.y,placed.top,2f)
