@@ -32,7 +32,7 @@ internal val actionLabels = mapOf("none" to "بدون عملکرد", "apps" to "
 @Composable
 internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->Unit, appNames: Map<String,String>, iconPacks:Map<String,String>,
     onClose: ()->Unit, onWallpaper: ()->Unit, onClearWallpaper: ()->Unit, onSystemWallpaper: ()->Unit,
-    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {},weatherSource:@Composable ()->Unit = {}) {
+    onDefaultHome: ()->Unit, onInstallUpdate:()->Unit, onDownloadUpdates:()->Unit, onPreviewRain:()->Unit, onExport: ()->Unit, onImport: ()->Unit, onReset: ()->Unit, initialSection:Int=-1,onManageHome:()->Unit={},onEditNote:(String?)->Unit={},onCustomizeIcon:(String)->Unit={},onClearIconCache:()->Unit={},dockPreview:@Composable ()->Unit = {},weatherSource:@Composable ()->Unit = {},onPrivateExport:()->Unit={},onClearUsage:()->Unit={}) {
     var section by rememberSaveable { mutableIntStateOf(initialSection) }
     var typeStudio by remember {mutableStateOf(false)}
     if(typeStudio) TypographyStudio(s,onChange) {typeStudio=false}
@@ -60,7 +60,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                 }
                 item("search") {OutlinedTextField(value=search,onValueChange={search=it},singleLine=true,label={Text("پیداکردن دستهٔ تنظیمات")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp))}
-                val matches=sections.indices.filter {sections[it].contains(search,true) || descriptions[it].contains(search,true)}
+                val matches=sections.indices.filter {search.isBlank() || DrawerCatalog.matches(DrawerItem(it.toString(),sections[it],alias=descriptions[it]+" "+SmartCatalog.destinations[it].keywords),search)}
                 if(matches.isEmpty()) item("empty") {Text("دسته‌ای پیدا نشد")}
                 itemsIndexed(matches,key={_,index->index}) {_,index->
                     Surface(onClick={section=index},shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.fillMaxWidth()) {
@@ -132,6 +132,7 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                         SettingToggle("ساعت و دقیقه زیر هم",s.stackedClock) { onChange(s.copy(stackedClock=it)) }
                         SettingToggle("نمایش ثانیه",s.clockSeconds) { onChange(s.copy(clockSeconds=it)) }
                         SettingToggle("نمایش تاریخ",s.showDate) { onChange(s.copy(showDate=it)) }
+                        SettingToggle("پنل محلی پیشنهادها و پیش‌بینی در خانه",s.smartPanel) {onChange(s.copy(smartPanel=it))}
                         SettingTitle("مدیریت چیدمان خانه")
                         SettingToggle("قفل چیدمان خانه",s.homeLocked) {onChange(s.copy(homeLocked=it))}
                         Text("این قفل فقط جلوی تغییر تصادفی چیدمان را می‌گیرد؛ قفل امنیتی برنامه‌ها نیست. بازنشانی و بازیابیِ تأییدشده همچنان مجاز است.",style=MaterialTheme.typography.bodySmall)
@@ -325,6 +326,11 @@ internal fun SettingsScreen(s: LauncherSettings, onChange: (LauncherSettings)->U
                     }
                         }
                     6 -> {
+                        OutlinedButton(onClick=onPrivateExport,modifier=Modifier.testTag("backup-private-export")){Text("پشتیبان رمزگذاری‌شده با عبارت عبور")}
+                        Text("پشتیبان عادی JSON رمزگذاری نشده و شامل متن یادداشت‌هاست؛ آن را عمومی نکنید. بازیابی، فایل عادی و رمزگذاری‌شده را تشخیص می‌دهد. شهر/رضایت هوا و شناسهٔ میزبانی ویجت منتقل نمی‌شوند.",style=MaterialTheme.typography.bodySmall)
+                        var eraseUsage by remember {mutableStateOf(false)}
+                        TextButton(onClick={eraseUsage=true},modifier=Modifier.testTag("privacy-clear-usage")){Text("حذف تاریخچهٔ اجرا و پیشنهادهای محلی")}
+                        if(eraseUsage)AlertDialog(onDismissRequest={eraseUsage=false},title={Text("تاریخچهٔ محلی پاک شود؟")},text={Text("فقط زمان و شمارندهٔ اجرا از این لانچر پاک می‌شود؛ برنامه‌ها، چیدمان، یادداشت و داده‌های مالی حفظ می‌شوند.")},confirmButton={TextButton(onClick={onClearUsage();eraseUsage=false},modifier=Modifier.testTag("privacy-clear-usage-confirm")){Text("پاک‌کردن تاریخچه")}},dismissButton={TextButton(onClick={eraseUsage=false}){Text("انصراف")}})
                         SettingToggle("نمایش نوار وضعیت",s.showStatusBar) { onChange(s.copy(showStatusBar=it)) }
                         SettingToggle("انیمیشن تغییر صفحه",s.animations) { onChange(s.copy(animations=it)) }
                         SettingToggle("بازخورد لرزشی",s.haptics) { onChange(s.copy(haptics=it)) }

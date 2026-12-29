@@ -10,6 +10,7 @@ import org.json.JSONObject
 internal val weatherModes = listOf("rain","snow","sunny","lightning","storm","fog")
 internal val gestureActions = listOf("none", "apps", "search", "settings", "wallpaper")
 internal data class LauncherSettings(
+    val smartPanel:Boolean=false,
     val clock:ClockSettings=ClockSettings(),
     val typography:LauncherTypography=LauncherTypography(),
     val homeGrid:HomeGridSettings=HomeGridSettings(),
@@ -71,7 +72,7 @@ internal class LauncherSettingsStore(context: Context) {
     fun reset() = update(LauncherSettings(notes=value.notes))
     companion object {
         fun encode(s: LauncherSettings): String {
-            val j=JSONObject().put("version",1).put("typography",s.typography.encode()).put("weatherFps",s.weatherFps).put("homeGrid",s.homeGrid.encode()).put("dockSettings",s.dock.encode()).put("drawerSettings",s.drawer.encode()).put("icons",s.icons.encode()).put("motion",s.motion.encode()).put("homeLocked",s.homeLocked).put("notes",s.notes.encode()).put("clock",s.clock.encode())
+            val j=JSONObject().put("version",1).put("smartPanel",s.smartPanel).put("typography",s.typography.encode()).put("weatherFps",s.weatherFps).put("homeGrid",s.homeGrid.encode()).put("dockSettings",s.dock.encode()).put("drawerSettings",s.drawer.encode()).put("icons",s.icons.encode()).put("motion",s.motion.encode()).put("homeLocked",s.homeLocked).put("notes",s.notes.encode()).put("clock",s.clock.encode())
             // Explicit public schema. No reflection and no permissions, widget tokens or filesystem paths.
             j.put("iconGlass",s.iconGlass).put("alphabetRail",s.alphabetRail).put("homeTouchMenu",s.homeTouchMenu).put("visualStyle",s.visualStyle).put("columns",s.columns).put("cardHeight",s.cardHeight).put("iconSize",s.iconSize).put("labelSize",s.labelSize)
                 .put("corner",s.corner).put("gap",s.gap).put("showLabels",s.showLabels).put("alphabet",s.alphabet)
@@ -94,7 +95,7 @@ internal class LauncherSettingsStore(context: Context) {
                 (0 until a.length().coerceAtMost(1000)).mapNotNull { a.opt(it) as? String }.filter { it.length in 1..300 }
             } ?: emptyList()
             val d=LauncherSettings()
-            return d.copy(typography=LauncherTypography.decode(j.optJSONObject("typography")),weatherFps=j.optInt("weatherFps",60),homeGrid=HomeGridSettings.decode(j.optJSONObject("homeGrid")),clock=ClockSettings.decode(j.optJSONObject("clock")),homeLocked=j.optBoolean("homeLocked",false),notes=HomeNotes.decode(j.optJSONArray("notes")),icons=IconSettings.decode(j.optJSONObject("icons")),motion=MotionSettings.decode(j.optJSONObject("motion")),drawer=j.optJSONObject("drawerSettings")?.let(DrawerSettings::decode) ?: DrawerSettings.fromLegacy(j),dock=DockSettings.decode(j.optJSONObject("dockSettings")),iconGlass=j.optDouble("iconGlass",.25).toFloat(),alphabetRail=j.optBoolean("alphabetRail",true),homeTouchMenu=j.optBoolean("homeTouchMenu",true),visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
+            return d.copy(smartPanel=j.optBoolean("smartPanel",false),typography=LauncherTypography.decode(j.optJSONObject("typography")),weatherFps=j.optInt("weatherFps",60),homeGrid=HomeGridSettings.decode(j.optJSONObject("homeGrid")),clock=ClockSettings.decode(j.optJSONObject("clock")),homeLocked=j.optBoolean("homeLocked",false),notes=HomeNotes.decode(j.optJSONArray("notes")),icons=IconSettings.decode(j.optJSONObject("icons")),motion=MotionSettings.decode(j.optJSONObject("motion")),drawer=j.optJSONObject("drawerSettings")?.let(DrawerSettings::decode) ?: DrawerSettings.fromLegacy(j),dock=DockSettings.decode(j.optJSONObject("dockSettings")),iconGlass=j.optDouble("iconGlass",.25).toFloat(),alphabetRail=j.optBoolean("alphabetRail",true),homeTouchMenu=j.optBoolean("homeTouchMenu",true),visualStyle=j.optString("visualStyle",d.visualStyle),columns=j.optInt("columns",d.columns),cardHeight=j.optInt("cardHeight",d.cardHeight),
                 iconSize=j.optInt("iconSize",d.iconSize),labelSize=j.optInt("labelSize",d.labelSize),corner=j.optInt("corner",d.corner),gap=j.optInt("gap",d.gap),
                 showLabels=j.optBoolean("showLabels",d.showLabels),alphabet=j.optBoolean("alphabet",d.alphabet),searchBar=j.optBoolean("searchBar",d.searchBar),
                 iconPack=j.optString("iconPack",""),sort=j.optString("sort",d.sort),palette=j.optString("palette",d.palette),cardOpacity=j.optDouble("cardOpacity",1.0).toFloat(),

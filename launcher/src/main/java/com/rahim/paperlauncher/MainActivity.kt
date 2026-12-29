@@ -52,6 +52,53 @@ class MainActivity : ComponentActivity() {
             finally {wallpaperBusy=false}
         }
     }
+    private var passwordRequest by mutableStateOf<BackupPasswordRequest?>(null)
+    private var backupBusy by mutableStateOf(false)
+    private var encryptedExport:ByteArray?=null
+    private val exportPrivate=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
+        val bytes=encryptedExport;encryptedExport=null
+        if(uri!=null && bytes!=null)lifecycleScope.launch {
+            val success=withContext(Dispatchers.IO) {runCatching {
+                require(bytes.size<=PrivateBackup.MAX_BYTES)
+                requireNotNull(contentResolver.openOutputStream(uri,"wt")).use {it.write(bytes)}
+            }.isSuccess}
+            bytes.fill(0)
+            Toast.makeText(this@MainActivity,if(success)"پشتیبان رمزگذاری‌شده ذخیره شد" else "ذخیره انجام نشد",Toast.LENGTH_LONG).show()
+        } else bytes?.fill(0)
+    }
+    private fun requestPrivateExport() {
+        if(Build.VERSION.SDK_INT<26) {Toast.makeText(this,"پشتیبان رمزگذاری‌شده به Android 8 یا بالاتر نیاز دارد",Toast.LENGTH_LONG).show();return}
+        val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson(includeWidgets=false)).toString()
+        passwordRequest=BackupPasswordRequest(text,false)
+    }
+    private suspend fun stageImport(text:String) {
+        val result=withContext(Dispatchers.IO) {runCatching {
+            require(text.toByteArray(Charsets.UTF_8).size<=LauncherBackupIo.MAX_BYTES)
+            val root=org.json.JSONObject(text);require(!root.has("format"))
+            val workspaceJson=root.optJSONObject("workspace")
+            workspaceJson?.let {WorkspaceCodec.decode(it)}
+            LauncherSettingsStore.decode(text) to workspaceJson
+        }}
+        result.onSuccess {pendingImport=it.first;pendingWorkspace=it.second}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست؛ تغییری اعمال نشد",Toast.LENGTH_LONG).show()}
+    }
+    private fun submitBackupPassword(password:CharArray) {
+        val request=passwordRequest ?: run {password.fill('\u0000');return}
+        if(backupBusy) {password.fill('\u0000');return}
+        backupBusy=true
+        lifecycleScope.launch {
+            try {
+                val text=withContext(Dispatchers.IO) {
+                    if(request.decrypt)PrivateBackup.decrypt(request.text,password) else PrivateBackup.encrypt(request.text,password)
+                }
+                passwordRequest=null
+                if(request.decrypt)stageImport(text) else {
+                    encryptedExport=text.toByteArray(Charsets.UTF_8);exportPrivate.launch("FasaLauncher-private-backup.json")
+                }
+            } catch(e:kotlinx.coroutines.CancellationException) {throw e}
+            catch(_:Exception) {Toast.makeText(this@MainActivity,"رمز یا فایل معتبر نیست، یا عملیات انجام نشد؛ هیچ داده‌ای بازیابی نشد",Toast.LENGTH_LONG).show()}
+            finally {password.fill('\u0000');backupBusy=false}
+        }
+    }
     private val exportSettings=registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {uri ->
         if(uri!=null) lifecycleScope.launch {
             val text=org.json.JSONObject(LauncherSettingsStore.encode(settingsStore.value)).put("workspace",workspace.exportJson(includeWidgets=false)).toString(2)
@@ -65,14 +112,14 @@ class MainActivity : ComponentActivity() {
     }
     private val importSettings=registerForActivityResult(ActivityResultContracts.OpenDocument()) {uri ->
         if(uri!=null) lifecycleScope.launch {
-            val result=withContext(Dispatchers.IO) {runCatching {
-                val text=requireNotNull(contentResolver.openInputStream(uri)).use(LauncherBackupIo::read)
-                val workspaceJson=org.json.JSONObject(text).optJSONObject("workspace")
-                // Validate both documents before showing/applying import confirmation.
-                workspaceJson?.let {WorkspaceCodec.decode(it)}
-                LauncherSettingsStore.decode(text) to workspaceJson
-            }}
-            result.onSuccess {pendingImport=it.first;pendingWorkspace=it.second}.onFailure {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست",Toast.LENGTH_LONG).show()}
+            try {
+                val text=withContext(Dispatchers.IO) {requireNotNull(contentResolver.openInputStream(uri)).use(PrivateBackup::read)}
+                if(PrivateBackup.protected(text)) {
+                    require(Build.VERSION.SDK_INT>=26)
+                    passwordRequest=BackupPasswordRequest(text,true)
+                } else stageImport(text)
+            } catch(e:kotlinx.coroutines.CancellationException) {throw e}
+            catch(_:Exception) {Toast.makeText(this@MainActivity,"فایل تنظیمات معتبر نیست یا بیش از حد بزرگ است",Toast.LENGTH_LONG).show()}
         }
     }
     private var iconTarget:String?=null
@@ -219,6 +266,7 @@ class MainActivity : ComponentActivity() {
         var home by rememberSaveable { mutableStateOf(true) }
         var settings by rememberSaveable { mutableStateOf(false) }
         var settingsSection by remember {mutableIntStateOf(-1)}
+        var smartSearch by remember {mutableStateOf(false)}
         var searchRequest by rememberSaveable { mutableIntStateOf(0) }
         var selected by remember { mutableStateOf<AppEntry?>(null) }
         val homeHistory=remember {HomeHistory()}
@@ -312,7 +360,7 @@ class MainActivity : ComponentActivity() {
                     onDefaultHome=::chooseHome,onExport={exportSettings.launch("FasaLauncher-settings.json")},
                     onInstallUpdate=updates::pick,onDownloadUpdates={safelyStart(Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/oujekhial-cyber/Bankledger/actions/workflows/build-launcher.yml")))},onPreviewRain={settings=false;home=false;query=""},
                     onImport={importSettings.launch(arrayOf("application/json","text/plain","application/octet-stream"))},onReset={onlineWeather.source(false);onlineWeather.allow(false);onlineWeather.manual(true);settingsStore.reset()},
-                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)},weatherSource={OnlineWeatherPanel(onlineWeather)})
+                    initialSection=settingsSection,onManageHome={homeManager=true},onEditNote={noteId=it;noteEditor=true},onCustomizeIcon={customizing=it},onClearIconCache={LauncherIcons.clearCache();iconRevision++},dockPreview={DockBar(apps,s,workspace,remember {mutableStateMapOf<String,RainSurface>()},open,menu,preview=true)},weatherSource={OnlineWeatherPanel(onlineWeather)},onPrivateExport=::requestPrivateExport,onClearUsage={recent.edit().clear().apply();recentRevision++})
             }
         } else {
             Box(Modifier.fillMaxSize()) {
@@ -322,11 +370,12 @@ class MainActivity : ComponentActivity() {
                         TextButton(onClick=::chooseHome) {Text(if(isDefaultHome)"Home ✓" else "انتخاب لانچر",color=accentColor(s.palette))}
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick={home=!home;query="";searchRequest=0}) {Text(if(home)"برنامه‌ها" else "خانه",color=accentColor(s.palette))}
+                        TextButton(onClick={smartSearch=true}){Text("جست‌وجوی محلی")}
                         TextButton(onClick={settings=true}) {Text("تنظیمات",color=accentColor(s.palette))}
                     }
                     LauncherScene(target=home,baseDuration=s.drawer.animationMs,modifier=Modifier.weight(1f)) { showHome ->
                         if(showHome) HomeScreen(widgets,surfaces,s,apps,workspace,settingsStore::update,open,menu,::action,
-                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome) {home=false;searchRequest=0}
+                            {plan->WorkspaceTransferJournal.execute(this@MainActivity,settingsStore,workspace,plan)},onEditNote={noteId=it;noteEditor=true},onHomeEdit=::editHome,smartPanel={SmartPanel(apps,s,drawerUsage,onlineWeather,weatherNow,open,{smartSearch=true},{settingsSection=4;settings=true})}) {home=false;searchRequest=0}
                         else AppsScreen(apps,s,surfaces,query,{query=it},searchRequest,open,menu,drawerUsage,settingsStore::update,{action("drawerSettings")})
                     }
                 }
@@ -336,6 +385,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        passwordRequest?.let {request -> BackupPasswordDialog(request.decrypt,backupBusy,::submitBackupPassword,{passwordRequest=null})}
+        if(smartSearch)SmartSearch(apps,s,open,{settingsSection=it;settings=true},{noteId=it;noteEditor=true},{smartSearch=false})
         if(homeManager)HomeManager(s,workspace.snapshot(),apps,::editHome,{homeManager=false},
             canUndo=historyRevision>=0 && homeHistory.canUndo(s,workspace.snapshot()),canRedo=historyRevision>=0 && homeHistory.canRedo(s,workspace.snapshot()),
             onUndo={replayHome(true)},onRedo={replayHome(false)})

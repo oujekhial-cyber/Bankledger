@@ -38,12 +38,15 @@ internal fun OnlineWeatherPanel(controller:WeatherController) {
                 Text("${reading.temperature} °C · ${reading.description()} · WMO ${reading.code}\nزمان محلیِ گزارش: ${reading.observed}")
                 Text(if(reading.fresh(now))"دریافت‌شده در یک ساعت اخیر" else "کش قدیمی؛ برای وضعیت تازه دوباره دریافت کنید. جلوهٔ خودکار روی دادهٔ قدیمی اعمال نمی‌شود.",style=MaterialTheme.typography.bodySmall)
             }
+            controller.reading?.forecast?.forEach {day ->
+                Text("${day.date} · ${day.description()} · ${day.minimum} تا ${day.maximum} °C",style=MaterialTheme.typography.bodySmall)
+            }
             Row {
                 Checkbox(controller.manualEffects,{controller.manual(it)},modifier=Modifier.testTag("weather-manual-effects"))
                 Text("انتخاب دستی جلوه برای تست (پیش‌فرض روشن)",modifier=Modifier.weight(1f))
             }
             Text("اگر انتخاب دستی خاموش باشد، گزارش تازه جلوهٔ سازگار را انتخاب می‌کند. برای وضعیت ابریِ بدون جلوهٔ اختصاصی، خطا یا کش قدیمی، جلوهٔ دستی فعلی حفظ می‌شود. تنظیمات دستی هیچ‌وقت بازنویسی نمی‌شوند.",style=MaterialTheme.typography.bodySmall)
         }
-        Text("Weather data: Open-Meteo.com · CC BY 4.0. مناسب نسخهٔ شخصی؛ شرایط سرویس/مجوز انتشار تجاری باید پیش از فروش بررسی شود. این بخش وضعیت فعلی را نشان می‌دهد، نه پیش‌بینی چندروزه.",style=MaterialTheme.typography.bodySmall)
+        Text("Weather data: Open-Meteo.com · CC BY 4.0. مناسب نسخهٔ شخصی؛ شرایط سرویس/مجوز انتشار تجاری باید پیش از فروش بررسی شود. این بخش وضعیت فعلی و پیش‌بینی حداکثر پنج روز را نشان می‌دهد؛ تاریخ‌ها محلیِ شهرند.",style=MaterialTheme.typography.bodySmall)
     } else Text("حالت دستی فعال است؛ انتخاب جلوه در پایین برای تست در دسترس است و هیچ درخواست آب‌وهوایی ارسال نمی‌شود.",style=MaterialTheme.typography.bodySmall)
 }

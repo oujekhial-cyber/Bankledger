@@ -42,7 +42,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,RainSurface>, s:LauncherSettings,
-    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onHomeEdit:((HomeEdit)->Boolean)?=null,onApps: () -> Unit) {
+    apps:List<AppEntry>,workspace:WorkspaceStore,onChange:(LauncherSettings)->Unit,onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,onAction:(String)->Unit,onTransferPlan:(DockTransferPlan)->Boolean,onEditNote:(String?)->Unit={},onHomeEdit:((HomeEdit)->Boolean)?=null,smartPanel:@Composable ()->Unit={},onApps: () -> Unit) {
     var homeMenu by remember {mutableStateOf(false)}
     var selectedWidget by remember {mutableStateOf<Int?>(null)}
     var picker by remember { mutableStateOf(false) }
@@ -122,6 +122,7 @@ internal fun HomeScreen(widgets: WidgetController, surfaces: MutableMap<String,R
                     ClockWidget(s)
                 }
             }
+            if(s.smartPanel)item("smart-panel") {smartPanel()}
             item("workspace") {LauncherScene(workspace.page) {page ->
                 HomeShortcuts(apps,s,workspace,editing && !s.homeLocked && selectedWidget==null && page==workspace.page,surfaces,onChange,onOpen,onMenu,if(page==workspace.page)drag else null,page,::placeShortcut)
             }}
