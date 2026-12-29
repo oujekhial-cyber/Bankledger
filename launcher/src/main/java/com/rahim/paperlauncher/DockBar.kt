@@ -162,7 +162,7 @@ private fun DockBarContent(apps:List<AppEntry>,settings:LauncherSettings,workspa
                                         if(folder!=null)DockFolderCard(folder,byId,presentation,surfaces,
                                             onClick={folderKey=id},onLongClick={folderKey=id},allowMenu=!editing && (preview || drag==null || config.locked))
                                         else if(app!=null)AppCard(app,presentation,surfaces,onOpen,onMenu,home=true,
-                                            allowMenu=!editing && (preview || drag==null || config.locked),surfacePrefix="home:dock:")
+                                            allowMenu=!editing && (preview || drag==null || config.locked),surfacePrefix="home:dock:",accessibleMenu=!preview && drag!=null && !config.locked && !editing)
                                     }
                                 }}
                             }

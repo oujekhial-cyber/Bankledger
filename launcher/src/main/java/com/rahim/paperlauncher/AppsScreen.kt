@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -201,7 +203,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
                                 val target=DrawerTarget(DrawerTargetKind.APP,app.component.flattenToString())
                                 Box(Modifier.weight(1f).drawerTarget(drag,target).drawerDragFeedback(drag,target,organizing)
                                     ) {
-                                    AppCard(app,s,surfaces,{if(organizing)organizeApp=it else onOpen(it)},onMenu,allowMenu=!organizing && !externalDrag)
+                                    AppCard(app,s,surfaces,{if(organizing)organizeApp=it else onOpen(it)},onMenu,allowMenu=!organizing && !externalDrag,accessibleMenu=externalDrag)
                                 }
                             }
                             if(s.reference && empty>0)Spacer(Modifier.weight(empty/2f))
@@ -230,7 +232,7 @@ internal fun AppsScreen(apps:List<AppEntry>,settings:LauncherSettings,surfaces:M
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<String,RainSurface>,
-    onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false,allowMenu:Boolean=true,surfacePrefix:String?=null) {
+    onOpen:(AppEntry)->Unit,onMenu:(AppEntry)->Unit,home:Boolean=false,allowMenu:Boolean=true,surfacePrefix:String?=null,accessibleMenu:Boolean=false) {
     val s=settings.cardPresentation()
     val id=(surfacePrefix ?: if(home)"home:" else "")+app.component.flattenToString()
     val density=LocalDensity.current.density
@@ -252,6 +254,7 @@ internal fun AppCard(app:AppEntry,settings:LauncherSettings,surfaces:MutableMap<
             drawContent()
             if(s.iconGlass>0f) drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha=.18f*s.iconGlass),Color.Transparent,Color.White.copy(alpha=.025f*s.iconGlass))),cornerRadius=CornerRadius(s.corner.toFloat()))
         }
+        .semantics {if(accessibleMenu)onLongClick(label="گزینه‌های برنامه") {onMenu(app);true}}
         .combinedClickable(interactionSource=interaction,indication=LocalIndication.current,onClick={onOpen(app)},onLongClick=if(allowMenu) ({onMenu(app)}) else null).padding(6.dp)) {
         val icon=minOf(s.iconSize.dp,maxHeight,if(s.showLabels) maxWidth*.46f else maxWidth)
         Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=if(s.showLabels) Arrangement.Start else Arrangement.Center) {
